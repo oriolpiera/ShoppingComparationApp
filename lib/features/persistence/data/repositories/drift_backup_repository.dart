@@ -34,6 +34,9 @@ class DriftBackupRepository implements BackupRepository {
     final priceRecordRows = await dao.db.select(dao.db.priceRecordTable).get();
     final shoppingListRows =
         await dao.db.select(dao.db.shoppingListTable).get();
+    final dishRows = await dao.db.select(dao.db.dishTable).get();
+    final dishIngredientRows =
+        await dao.db.select(dao.db.dishIngredientTable).get();
 
     return AppDataBackup(
       schemaVersion: AppDataBackup.currentSchemaVersion,
@@ -95,6 +98,25 @@ class DriftBackupRepository implements BackupRepository {
             ),
           )
           .toList(),
+      dishes: dishRows
+          .map(
+            (row) => BackupDish(
+              id: row.id,
+              name: row.nom,
+              baseServings: row.baseServings,
+            ),
+          )
+          .toList(),
+      dishIngredients: dishIngredientRows
+          .map(
+            (row) => BackupDishIngredient(
+              id: row.id,
+              dishId: row.dishId,
+              productFamilyId: row.productFamilyId,
+              quantity: row.quantity,
+            ),
+          )
+          .toList(),
     );
   }
 
@@ -102,6 +124,8 @@ class DriftBackupRepository implements BackupRepository {
     await dao.db.customStatement('PRAGMA foreign_keys = OFF;');
     try {
       await dao.db.batch((batch) {
+        batch.deleteAll(dao.db.dishIngredientTable);
+        batch.deleteAll(dao.db.dishTable);
         batch.deleteAll(dao.db.shoppingListTable);
         batch.deleteAll(dao.db.priceRecordTable);
         batch.deleteAll(dao.db.catalogProductTable);
@@ -186,6 +210,31 @@ class DriftBackupRepository implements BackupRepository {
                 productFamilyId: Value(row.productFamilyId),
                 quantity: Value(row.quantity),
                 productItemId: const Value.absent(),
+              ),
+            )
+            .toList(),
+      );
+      batch.insertAll(
+        dao.db.dishTable,
+        payload.dishes
+            .map(
+              (row) => DishTableCompanion(
+                id: Value(row.id),
+                nom: Value(row.name),
+                baseServings: Value(row.baseServings),
+              ),
+            )
+            .toList(),
+      );
+      batch.insertAll(
+        dao.db.dishIngredientTable,
+        payload.dishIngredients
+            .map(
+              (row) => DishIngredientTableCompanion(
+                id: Value(row.id),
+                dishId: Value(row.dishId),
+                productFamilyId: Value(row.productFamilyId),
+                quantity: Value(row.quantity),
               ),
             )
             .toList(),
