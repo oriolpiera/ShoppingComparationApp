@@ -25,6 +25,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
   final _newFamilyNameController = TextEditingController();
   String _shoppingUnit = 'kilogram';
   String? _error;
+  bool _isCreating = false;
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
   }
 
   Future<void> _createFamily() async {
+    if (_isCreating) return;
     final name = _newFamilyNameController.text.trim();
     if (name.isEmpty) {
       setState(() {
@@ -47,24 +49,36 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
       return;
     }
 
-    final existingId =
-        await widget.productFamilyRepository.findProductFamilyIdByName(name);
-    if (existingId != null) {
+    setState(() {
+      _isCreating = true;
+      _error = null;
+    });
+    try {
+      final existingId =
+          await widget.productFamilyRepository.findProductFamilyIdByName(name);
       if (!mounted) return;
-      Navigator.of(context).pop(existingId);
-      return;
-    }
+      if (existingId != null) {
+        Navigator.of(context).pop(existingId);
+        return;
+      }
 
-    final familyId = await widget.productFamilyRepository.saveProductFamily(
-      ProductFamily(
-        name: name,
-        isActive: true,
-        shoppingUnit: _shoppingUnit,
-        purchaseMode: _shoppingUnit == 'piece' ? 'piece' : 'packaged',
-      ),
-    );
-    if (!mounted) return;
-    Navigator.of(context).pop(familyId);
+      final familyId = await widget.productFamilyRepository.saveProductFamily(
+        ProductFamily(
+          name: name,
+          isActive: true,
+          shoppingUnit: _shoppingUnit,
+          purchaseMode: _shoppingUnit == 'piece' ? 'piece' : 'packaged',
+        ),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(familyId);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCreating = false;
+        });
+      }
+    }
   }
 
   @override
@@ -140,7 +154,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
             Align(
               alignment: Alignment.centerRight,
               child: FilledButton.tonal(
-                onPressed: _createFamily,
+                onPressed: _isCreating ? null : _createFamily,
                 child: const Text('Create family'),
               ),
             ),
@@ -153,7 +167,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _selectedFamilyId == null
+          onPressed: _selectedFamilyId == null || _isCreating
               ? null
               : () => Navigator.pop(context, _selectedFamilyId),
           child: const Text('Select'),

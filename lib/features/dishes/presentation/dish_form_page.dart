@@ -31,6 +31,8 @@ class _DishFormPageState extends State<DishFormPage> {
   final List<_IngredientDraft> _ingredients = [];
   List<ProductFamily> _families = const [];
   List<String> _errors = const [];
+  bool _isSaving = false;
+  bool _isDeleting = false;
 
   @override
   void initState() {
@@ -109,6 +111,8 @@ class _DishFormPageState extends State<DishFormPage> {
   }
 
   Future<void> _save() async {
+    if (_isSaving || _isDeleting) return;
+
     final baseServings = int.tryParse(_servingsController.text.trim()) ?? 0;
     final draft = Dish(
       id: widget.dish?.id,
@@ -144,14 +148,22 @@ class _DishFormPageState extends State<DishFormPage> {
       return;
     }
 
+    setState(() {
+      _isSaving = true;
+    });
     await widget.dishRepository.saveDish(draft);
     if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 
   Future<void> _deleteDish() async {
+    if (_isDeleting || _isSaving) return;
     final dish = widget.dish;
     if (dish?.id == null) return;
+
+    setState(() {
+      _isDeleting = true;
+    });
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -170,7 +182,14 @@ class _DishFormPageState extends State<DishFormPage> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true) {
+      if (mounted) {
+        setState(() {
+          _isDeleting = false;
+        });
+      }
+      return;
+    }
 
     await widget.dishRepository.deleteDish(dish!.id!);
     if (!mounted) return;
@@ -193,7 +212,7 @@ class _DishFormPageState extends State<DishFormPage> {
         title: Text(isEditing ? 'Edit dish' : 'Add dish'),
         actions: [
           TextButton(
-            onPressed: _save,
+            onPressed: _isSaving || _isDeleting ? null : _save,
             child: const Text('Save'),
           ),
         ],
@@ -252,7 +271,7 @@ class _DishFormPageState extends State<DishFormPage> {
           if (isEditing) ...[
             const SizedBox(height: 24),
             FilledButton.tonalIcon(
-              onPressed: _deleteDish,
+              onPressed: _isSaving || _isDeleting ? null : _deleteDish,
               icon: const Icon(Icons.delete_outline),
               label: const Text('Delete'),
             ),

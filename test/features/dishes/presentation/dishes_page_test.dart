@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,7 +82,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Flour'), findsOneWidget);
-    expect(familyRepository.savedFamilies, hasLength(1));
+    expect(
+      familyRepository.savedFamilies.map((family) => family.name).toList(),
+      ['Flour'],
+    );
     expect(familyRepository.savedFamilies.single.name, 'Flour');
     expect(familyRepository.savedFamilies.single.shoppingUnit, 'kilogram');
 
@@ -98,6 +103,88 @@ void main() {
 
     expect(find.text('Pancakes'), findsOneWidget);
     expect(find.textContaining('Base servings: 3'), findsOneWidget);
+  });
+
+  testWidgets('ignores repeated Save taps while a dish write is in flight', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final dishRepository = _FakeDishRepository(
+      onSaveDish: (_) => gate.future,
+    );
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+
+    await tester.tap(find.text('Select product family'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flour').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+
+    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save'), warnIfMissed: false);
+    await tester.pump();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    final saveButton = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Save'),
+    );
+    expect(saveButton.onPressed, isNull);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(dishRepository.dishes, hasLength(1));
+  });
+
+  testWidgets('ignores repeated Create family taps while creating', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      onSaveProductFamily: (_) => gate.future,
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select product family'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('New family name'), 'Flour');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Create family'),
+      warnIfMissed: false,
+    );
+    await tester.pump();
+
+    expect(familyRepository.savedFamilies, hasLength(1));
+    final createButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Create family'),
+    );
+    expect(createButton.onPressed, isNull);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(familyRepository.families, hasLength(1));
   });
 
   testWidgets('selects an existing product family from the picker', (
@@ -301,11 +388,12 @@ Finder _textFieldWithLabel(String label) {
 }
 
 class _FakeDishRepository implements DishRepository {
-  _FakeDishRepository({List<Dish>? dishes})
+  _FakeDishRepository({List<Dish>? dishes, this.onSaveDish})
       : dishes = List<Dish>.of(dishes ?? const []);
 
   final List<Dish> dishes;
   final List<Dish> savedDishes = [];
+  final Future<void> Function(Dish dish)? onSaveDish;
   int _nextId = 1;
 
   @override
@@ -318,6 +406,9 @@ class _FakeDishRepository implements DishRepository {
   @override
   Future<int> saveDish(Dish dish) async {
     savedDishes.add(dish);
+    if (onSaveDish != null) {
+      await onSaveDish!(dish);
+    }
     final id = dish.id ?? _nextId++;
     final stored = Dish(
       id: id,
@@ -341,8 +432,10 @@ class _FakeDishRepository implements DishRepository {
 }
 
 class _FakeProductFamilyRepository implements ProductFamilyRepository {
-  _FakeProductFamilyRepository({List<ProductFamily>? families})
-      : families = List<ProductFamily>.of(families ?? const []) {
+  _FakeProductFamilyRepository({
+    List<ProductFamily>? families,
+    this.onSaveProductFamily,
+  }) : families = List<ProductFamily>.of(families ?? const []) {
     _nextId = this.families.fold<int>(1, (nextId, family) {
       final id = family.id ?? 0;
       return id >= nextId ? id + 1 : nextId;
@@ -351,6 +444,7 @@ class _FakeProductFamilyRepository implements ProductFamilyRepository {
 
   final List<ProductFamily> families;
   final List<ProductFamily> savedFamilies = [];
+  final Future<void> Function(ProductFamily family)? onSaveProductFamily;
   late int _nextId;
 
   @override
@@ -363,6 +457,10 @@ class _FakeProductFamilyRepository implements ProductFamilyRepository {
 
   @override
   Future<int> saveProductFamily(ProductFamily family) async {
+    savedFamilies.add(family);
+    if (onSaveProductFamily != null) {
+      await onSaveProductFamily!(family);
+    }
     final id = family.id ?? _nextId++;
     final stored = ProductFamily(
       id: id,
@@ -371,7 +469,6 @@ class _FakeProductFamilyRepository implements ProductFamilyRepository {
       shoppingUnit: family.shoppingUnit,
       purchaseMode: family.purchaseMode,
     );
-    savedFamilies.add(stored);
     final index = families.indexWhere((existing) => existing.id == id);
     if (index >= 0) {
       families[index] = stored;
