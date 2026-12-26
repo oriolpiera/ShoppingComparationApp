@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 
 import '../../persistence/domain/entities/product_family.dart';
@@ -151,9 +153,30 @@ class _DishFormPageState extends State<DishFormPage> {
     setState(() {
       _isSaving = true;
     });
-    await widget.dishRepository.saveDish(draft);
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
+    try {
+      await widget.dishRepository.saveDish(draft);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to save dish',
+        name: 'dishes',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save dish. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
   }
 
   Future<void> _deleteDish() async {
@@ -165,35 +188,49 @@ class _DishFormPageState extends State<DishFormPage> {
       _isDeleting = true;
     });
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete dish?'),
-        content: const Text('This will delete the dish and its ingredients.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) {
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete dish?'),
+          content: const Text('This will delete the dish and its ingredients.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+
+      await widget.dishRepository.deleteDish(dish!.id!);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to delete dish',
+        name: 'dishes',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete dish. Please try again.'),
+        ),
+      );
+    } finally {
       if (mounted) {
         setState(() {
           _isDeleting = false;
         });
       }
-      return;
     }
-
-    await widget.dishRepository.deleteDish(dish!.id!);
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
   }
 
   ProductFamily? _familyById(int? id) {

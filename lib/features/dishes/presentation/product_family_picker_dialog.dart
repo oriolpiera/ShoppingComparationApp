@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 
 import '../../persistence/domain/entities/product_family.dart';
@@ -72,6 +74,17 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
       );
       if (!mounted) return;
       Navigator.of(context).pop(familyId);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to create product family',
+        name: 'dishes',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not create product family. Please try again.';
+      });
     } finally {
       if (mounted) {
         setState(() {

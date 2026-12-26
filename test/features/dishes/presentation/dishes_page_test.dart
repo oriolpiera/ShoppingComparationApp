@@ -307,6 +307,141 @@ void main() {
     expect(find.text('Add dish'), findsOneWidget);
   });
 
+  testWidgets('keeps entered values and shows retry message on save failure', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository(
+      onSaveDish: (_) async => throw StateError('disk full'),
+    );
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+    await tester.tap(find.text('Select product family'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flour').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not save dish. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Add dish'), findsOneWidget);
+    expect(dishRepository.dishes, isEmpty);
+    expect(
+      tester.widget<TextField>(_textFieldWithLabel('Name')).controller!.text,
+      'Bread',
+    );
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Base servings'))
+          .controller!
+          .text,
+      '1',
+    );
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Quantity'))
+          .controller!
+          .text,
+      '2',
+    );
+  });
+
+  testWidgets('shows retry message when deleting a dish fails', (tester) async {
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Toast',
+          baseServings: 1,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 1),
+          ],
+        ),
+      ],
+      onDeleteDish: (_) async => throw StateError('disk error'),
+    );
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Bread', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Toast'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Delete'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not delete dish. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Edit dish'), findsOneWidget);
+    expect(dishRepository.dishes, hasLength(1));
+  });
+
+  testWidgets('shows retry error in picker when family creation fails', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      onSaveProductFamily: (_) async => throw StateError('write failed'),
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select product family'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('New family name'), 'Flour');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not create product family. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Create new family'), findsOneWidget);
+    expect(familyRepository.families, isEmpty);
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('New family name'))
+          .controller!
+          .text,
+      'Flour',
+    );
+  });
+
   testWidgets('edits and deletes an existing dish', (tester) async {
     final dishRepository = _FakeDishRepository(
       dishes: [
@@ -388,12 +523,16 @@ Finder _textFieldWithLabel(String label) {
 }
 
 class _FakeDishRepository implements DishRepository {
-  _FakeDishRepository({List<Dish>? dishes, this.onSaveDish})
-      : dishes = List<Dish>.of(dishes ?? const []);
+  _FakeDishRepository({
+    List<Dish>? dishes,
+    this.onSaveDish,
+    this.onDeleteDish,
+  }) : dishes = List<Dish>.of(dishes ?? const []);
 
   final List<Dish> dishes;
   final List<Dish> savedDishes = [];
   final Future<void> Function(Dish dish)? onSaveDish;
+  final Future<void> Function(int dishId)? onDeleteDish;
   int _nextId = 1;
 
   @override
@@ -427,6 +566,9 @@ class _FakeDishRepository implements DishRepository {
 
   @override
   Future<void> deleteDish(int dishId) async {
+    if (onDeleteDish != null) {
+      await onDeleteDish!(dishId);
+    }
     dishes.removeWhere((dish) => dish.id == dishId);
   }
 }
