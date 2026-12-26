@@ -699,6 +699,39 @@ void main() {
     expect(find.text('Household servings: 4'), findsOneWidget);
   });
 
+  testWidgets('copies a plan whose default start date exceeds old picker bound',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2100, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Meal plan actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy plan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.plans, hasLength(2));
+    expect(mealPlanRepository.plans.last.startDate, DateTime(2100, 1, 8));
+  });
+
   testWidgets('ignores repeated copy taps while plan detail is loading',
       (tester) async {
     final loadCompleter = Completer<void>();

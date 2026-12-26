@@ -16,14 +16,21 @@ Future<int?> promptAndCopyMealPlan({
   if (sourceId == null) return null;
 
   final now = DateTime.now();
-  final initialDate = source.startDate == null
+  final firstDate = DateTime(1900);
+  final lastDate = DateTime(2200);
+  var initialDate = source.startDate == null
       ? DateTime(now.year, now.month, now.day)
       : defaultCopyStartDate(source);
+  if (initialDate.isBefore(firstDate)) {
+    initialDate = firstDate;
+  } else if (initialDate.isAfter(lastDate)) {
+    initialDate = lastDate;
+  }
   final picked = await showDatePicker(
     context: context,
     initialDate: initialDate,
-    firstDate: DateTime(2000),
-    lastDate: DateTime(2100),
+    firstDate: firstDate,
+    lastDate: lastDate,
   );
   if (picked == null || !context.mounted) return null;
 
