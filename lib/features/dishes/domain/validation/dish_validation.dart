@@ -28,4 +28,20 @@ List<String> validateDish(Dish dish) {
   return errors;
 }
 
+List<String> validateDishIngredientShoppingUnits(
+  Dish dish, {
+  required Map<int, String?> shoppingUnitByFamilyId,
+}) {
+  for (final ingredient in dish.ingredients) {
+    if (ingredient.productFamilyId <= 0) continue;
+    final unit = shoppingUnitByFamilyId[ingredient.productFamilyId];
+    if (unit == null || unit.trim().isEmpty) {
+      return const [
+        'Select a product family with a Shopping Unit for every ingredient.',
+      ];
+    }
+  }
+  return const [];
+}
+
 bool isValidDish(Dish dish) => validateDish(dish).isEmpty;

@@ -85,7 +85,12 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
                     .map(
                       (family) => DropdownMenuItem(
                         value: family.id,
-                        child: Text(family.name),
+                        child: Text(
+                          family.shoppingUnit == null ||
+                                  family.shoppingUnit!.trim().isEmpty
+                              ? '${family.name} (missing Shopping Unit)'
+                              : family.name,
+                        ),
                       ),
                     )
                     .toList(),

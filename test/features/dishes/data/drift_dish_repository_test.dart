@@ -260,6 +260,32 @@ void main() {
     expect(await repository.getDishes(), isEmpty);
   });
 
+  test('rejects dishes whose family has no confirmed Shopping Unit', () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final families = DriftProductFamilyRepository(PersistenceDao(db));
+    final familyId = await families.saveProductFamily(
+      const ProductFamily(name: 'Mystery'),
+    );
+
+    final repository = DriftDishRepository(PersistenceDao(db));
+
+    await expectLater(
+      repository.saveDish(
+        Dish(
+          name: 'Stew',
+          baseServings: 2,
+          ingredients: [
+            DishIngredient(productFamilyId: familyId, quantity: 1),
+          ],
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(await repository.getDishes(), isEmpty);
+  });
+
   test('deletes a dish and its ingredients', () async {
     final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

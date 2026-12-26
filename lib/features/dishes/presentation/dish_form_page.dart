@@ -126,7 +126,17 @@ class _DishFormPageState extends State<DishFormPage> {
           .toList(),
     );
 
-    final errors = validateDish(draft);
+    final shoppingUnitByFamilyId = {
+      for (final family in _families)
+        if (family.id != null) family.id!: family.shoppingUnit,
+    };
+    final errors = [
+      ...validateDish(draft),
+      ...validateDishIngredientShoppingUnits(
+        draft,
+        shoppingUnitByFamilyId: shoppingUnitByFamilyId,
+      ),
+    ];
     if (errors.isNotEmpty) {
       setState(() {
         _errors = errors;
@@ -258,7 +268,11 @@ class _DishFormPageState extends State<DishFormPage> {
     final familyLabel = ingredient.productFamilyId == null
         ? 'Select product family'
         : (family?.name ?? 'Unknown family');
-    final unitLabel = formatShoppingUnitLabel(family?.shoppingUnit);
+    final confirmedUnit = family?.shoppingUnit;
+    final hasConfirmedUnit =
+        confirmedUnit != null && confirmedUnit.trim().isNotEmpty;
+    final unitLabel =
+        hasConfirmedUnit ? formatShoppingUnitLabel(confirmedUnit) : null;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -292,7 +306,9 @@ class _DishFormPageState extends State<DishFormPage> {
               decoration: InputDecoration(
                 labelText: 'Quantity',
                 suffixText:
-                    ingredient.productFamilyId == null ? null : unitLabel,
+                    ingredient.productFamilyId == null || unitLabel == null
+                        ? null
+                        : unitLabel,
               ),
             ),
           ],

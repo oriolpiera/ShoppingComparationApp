@@ -179,6 +179,47 @@ void main() {
     expect(dishRepository.savedDishes, isEmpty);
   });
 
+  testWidgets('rejects an ingredient family without a Shopping Unit', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Mystery'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Name'), 'Stew');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '2');
+
+    await tester.tap(find.text('Select product family'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mystery (missing Shopping Unit)').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(_textFieldWithLabel('Quantity'), '1');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Select a product family with a Shopping Unit for every ingredient.',
+      ),
+      findsOneWidget,
+    );
+    expect(dishRepository.savedDishes, isEmpty);
+    expect(find.text('Add dish'), findsOneWidget);
+  });
+
   testWidgets('edits and deletes an existing dish', (tester) async {
     final dishRepository = _FakeDishRepository(
       dishes: [

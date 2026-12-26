@@ -72,4 +72,45 @@ void main() {
     expect(
         validateDish(dish), ['Ingredient quantity must be greater than zero.']);
   });
+
+  test('requires a confirmed Shopping Unit for ingredient families', () {
+    const dish = Dish(
+      name: 'Cake',
+      baseServings: 1,
+      ingredients: [
+        DishIngredient(productFamilyId: 1, quantity: 1),
+      ],
+    );
+    const unitError =
+        'Select a product family with a Shopping Unit for every ingredient.';
+
+    expect(
+      validateDishIngredientShoppingUnits(
+        dish,
+        shoppingUnitByFamilyId: const {1: 'kilogram'},
+      ),
+      isEmpty,
+    );
+    expect(
+      validateDishIngredientShoppingUnits(
+        dish,
+        shoppingUnitByFamilyId: const {1: null},
+      ),
+      [unitError],
+    );
+    expect(
+      validateDishIngredientShoppingUnits(
+        dish,
+        shoppingUnitByFamilyId: const {1: '   '},
+      ),
+      [unitError],
+    );
+    expect(
+      validateDishIngredientShoppingUnits(
+        dish,
+        shoppingUnitByFamilyId: const {},
+      ),
+      [unitError],
+    );
+  });
 }

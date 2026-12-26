@@ -47,6 +47,21 @@ class DriftDishRepository implements DishRepository {
       throw ArgumentError(errors.join(' '));
     }
 
+    for (final ingredient in dish.ingredients) {
+      final familyRow = await dao.db.customSelect(
+        'SELECT shopping_unit FROM product_family WHERE id = ? LIMIT 1;',
+        variables: [Variable.withInt(ingredient.productFamilyId)],
+      ).getSingleOrNull();
+      final shoppingUnit = familyRow?.data['shopping_unit'] as String?;
+      if (familyRow == null ||
+          shoppingUnit == null ||
+          shoppingUnit.trim().isEmpty) {
+        throw ArgumentError(
+          'Product family ${ingredient.productFamilyId} must define a Shopping Unit.',
+        );
+      }
+    }
+
     return dao.db.transaction(() async {
       final int dishId;
       if (dish.id == null) {
