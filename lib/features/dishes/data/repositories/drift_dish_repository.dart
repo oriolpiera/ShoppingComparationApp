@@ -48,15 +48,23 @@ class DriftDishRepository implements DishRepository {
     }
 
     return dao.db.transaction(() async {
-      final dishId = await dao.saveDish(
-        DishTableCompanion(
-          id: dish.id == null ? const Value.absent() : Value(dish.id!),
-          nom: Value(dish.name.trim()),
-          baseServings: Value(dish.baseServings),
-        ),
-      );
-
-      if (dish.id != null) {
+      final int dishId;
+      if (dish.id == null) {
+        dishId = await dao.saveDish(
+          DishTableCompanion(
+            nom: Value(dish.name.trim()),
+            baseServings: Value(dish.baseServings),
+          ),
+        );
+      } else {
+        dishId = dish.id!;
+        await dao.saveDish(
+          DishTableCompanion(
+            id: Value(dishId),
+            nom: Value(dish.name.trim()),
+            baseServings: Value(dish.baseServings),
+          ),
+        );
         await dao.deleteDishIngredientsByDishId(dishId);
       }
 

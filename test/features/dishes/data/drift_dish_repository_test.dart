@@ -180,6 +180,73 @@ void main() {
     );
   });
 
+  test('edits earlier dish without replacing another dish ingredients',
+      () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final families = DriftProductFamilyRepository(PersistenceDao(db));
+    final flourId = await families.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final sugarId = await families.saveProductFamily(
+      const ProductFamily(name: 'Sugar', shoppingUnit: 'kilogram'),
+    );
+    final milkId = await families.saveProductFamily(
+      const ProductFamily(name: 'Milk', shoppingUnit: 'liter'),
+    );
+
+    final repository = DriftDishRepository(PersistenceDao(db));
+    final soupId = await repository.saveDish(
+      Dish(
+        name: 'Soup',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 1),
+        ],
+      ),
+    );
+    final cakeId = await repository.saveDish(
+      Dish(
+        name: 'Cake',
+        baseServings: 4,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 2),
+          DishIngredient(productFamilyId: sugarId, quantity: 1),
+        ],
+      ),
+    );
+
+    await repository.saveDish(
+      Dish(
+        id: soupId,
+        name: 'Tomato soup',
+        baseServings: 3,
+        ingredients: [
+          DishIngredient(productFamilyId: milkId, quantity: 0.75),
+        ],
+      ),
+    );
+
+    final dishes = await repository.getDishes();
+    expect(dishes, hasLength(2));
+    final soup = dishes.singleWhere((dish) => dish.id == soupId);
+    final cake = dishes.singleWhere((dish) => dish.id == cakeId);
+
+    expect(soup.name, 'Tomato soup');
+    expect(soup.baseServings, 3);
+    expect(soup.ingredients, hasLength(1));
+    expect(soup.ingredients.single.productFamilyId, milkId);
+    expect(soup.ingredients.single.quantity, 0.75);
+
+    expect(cake.name, 'Cake');
+    expect(cake.ingredients, hasLength(2));
+    expect(
+      cake.ingredients.map((i) => i.productFamilyId).toSet(),
+      {flourId, sugarId},
+    );
+  });
+
   test('rejects invalid dishes before writing to the database', () async {
     final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
