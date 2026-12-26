@@ -109,8 +109,16 @@ class AppDataBackup {
 
     final supermarketIds = supermarkets.map((row) => row.id).toSet();
     final familyIds = productFamilies.map((row) => row.id).toSet();
+    final familyUnitById = {
+      for (final family in productFamilies) family.id: family.shoppingUnit,
+    };
     final catalogProductIds = catalogProducts.map((row) => row.id).toSet();
     final dishIds = dishes.map((row) => row.id).toSet();
+    final ingredientCountByDishId = <int, int>{};
+    for (final row in dishIngredients) {
+      ingredientCountByDishId[row.dishId] =
+          (ingredientCountByDishId[row.dishId] ?? 0) + 1;
+    }
 
     for (final row in catalogProducts) {
       if (!familyIds.contains(row.productFamilyId)) {
@@ -147,6 +155,11 @@ class AppDataBackup {
           'Dish ${row.id} must have positive base servings.',
         );
       }
+      if ((ingredientCountByDishId[row.id] ?? 0) == 0) {
+        throw FormatException(
+          'Dish ${row.id} must have at least one ingredient.',
+        );
+      }
     }
 
     for (final row in dishIngredients) {
@@ -158,6 +171,12 @@ class AppDataBackup {
       if (!familyIds.contains(row.productFamilyId)) {
         throw FormatException(
           'Dish ingredient ${row.id} references missing family ${row.productFamilyId}.',
+        );
+      }
+      final unit = familyUnitById[row.productFamilyId];
+      if (unit == null || unit.trim().isEmpty) {
+        throw FormatException(
+          'Dish ingredient ${row.id} references family ${row.productFamilyId} without a Shopping Unit.',
         );
       }
       if (!row.quantity.isFinite || row.quantity <= 0) {
@@ -369,7 +388,7 @@ class BackupDish {
     return BackupDish(
       id: _readInt(json, 'id'),
       name: _readString(json, 'name'),
-      baseServings: _readInt(json, 'baseServings'),
+      baseServings: _readWholeInt(json, 'baseServings'),
     );
   }
 }
@@ -447,6 +466,15 @@ int _readInt(Map<String, dynamic> json, String key) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   throw FormatException('Expected "$key" to be an integer.');
+}
+
+int _readWholeInt(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value is int) return value;
+  if (value is double && value.isFinite && value == value.truncateToDouble()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected "$key" to be a whole integer.');
 }
 
 double _readDouble(Map<String, dynamic> json, String key) {

@@ -282,6 +282,65 @@ void main() {
     );
   });
 
+  test('rejects backup payloads with invalid dish data', () async {
+    Map<String, dynamic> basePayload() => {
+          'schemaVersion': 1,
+          'exportedAt': '2026-06-04T00:00:00.000Z',
+          'supermarkets': <Object>[],
+          'productFamilies': [
+            {
+              'id': 1,
+              'name': 'Flour',
+              'isActive': true,
+              'shoppingUnit': 'kilogram',
+              'purchaseMode': 'packaged',
+            },
+          ],
+          'catalogProducts': <Object>[],
+          'priceRecords': <Object>[],
+          'shoppingListEntries': <Object>[],
+          'dishes': [
+            {'id': 1, 'name': 'Soup', 'baseServings': 2},
+          ],
+          'dishIngredients': [
+            {
+              'id': 1,
+              'dishId': 1,
+              'productFamilyId': 1,
+              'quantity': 1,
+            },
+          ],
+        };
+
+    final noIngredients = basePayload()..['dishIngredients'] = <Object>[];
+    await expectLater(
+      repository.backupRepository.importBackupJson(jsonEncode(noIngredients)),
+      throwsA(isA<FormatException>()),
+      reason: 'dish without ingredients should be rejected',
+    );
+
+    final fractionalServings = basePayload();
+    ((fractionalServings['dishes'] as List).first
+        as Map<String, dynamic>)['baseServings'] = 1.5;
+    await expectLater(
+      repository.backupRepository
+          .importBackupJson(jsonEncode(fractionalServings)),
+      throwsA(isA<FormatException>()),
+      reason: 'fractional base servings should be rejected',
+    );
+
+    final missingFamilyUnit = basePayload();
+    ((missingFamilyUnit['productFamilies'] as List).first
+            as Map<String, dynamic>)
+        .remove('shoppingUnit');
+    await expectLater(
+      repository.backupRepository
+          .importBackupJson(jsonEncode(missingFamilyUnit)),
+      throwsA(isA<FormatException>()),
+      reason: 'ingredient family without Shopping Unit should be rejected',
+    );
+  });
+
   test('rejects backup payloads with dish ingredients referencing missing data',
       () async {
     const invalidJson = '''
