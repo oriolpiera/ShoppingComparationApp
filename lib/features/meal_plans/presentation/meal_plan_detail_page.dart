@@ -8,6 +8,7 @@ import '../domain/entities/meal_plan.dart';
 import '../domain/entities/meal_slot.dart';
 import '../domain/repositories/meal_plan_repository.dart';
 import '../domain/scaling/meal_plan_scaling.dart';
+import 'meal_plan_actions.dart';
 import 'meal_plan_form_page.dart';
 import 'meal_plan_presentation_helpers.dart';
 
@@ -30,6 +31,7 @@ class MealPlanDetailPage extends StatefulWidget {
 class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   late Future<_MealPlanDetailData> _future;
   bool _isMutating = false;
+  bool _isPlanActionInProgress = false;
 
   @override
   void initState() {
@@ -102,6 +104,99 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not update meal plan. Please try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _copyPlan() async {
+    if (_isPlanActionInProgress || _isMutating) return;
+    try {
+      final data = await _future;
+      final plan = data.plan;
+      if (plan == null || !mounted) return;
+      setState(() {
+        _isPlanActionInProgress = true;
+      });
+      try {
+        final copyId = await promptAndCopyMealPlan(
+          context: context,
+          mealPlanRepository: widget.mealPlanRepository,
+          source: plan,
+        );
+        if (!mounted) return;
+        if (copyId == null) return;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => MealPlanDetailPage(
+              mealPlanId: copyId,
+              mealPlanRepository: widget.mealPlanRepository,
+              dishRepository: widget.dishRepository,
+            ),
+          ),
+        );
+        if (!mounted) return;
+        _refresh();
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isPlanActionInProgress = false;
+          });
+        }
+      }
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to copy meal plan',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not copy meal plan. Please try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _extendPlan() async {
+    if (_isPlanActionInProgress || _isMutating) return;
+    try {
+      final data = await _future;
+      final plan = data.plan;
+      if (plan == null || !mounted) return;
+      setState(() {
+        _isPlanActionInProgress = true;
+      });
+      try {
+        final extended = await promptAndExtendMealPlan(
+          context: context,
+          mealPlanRepository: widget.mealPlanRepository,
+          source: plan,
+        );
+        if (!mounted) return;
+        if (extended) {
+          _refresh();
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isPlanActionInProgress = false;
+          });
+        }
+      }
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to extend meal plan',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not extend meal plan. Please try again.'),
         ),
       );
     }
@@ -216,8 +311,21 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         title: const Text('Meal plan'),
         actions: [
           IconButton(
+            tooltip: 'Copy meal plan',
+            onPressed:
+                _isMutating || _isPlanActionInProgress ? null : _copyPlan,
+            icon: const Icon(Icons.copy_outlined),
+          ),
+          IconButton(
+            tooltip: 'Extend meal plan',
+            onPressed:
+                _isMutating || _isPlanActionInProgress ? null : _extendPlan,
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+          IconButton(
             tooltip: 'Edit meal plan',
-            onPressed: _isMutating ? null : _editPlan,
+            onPressed:
+                _isMutating || _isPlanActionInProgress ? null : _editPlan,
             icon: const Icon(Icons.edit_outlined),
           ),
         ],

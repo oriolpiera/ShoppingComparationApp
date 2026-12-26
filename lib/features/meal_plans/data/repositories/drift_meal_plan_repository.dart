@@ -5,6 +5,7 @@ import '../../../../core/database/drift_database.dart';
 import '../../domain/entities/meal_plan.dart';
 import '../../domain/entities/meal_slot.dart';
 import '../../domain/entities/planned_meal.dart';
+import '../../domain/operations/meal_plan_copy_extend.dart';
 import '../../domain/repositories/meal_plan_repository.dart';
 import '../../domain/validation/meal_plan_validation.dart';
 
@@ -117,6 +118,96 @@ class DriftMealPlanRepository implements MealPlanRepository {
       );
 
       return mealPlanId;
+    });
+  }
+
+  @override
+  Future<int> copyMealPlan({
+    required int sourceMealPlanId,
+    required DateTime newStartDate,
+  }) async {
+    return dao.db.transaction(() async {
+      final source = await getMealPlanById(sourceMealPlanId);
+      if (source == null) {
+        throw ArgumentError('Meal plan $sourceMealPlanId does not exist.');
+      }
+      final errors = validateMealPlanCopy(
+        source: source,
+        newStartDate: newStartDate,
+      );
+      if (errors.isNotEmpty) {
+        throw ArgumentError(errors.join(' '));
+      }
+
+      final copy = buildCopiedMealPlan(
+        source: source,
+        newStartDate: newStartDate,
+      );
+      final newPlanId = await dao.saveMealPlan(
+        MealPlanTableCompanion(
+          startDate: Value(copy.plan.startDate!),
+          durationDays: Value(copy.plan.durationDays),
+          householdServings: Value(copy.plan.householdServings),
+        ),
+      );
+
+      final newSlotIds = <int>[];
+      for (final slot in copy.plan.mealSlots) {
+        final slotId = await dao.saveMealSlot(
+          MealSlotTableCompanion(
+            mealPlanId: Value(newPlanId),
+            name: Value(slot.name),
+            sortOrder: Value(slot.sortOrder),
+          ),
+        );
+        newSlotIds.add(slotId);
+      }
+
+      for (final plannedMeal in copy.plannedMeals) {
+        await dao.savePlannedMeal(
+          PlannedMealTableCompanion(
+            mealPlanId: Value(newPlanId),
+            mealSlotId: Value(newSlotIds[plannedMeal.mealSlotIndex]),
+            dayIndex: Value(plannedMeal.dayIndex),
+            dishId: Value(plannedMeal.dishId),
+          ),
+        );
+      }
+
+      return newPlanId;
+    });
+  }
+
+  @override
+  Future<void> extendMealPlan({
+    required int mealPlanId,
+    required int extensionDays,
+  }) async {
+    await dao.db.transaction(() async {
+      final source = await getMealPlanById(mealPlanId);
+      if (source == null) {
+        throw ArgumentError('Meal plan $mealPlanId does not exist.');
+      }
+      final errors = validateMealPlanExtension(
+        source: source,
+        extensionDays: extensionDays,
+      );
+      if (errors.isNotEmpty) {
+        throw ArgumentError(errors.join(' '));
+      }
+
+      final extended = buildExtendedMealPlan(
+        source,
+        extensionDays: extensionDays,
+      );
+      await dao.saveMealPlan(
+        MealPlanTableCompanion(
+          id: Value(mealPlanId),
+          startDate: Value(extended.startDate!),
+          durationDays: Value(extended.durationDays),
+          householdServings: Value(extended.householdServings),
+        ),
+      );
     });
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../dishes/domain/repositories/dish_repository.dart';
 import '../domain/entities/meal_plan.dart';
 import '../domain/repositories/meal_plan_repository.dart';
+import 'meal_plan_actions.dart';
 import 'meal_plan_detail_page.dart';
 import 'meal_plan_form_page.dart';
 import 'meal_plan_presentation_helpers.dart';
@@ -25,6 +26,7 @@ class MealPlansPage extends StatefulWidget {
 
 class _MealPlansPageState extends State<MealPlansPage> {
   late Future<List<MealPlan>> _future;
+  bool _isPlanActionInProgress = false;
 
   @override
   void initState() {
@@ -64,6 +66,54 @@ class _MealPlansPageState extends State<MealPlansPage> {
     if (!mounted) return;
     if (saved == true) {
       _refresh();
+    }
+  }
+
+  Future<void> _copyPlan(MealPlan plan) async {
+    if (_isPlanActionInProgress) return;
+    setState(() {
+      _isPlanActionInProgress = true;
+    });
+    try {
+      final copyId = await promptAndCopyMealPlan(
+        context: context,
+        mealPlanRepository: widget.mealPlanRepository,
+        source: plan,
+      );
+      if (!mounted) return;
+      if (copyId != null) {
+        _refresh();
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPlanActionInProgress = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _extendPlan(MealPlan plan) async {
+    if (_isPlanActionInProgress) return;
+    setState(() {
+      _isPlanActionInProgress = true;
+    });
+    try {
+      final extended = await promptAndExtendMealPlan(
+        context: context,
+        mealPlanRepository: widget.mealPlanRepository,
+        source: plan,
+      );
+      if (!mounted) return;
+      if (extended) {
+        _refresh();
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPlanActionInProgress = false;
+        });
+      }
     }
   }
 
@@ -132,7 +182,27 @@ class _MealPlansPageState extends State<MealPlansPage> {
                   'Household servings: ${plan.householdServings} · '
                   '${mealPlanSlotsSummary(slots)}',
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: PopupMenuButton<_MealPlanListAction>(
+                  tooltip: 'Meal plan actions',
+                  onSelected: (action) {
+                    switch (action) {
+                      case _MealPlanListAction.copy:
+                        _copyPlan(plan);
+                      case _MealPlanListAction.extend:
+                        _extendPlan(plan);
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: _MealPlanListAction.copy,
+                      child: Text('Copy plan'),
+                    ),
+                    PopupMenuItem(
+                      value: _MealPlanListAction.extend,
+                      child: Text('Extend plan'),
+                    ),
+                  ],
+                ),
                 onTap: () => _openDetail(plan),
               );
             },
@@ -142,3 +212,5 @@ class _MealPlansPageState extends State<MealPlansPage> {
     );
   }
 }
+
+enum _MealPlanListAction { copy, extend }

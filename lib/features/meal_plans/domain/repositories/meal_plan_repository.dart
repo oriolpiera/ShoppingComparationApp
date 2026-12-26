@@ -7,6 +7,16 @@ abstract class MealPlanRepository {
 
   Future<int> saveMealPlan(MealPlan plan);
 
+  Future<int> copyMealPlan({
+    required int sourceMealPlanId,
+    required DateTime newStartDate,
+  });
+
+  Future<void> extendMealPlan({
+    required int mealPlanId,
+    required int extensionDays,
+  });
+
   Future<void> deleteMealPlan(int mealPlanId);
 
   Future<void> assignPlannedMeal({
