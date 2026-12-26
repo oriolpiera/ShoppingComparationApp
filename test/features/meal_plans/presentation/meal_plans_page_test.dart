@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,6 +9,7 @@ import 'package:shopping_comparation_app/features/dishes/domain/repositories/dis
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_plan.dart';
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_slot.dart';
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/planned_meal.dart';
+import 'package:shopping_comparation_app/features/meal_plans/domain/operations/meal_plan_copy_extend.dart';
 import 'package:shopping_comparation_app/features/meal_plans/domain/repositories/meal_plan_repository.dart';
 import 'package:shopping_comparation_app/features/meal_plans/presentation/meal_plan_detail_page.dart';
 import 'package:shopping_comparation_app/features/meal_plans/presentation/meal_plans_page.dart';
@@ -539,6 +542,458 @@ void main() {
     expect(find.textContaining('disk full'), findsNothing);
     expect(mealPlanRepository.plans.single.plannedMeals, isEmpty);
   });
+
+  testWidgets(
+      'copies a plan from the list with default next-day start and preserves assignments',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [
+            MealSlot(id: 10, name: 'Lunch', sortOrder: 0),
+            MealSlot(id: 11, name: 'Dinner', sortOrder: 1),
+          ],
+          plannedMeals: const [
+            PlannedMeal(
+              id: 100,
+              dayIndex: 0,
+              mealSlotId: 10,
+              dishId: 1,
+            ),
+            PlannedMeal(
+              id: 101,
+              dayIndex: 5,
+              mealSlotId: 11,
+              dishId: 1,
+            ),
+          ],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Meal plan actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy plan'), findsOneWidget);
+    expect(find.text('Extend plan'), findsOneWidget);
+    await tester.tap(find.text('Copy plan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.copyCalls, 1);
+    expect(mealPlanRepository.plans, hasLength(2));
+    final copy = mealPlanRepository.plans.last;
+    expect(copy.id, 2);
+    expect(copy.startDate, DateTime(2026, 1, 8));
+    expect(copy.durationDays, 7);
+    expect(copy.householdServings, 4);
+    expect(copy.mealSlots.map((slot) => slot.name), ['Lunch', 'Dinner']);
+    expect(copy.plannedMeals, hasLength(2));
+    expect(
+      copy
+          .plannedMealFor(
+            dayIndex: 0,
+            mealSlotId: copy.mealSlots[0].id!,
+          )!
+          .dishId,
+      1,
+    );
+    expect(
+      copy
+          .plannedMealFor(
+            dayIndex: 5,
+            mealSlotId: copy.mealSlots[1].id!,
+          )!
+          .dishId,
+      1,
+    );
+
+    expect(
+      find.text('Meal plan copied to 2026-01-08.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Starts 2026-01-08'), findsOneWidget);
+    expect(find.text('7-day meal plan'), findsNWidgets(2));
+  });
+
+  testWidgets('copies a plan from detail with a chosen date and opens the copy',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [
+            MealSlot(id: 10, name: 'Lunch', sortOrder: 0),
+            MealSlot(id: 11, name: 'Dinner', sortOrder: 1),
+          ],
+          plannedMeals: const [
+            PlannedMeal(
+              id: 100,
+              dayIndex: 2,
+              mealSlotId: 11,
+              dishId: 1,
+            ),
+          ],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Pasta',
+          baseServings: 2,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 0.5),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Copy meal plan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+
+    await tester.tap(find.text('10'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.plans, hasLength(2));
+    final copy = mealPlanRepository.plans.last;
+    expect(copy.startDate, DateTime(2026, 1, 10));
+    expect(copy.durationDays, 7);
+    expect(copy.householdServings, 4);
+    expect(copy.plannedMeals, hasLength(1));
+    expect(copy.plannedMeals.single.dayIndex, 2);
+    expect(copy.plannedMeals.single.mealSlotId, copy.mealSlots[1].id);
+
+    expect(find.text('Meal plan'), findsOneWidget);
+    expect(find.text('Starts 2026-01-10'), findsOneWidget);
+    expect(find.text('Household servings: 4'), findsOneWidget);
+  });
+
+  testWidgets('copies a plan whose default start date exceeds old picker bound',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2100, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Meal plan actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy plan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.plans, hasLength(2));
+    expect(mealPlanRepository.plans.last.startDate, DateTime(2100, 1, 8));
+  });
+
+  testWidgets('ignores repeated copy taps while plan detail is loading',
+      (tester) async {
+    final loadCompleter = Completer<void>();
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    )..onGetMealPlanById = (_) => loadCompleter.future;
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Copy meal plan'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Copy meal plan'));
+    await tester.pump();
+
+    loadCompleter.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(mealPlanRepository.copyCalls, 0);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.copyCalls, 1);
+    expect(mealPlanRepository.plans, hasLength(2));
+  });
+
+  testWidgets(
+      'extends a plan from detail while preserving existing days and meals',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [
+            MealSlot(id: 10, name: 'Lunch', sortOrder: 0),
+            MealSlot(id: 11, name: 'Dinner', sortOrder: 1),
+          ],
+          plannedMeals: const [
+            PlannedMeal(
+              id: 100,
+              dayIndex: 0,
+              mealSlotId: 10,
+              dishId: 1,
+            ),
+          ],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Pasta',
+          baseServings: 2,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 0.5),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pasta · ×2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Extend meal plan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Extend meal plan'), findsOneWidget);
+    expect(find.text('Extend to 14 days (+7 days)'), findsOneWidget);
+    expect(find.text('Extend to 30 days (+23 days)'), findsOneWidget);
+
+    await tester.tap(find.text('Extend to 14 days (+7 days)'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.extendCalls, 1);
+    expect(mealPlanRepository.plans.single.durationDays, 14);
+    expect(mealPlanRepository.plans.single.plannedMeals, hasLength(1));
+    expect(mealPlanRepository.plans.single.mealSlots.map((slot) => slot.name),
+        ['Lunch', 'Dinner']);
+    expect(find.text('Meal plan extended to 14 days.'), findsOneWidget);
+    expect(find.textContaining('Pasta · ×2'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Day 14 · 2026-01-14'),
+      300,
+    );
+    expect(find.text('Day 14 · 2026-01-14'), findsOneWidget);
+  });
+
+  testWidgets('extends a plan from the list and updates its duration',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Meal plan actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Extend plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Extend to 14 days (+7 days)'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.extendCalls, 1);
+    expect(mealPlanRepository.plans.single.durationDays, 14);
+    expect(find.text('Meal plan extended to 14 days.'), findsOneWidget);
+    expect(find.text('14-day meal plan'), findsOneWidget);
+  });
+
+  testWidgets('shows clear feedback when extending a maximum duration plan',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 30,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Extend meal plan'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.extendCalls, 0);
+    expect(
+      find.text('Meal plan is already at the maximum 30-day duration.'),
+      findsOneWidget,
+    );
+    expect(find.text('Extend meal plan'), findsNothing);
+  });
+
+  testWidgets('shows friendly retry message when copying a plan fails',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    )..copyMealPlanError = StateError('disk full');
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Meal plan actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not copy meal plan. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('disk full'), findsNothing);
+    expect(mealPlanRepository.plans, hasLength(1));
+  });
+
+  testWidgets('shows friendly retry message when extending a plan fails',
+      (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    )..extendMealPlanError = StateError('disk full');
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Extend meal plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Extend to 14 days (+7 days)'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not extend meal plan. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('disk full'), findsNothing);
+    expect(mealPlanRepository.plans.single.durationDays, 7);
+  });
 }
 
 Widget _buildMealPlansApp(
@@ -570,14 +1025,25 @@ class _FakeMealPlanRepository implements MealPlanRepository {
   _FakeMealPlanRepository({
     List<MealPlan>? plans,
     this.onSavePlan,
-  }) : plans = List<MealPlan>.of(plans ?? const []);
+  }) : plans = List<MealPlan>.of(plans ?? const []) {
+    final maxPlanId = this.plans.fold<int>(
+          0,
+          (maxId, plan) => (plan.id ?? 0) > maxId ? plan.id! : maxId,
+        );
+    _nextPlanId = maxPlanId + 1;
+  }
 
   final List<MealPlan> plans;
   final List<MealPlan> savedPlans = [];
   final Future<void> Function(MealPlan plan)? onSavePlan;
   Object? getMealPlansError;
   Object? getMealPlanByIdError;
+  Future<void> Function(int mealPlanId)? onGetMealPlanById;
   Object? assignPlannedMealError;
+  Object? copyMealPlanError;
+  Object? extendMealPlanError;
+  int copyCalls = 0;
+  int extendCalls = 0;
   int _nextPlanId = 1;
   int _nextSlotId = 100;
   int _nextMealId = 1000;
@@ -592,10 +1058,96 @@ class _FakeMealPlanRepository implements MealPlanRepository {
   @override
   Future<MealPlan?> getMealPlanById(int mealPlanId) async {
     if (getMealPlanByIdError != null) throw getMealPlanByIdError!;
+    if (onGetMealPlanById != null) {
+      await onGetMealPlanById!(mealPlanId);
+    }
     for (final plan in plans) {
       if (plan.id == mealPlanId) return plan;
     }
     return null;
+  }
+
+  @override
+  Future<int> copyMealPlan({
+    required int sourceMealPlanId,
+    required DateTime newStartDate,
+  }) async {
+    copyCalls++;
+    if (copyMealPlanError != null) throw copyMealPlanError!;
+    final sourceIndex = plans.indexWhere((plan) => plan.id == sourceMealPlanId);
+    if (sourceIndex < 0) {
+      throw ArgumentError('Meal plan $sourceMealPlanId does not exist.');
+    }
+    final source = plans[sourceIndex];
+    final errors = validateMealPlanCopy(
+      source: source,
+      newStartDate: newStartDate,
+    );
+    if (errors.isNotEmpty) {
+      throw ArgumentError(errors.join(' '));
+    }
+    final copy = buildCopiedMealPlan(
+      source: source,
+      newStartDate: newStartDate,
+    );
+    final planId = _nextPlanId++;
+    final slots = <MealSlot>[];
+    for (final slot in copy.plan.mealSlots) {
+      slots.add(
+        MealSlot(
+          id: _nextSlotId++,
+          name: slot.name,
+          sortOrder: slot.sortOrder,
+        ),
+      );
+    }
+    final meals = <PlannedMeal>[];
+    for (final meal in copy.plannedMeals) {
+      meals.add(
+        PlannedMeal(
+          id: _nextMealId++,
+          dayIndex: meal.dayIndex,
+          mealSlotId: slots[meal.mealSlotIndex].id!,
+          dishId: meal.dishId,
+        ),
+      );
+    }
+    plans.add(
+      MealPlan(
+        id: planId,
+        startDate: copy.plan.startDate,
+        durationDays: copy.plan.durationDays,
+        householdServings: copy.plan.householdServings,
+        mealSlots: slots,
+        plannedMeals: meals,
+      ),
+    );
+    return planId;
+  }
+
+  @override
+  Future<void> extendMealPlan({
+    required int mealPlanId,
+    required int extensionDays,
+  }) async {
+    extendCalls++;
+    if (extendMealPlanError != null) throw extendMealPlanError!;
+    final index = plans.indexWhere((plan) => plan.id == mealPlanId);
+    if (index < 0) {
+      throw ArgumentError('Meal plan $mealPlanId does not exist.');
+    }
+    final source = plans[index];
+    final errors = validateMealPlanExtension(
+      source: source,
+      extensionDays: extensionDays,
+    );
+    if (errors.isNotEmpty) {
+      throw ArgumentError(errors.join(' '));
+    }
+    plans[index] = buildExtendedMealPlan(
+      source,
+      extensionDays: extensionDays,
+    );
   }
 
   @override

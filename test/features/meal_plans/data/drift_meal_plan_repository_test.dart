@@ -291,6 +291,286 @@ void main() {
     expect(mealsOnOldDinner, isEmpty);
   });
 
+  test('copies a plan with a new start date preserving slots and meals',
+      () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final families = DriftProductFamilyRepository(PersistenceDao(db));
+    final flourId = await families.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final dishRepository = DriftDishRepository(PersistenceDao(db));
+    final dishId = await dishRepository.saveDish(
+      Dish(
+        name: 'Bread',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 0.5),
+        ],
+      ),
+    );
+
+    final repository = DriftMealPlanRepository(PersistenceDao(db));
+    final sourceId = await repository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 4,
+        mealSlots: const [
+          MealSlot(name: 'Brunch'),
+          MealSlot(name: 'Dinner'),
+        ],
+      ),
+    );
+    final source = await repository.getMealPlanById(sourceId);
+    final brunchId = source!.mealSlots[0].id!;
+    final dinnerId = source.mealSlots[1].id!;
+    await repository.assignPlannedMeal(
+      mealPlanId: sourceId,
+      mealSlotId: brunchId,
+      dayIndex: 0,
+      dishId: dishId,
+    );
+    await repository.assignPlannedMeal(
+      mealPlanId: sourceId,
+      mealSlotId: dinnerId,
+      dayIndex: 0,
+      dishId: dishId,
+    );
+    await repository.assignPlannedMeal(
+      mealPlanId: sourceId,
+      mealSlotId: brunchId,
+      dayIndex: 6,
+      dishId: dishId,
+    );
+
+    final copyId = await repository.copyMealPlan(
+      sourceMealPlanId: sourceId,
+      newStartDate: DateTime(2026, 2, 1, 18, 30),
+    );
+    final copy = await repository.getMealPlanById(copyId);
+
+    expect(copyId, isNot(sourceId));
+    expect(copy, isNotNull);
+    expect(copy!.startDate, DateTime(2026, 2, 1));
+    expect(copy.durationDays, 7);
+    expect(copy.householdServings, 4);
+    expect(copy.mealSlots.map((slot) => slot.name), ['Brunch', 'Dinner']);
+    expect(copy.mealSlots.first.id, isNot(brunchId));
+    expect(copy.mealSlots.last.id, isNot(dinnerId));
+    expect(copy.plannedMeals, hasLength(3));
+    expect(
+      copy
+          .plannedMealFor(dayIndex: 0, mealSlotId: copy.mealSlots[0].id!)
+          ?.dishId,
+      dishId,
+    );
+    expect(
+      copy
+          .plannedMealFor(dayIndex: 0, mealSlotId: copy.mealSlots[1].id!)
+          ?.dishId,
+      dishId,
+    );
+    expect(
+      copy
+          .plannedMealFor(dayIndex: 6, mealSlotId: copy.mealSlots[0].id!)
+          ?.dishId,
+      dishId,
+    );
+    expect(copy.plannedMealFor(dayIndex: 1, mealSlotId: copy.mealSlots[0].id!),
+        isNull);
+
+    final original = await repository.getMealPlanById(sourceId);
+    expect(original!.startDate, DateTime(2026, 1, 1));
+    expect(original.plannedMeals, hasLength(3));
+  });
+
+  test('extends a plan in place preserving existing days, slots and meals',
+      () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final families = DriftProductFamilyRepository(PersistenceDao(db));
+    final flourId = await families.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final dishRepository = DriftDishRepository(PersistenceDao(db));
+    final dishId = await dishRepository.saveDish(
+      Dish(
+        name: 'Bread',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 0.5),
+        ],
+      ),
+    );
+
+    final repository = DriftMealPlanRepository(PersistenceDao(db));
+    final planId = await repository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 4,
+        mealSlots: const [
+          MealSlot(name: 'Lunch'),
+          MealSlot(name: 'Dinner'),
+        ],
+      ),
+    );
+    final original = await repository.getMealPlanById(planId);
+    final lunchId = original!.mealSlots[0].id!;
+    final dinnerId = original.mealSlots[1].id!;
+    await repository.assignPlannedMeal(
+      mealPlanId: planId,
+      mealSlotId: lunchId,
+      dayIndex: 0,
+      dishId: dishId,
+    );
+    await repository.assignPlannedMeal(
+      mealPlanId: planId,
+      mealSlotId: dinnerId,
+      dayIndex: 3,
+      dishId: dishId,
+    );
+
+    await repository.extendMealPlan(mealPlanId: planId, extensionDays: 7);
+
+    final extended = await repository.getMealPlanById(planId);
+    expect(extended!.durationDays, 14);
+    expect(extended.startDate, DateTime(2026, 1, 1));
+    expect(extended.householdServings, 4);
+    expect(extended.mealSlots.map((slot) => slot.id), [lunchId, dinnerId]);
+    expect(extended.mealSlots.map((slot) => slot.name), ['Lunch', 'Dinner']);
+    expect(extended.plannedMeals, hasLength(2));
+    expect(extended.plannedMealFor(dayIndex: 0, mealSlotId: lunchId)!.dishId,
+        dishId);
+    expect(extended.plannedMealFor(dayIndex: 3, mealSlotId: dinnerId)!.dishId,
+        dishId);
+    expect(extended.plannedMealFor(dayIndex: 10, mealSlotId: lunchId), isNull);
+    expect(extended.dateForDay(13), DateTime(2026, 1, 14));
+
+    await repository.extendMealPlan(mealPlanId: planId, extensionDays: 16);
+    final maxPlan = await repository.getMealPlanById(planId);
+    expect(maxPlan!.durationDays, 30);
+    expect(maxPlan.plannedMeals, hasLength(2));
+  });
+
+  test('rejects invalid copy and extension requests without writing', () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final repository = DriftMealPlanRepository(PersistenceDao(db));
+    final planId = await repository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 4,
+        mealSlots: const [MealSlot(name: 'Lunch')],
+      ),
+    );
+
+    await expectLater(
+      repository.copyMealPlan(
+        sourceMealPlanId: 999,
+        newStartDate: DateTime(2026, 2, 1),
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.extendMealPlan(mealPlanId: 999, extensionDays: 7),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.extendMealPlan(mealPlanId: planId, extensionDays: 3),
+      throwsArgumentError,
+    );
+
+    final afterInvalidExtension = await repository.getMealPlanById(planId);
+    expect(afterInvalidExtension!.durationDays, 7);
+
+    await repository.extendMealPlan(mealPlanId: planId, extensionDays: 7);
+    await expectLater(
+      repository.extendMealPlan(mealPlanId: planId, extensionDays: 7),
+      throwsArgumentError,
+    );
+    final afterInvalidTarget = await repository.getMealPlanById(planId);
+    expect(afterInvalidTarget!.durationDays, 14);
+    expect(await repository.getMealPlans(), hasLength(1));
+  });
+
+  test('persists copied and extended plans across restarts', () async {
+    final file = File(
+      '${Directory.systemTemp.path}/drift_meal_plan_copy_extend_restart.sqlite',
+    );
+    if (file.existsSync()) file.deleteSync();
+
+    var db = AppDriftDatabase.forTesting(NativeDatabase(file));
+    addTearDown(() async {
+      await db.close();
+      if (file.existsSync()) file.deleteSync();
+    });
+
+    final families = DriftProductFamilyRepository(PersistenceDao(db));
+    final flourId = await families.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final dishRepository = DriftDishRepository(PersistenceDao(db));
+    final dishId = await dishRepository.saveDish(
+      Dish(
+        name: 'Bread',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 0.5),
+        ],
+      ),
+    );
+
+    var repository = DriftMealPlanRepository(PersistenceDao(db));
+    final sourceId = await repository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 4,
+        mealSlots: const [MealSlot(name: 'Lunch')],
+      ),
+    );
+    final source = await repository.getMealPlanById(sourceId);
+    await repository.assignPlannedMeal(
+      mealPlanId: sourceId,
+      mealSlotId: source!.mealSlots.single.id!,
+      dayIndex: 2,
+      dishId: dishId,
+    );
+    final copyId = await repository.copyMealPlan(
+      sourceMealPlanId: sourceId,
+      newStartDate: DateTime(2026, 3, 1),
+    );
+    await repository.extendMealPlan(mealPlanId: copyId, extensionDays: 7);
+
+    await db.close();
+    db = AppDriftDatabase.forTesting(NativeDatabase(file));
+    repository = DriftMealPlanRepository(PersistenceDao(db));
+
+    final plans = await repository.getMealPlans();
+    expect(plans, hasLength(2));
+    final copied = await repository.getMealPlanById(copyId);
+    expect(copied!.startDate, DateTime(2026, 3, 1));
+    expect(copied.durationDays, 14);
+    expect(copied.householdServings, 4);
+    expect(copied.mealSlots.single.name, 'Lunch');
+    expect(copied.plannedMeals, hasLength(1));
+    expect(
+      copied
+          .plannedMealFor(
+            dayIndex: 2,
+            mealSlotId: copied.mealSlots.single.id!,
+          )!
+          .dishId,
+      dishId,
+    );
+  });
+
   test('assigns, changes, repeats and removes planned meals', () async {
     final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
