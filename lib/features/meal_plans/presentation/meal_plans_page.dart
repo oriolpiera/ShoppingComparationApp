@@ -1,0 +1,144 @@
+import 'dart:developer' as developer;
+
+import 'package:flutter/material.dart';
+
+import '../../dishes/domain/repositories/dish_repository.dart';
+import '../domain/entities/meal_plan.dart';
+import '../domain/repositories/meal_plan_repository.dart';
+import 'meal_plan_detail_page.dart';
+import 'meal_plan_form_page.dart';
+import 'meal_plan_presentation_helpers.dart';
+
+class MealPlansPage extends StatefulWidget {
+  const MealPlansPage({
+    super.key,
+    required this.mealPlanRepository,
+    required this.dishRepository,
+  });
+
+  final MealPlanRepository mealPlanRepository;
+  final DishRepository dishRepository;
+
+  @override
+  State<MealPlansPage> createState() => _MealPlansPageState();
+}
+
+class _MealPlansPageState extends State<MealPlansPage> {
+  late Future<List<MealPlan>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<List<MealPlan>> _load() async {
+    try {
+      return await widget.mealPlanRepository.getMealPlans();
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to load meal plans',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      rethrow;
+    }
+  }
+
+  void _refresh() {
+    setState(() {
+      _future = _load();
+    });
+  }
+
+  Future<void> _openForm(MealPlan? plan) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => MealPlanFormPage(
+          mealPlanRepository: widget.mealPlanRepository,
+          plan: plan,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (saved == true) {
+      _refresh();
+    }
+  }
+
+  Future<void> _openDetail(MealPlan plan) async {
+    final planId = plan.id;
+    if (planId == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => MealPlanDetailPage(
+          mealPlanId: planId,
+          mealPlanRepository: widget.mealPlanRepository,
+          dishRepository: widget.dishRepository,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Meal plans')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openForm(null),
+        tooltip: 'Add meal plan',
+        child: const Icon(Icons.add),
+      ),
+      body: FutureBuilder<List<MealPlan>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Could not load meal plans. Please try again.'),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _refresh,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final plans = snapshot.data ?? const <MealPlan>[];
+          if (plans.isEmpty) {
+            return const Center(child: Text('No meal plans yet'));
+          }
+
+          return ListView.separated(
+            itemCount: plans.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final plan = plans[index];
+              final slots = plan.mealSlots.map((slot) => slot.name).toList();
+              return ListTile(
+                title: Text(mealPlanListTitle(plan.durationDays)),
+                subtitle: Text(
+                  'Starts ${formatMealPlanDate(plan.startDate)} · '
+                  'Household servings: ${plan.householdServings} · '
+                  '${mealPlanSlotsSummary(slots)}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _openDetail(plan),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

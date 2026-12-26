@@ -24,6 +24,18 @@ _Avoid_: ingredient pinned to a Catalog Product, free-text unit quantity, packag
 The positive whole number of servings a Dish yields before scaling.
 _Avoid_: fractional servings, servings stored as free text
 
+**Meal Plan**:
+A menu plan with a start date, a duration of 7, 14, or 30 days, positive whole-number household servings, and configurable Meal Slots.
+_Avoid_: open-ended plan, plan without start date, plan without household servings
+
+**Meal Slot**:
+A named time-of-day slot within one Meal Plan, configurable per plan and defaulting to Lunch and Dinner.
+_Avoid_: global meal slot shared across plans, unordered slots
+
+**Planned Meal**:
+An optional assignment of one Dish to one day and one Meal Slot of a Meal Plan.
+_Avoid_: multiple dishes in one day and slot, dish pinned to only one slot per plan
+
 **Catalog Product**:
 A concrete product identity shared across supermarkets, resolved by barcode when available or otherwise by Product Family plus normalized name, package quantity, and unit.
 _Avoid_: store product, supermarket-specific product, price row
@@ -195,6 +207,13 @@ _Avoid_: category-driven automatic family creation, unreviewed external taxonomy
 - A **Dish Ingredient** references exactly one **Product Family** and requires a positive quantity in that family's **Shopping Unit**
 - A missing **Product Family** may be created on the fly from the **Dish Ingredient** picker, following **Reuse-first Family Matching**
 - Deleting a **Dish** also deletes its **Dish Ingredients**; a **Dish** is listed in the Home `Dishes` entry
+- A **Meal Plan** supports durations of 7, 14, or 30 days and requires a start date and positive whole-number household servings
+- **Meal Slots** belong to exactly one **Meal Plan** and default to Lunch and Dinner
+- Each day and **Meal Slot** holds zero or one **Planned Meal**, which assigns exactly one **Dish**
+- A **Dish** may appear multiple times in the same **Meal Plan** across different days or slots
+- **Planned Meal** ingredient requirements scale by `plan household servings / dish base servings`
+- Deleting a **Meal Plan** deletes its **Meal Slots** and **Planned Meals**; deleting a **Dish** removes its **Planned Meal** assignments
+- Meal plans are listed in the Home `Meal plans` entry
 
 ## Example dialogue
 

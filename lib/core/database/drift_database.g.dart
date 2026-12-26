@@ -4090,6 +4090,860 @@ class DishIngredientTableCompanion
   }
 }
 
+class $MealPlanTableTable extends MealPlanTable
+    with TableInfo<$MealPlanTableTable, MealPlanTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MealPlanTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _startDateMeta =
+      const VerificationMeta('startDate');
+  @override
+  late final GeneratedColumn<DateTime> startDate = GeneratedColumn<DateTime>(
+      'start_date', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _durationDaysMeta =
+      const VerificationMeta('durationDays');
+  @override
+  late final GeneratedColumn<int> durationDays = GeneratedColumn<int>(
+      'duration_days', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _householdServingsMeta =
+      const VerificationMeta('householdServings');
+  @override
+  late final GeneratedColumn<int> householdServings = GeneratedColumn<int>(
+      'household_servings', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, startDate, durationDays, householdServings];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meal_plan';
+  @override
+  VerificationContext validateIntegrity(Insertable<MealPlanTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(_startDateMeta,
+          startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta));
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('duration_days')) {
+      context.handle(
+          _durationDaysMeta,
+          durationDays.isAcceptableOrUnknown(
+              data['duration_days']!, _durationDaysMeta));
+    } else if (isInserting) {
+      context.missing(_durationDaysMeta);
+    }
+    if (data.containsKey('household_servings')) {
+      context.handle(
+          _householdServingsMeta,
+          householdServings.isAcceptableOrUnknown(
+              data['household_servings']!, _householdServingsMeta));
+    } else if (isInserting) {
+      context.missing(_householdServingsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MealPlanTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MealPlanTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      startDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}start_date'])!,
+      durationDays: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}duration_days'])!,
+      householdServings: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}household_servings'])!,
+    );
+  }
+
+  @override
+  $MealPlanTableTable createAlias(String alias) {
+    return $MealPlanTableTable(attachedDatabase, alias);
+  }
+}
+
+class MealPlanTableData extends DataClass
+    implements Insertable<MealPlanTableData> {
+  final int id;
+  final DateTime startDate;
+  final int durationDays;
+  final int householdServings;
+  const MealPlanTableData(
+      {required this.id,
+      required this.startDate,
+      required this.durationDays,
+      required this.householdServings});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['start_date'] = Variable<DateTime>(startDate);
+    map['duration_days'] = Variable<int>(durationDays);
+    map['household_servings'] = Variable<int>(householdServings);
+    return map;
+  }
+
+  MealPlanTableCompanion toCompanion(bool nullToAbsent) {
+    return MealPlanTableCompanion(
+      id: Value(id),
+      startDate: Value(startDate),
+      durationDays: Value(durationDays),
+      householdServings: Value(householdServings),
+    );
+  }
+
+  factory MealPlanTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MealPlanTableData(
+      id: serializer.fromJson<int>(json['id']),
+      startDate: serializer.fromJson<DateTime>(json['startDate']),
+      durationDays: serializer.fromJson<int>(json['durationDays']),
+      householdServings: serializer.fromJson<int>(json['householdServings']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'startDate': serializer.toJson<DateTime>(startDate),
+      'durationDays': serializer.toJson<int>(durationDays),
+      'householdServings': serializer.toJson<int>(householdServings),
+    };
+  }
+
+  MealPlanTableData copyWith(
+          {int? id,
+          DateTime? startDate,
+          int? durationDays,
+          int? householdServings}) =>
+      MealPlanTableData(
+        id: id ?? this.id,
+        startDate: startDate ?? this.startDate,
+        durationDays: durationDays ?? this.durationDays,
+        householdServings: householdServings ?? this.householdServings,
+      );
+  MealPlanTableData copyWithCompanion(MealPlanTableCompanion data) {
+    return MealPlanTableData(
+      id: data.id.present ? data.id.value : this.id,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      durationDays: data.durationDays.present
+          ? data.durationDays.value
+          : this.durationDays,
+      householdServings: data.householdServings.present
+          ? data.householdServings.value
+          : this.householdServings,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealPlanTableData(')
+          ..write('id: $id, ')
+          ..write('startDate: $startDate, ')
+          ..write('durationDays: $durationDays, ')
+          ..write('householdServings: $householdServings')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, startDate, durationDays, householdServings);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MealPlanTableData &&
+          other.id == this.id &&
+          other.startDate == this.startDate &&
+          other.durationDays == this.durationDays &&
+          other.householdServings == this.householdServings);
+}
+
+class MealPlanTableCompanion extends UpdateCompanion<MealPlanTableData> {
+  final Value<int> id;
+  final Value<DateTime> startDate;
+  final Value<int> durationDays;
+  final Value<int> householdServings;
+  const MealPlanTableCompanion({
+    this.id = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.durationDays = const Value.absent(),
+    this.householdServings = const Value.absent(),
+  });
+  MealPlanTableCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime startDate,
+    required int durationDays,
+    required int householdServings,
+  })  : startDate = Value(startDate),
+        durationDays = Value(durationDays),
+        householdServings = Value(householdServings);
+  static Insertable<MealPlanTableData> custom({
+    Expression<int>? id,
+    Expression<DateTime>? startDate,
+    Expression<int>? durationDays,
+    Expression<int>? householdServings,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (startDate != null) 'start_date': startDate,
+      if (durationDays != null) 'duration_days': durationDays,
+      if (householdServings != null) 'household_servings': householdServings,
+    });
+  }
+
+  MealPlanTableCompanion copyWith(
+      {Value<int>? id,
+      Value<DateTime>? startDate,
+      Value<int>? durationDays,
+      Value<int>? householdServings}) {
+    return MealPlanTableCompanion(
+      id: id ?? this.id,
+      startDate: startDate ?? this.startDate,
+      durationDays: durationDays ?? this.durationDays,
+      householdServings: householdServings ?? this.householdServings,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<DateTime>(startDate.value);
+    }
+    if (durationDays.present) {
+      map['duration_days'] = Variable<int>(durationDays.value);
+    }
+    if (householdServings.present) {
+      map['household_servings'] = Variable<int>(householdServings.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealPlanTableCompanion(')
+          ..write('id: $id, ')
+          ..write('startDate: $startDate, ')
+          ..write('durationDays: $durationDays, ')
+          ..write('householdServings: $householdServings')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MealSlotTableTable extends MealSlotTable
+    with TableInfo<$MealSlotTableTable, MealSlotTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MealSlotTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _mealPlanIdMeta =
+      const VerificationMeta('mealPlanId');
+  @override
+  late final GeneratedColumn<int> mealPlanId = GeneratedColumn<int>(
+      'meal_plan_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES meal_plan (id)'));
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  @override
+  List<GeneratedColumn> get $columns => [id, mealPlanId, name, sortOrder];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meal_slot';
+  @override
+  VerificationContext validateIntegrity(Insertable<MealSlotTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('meal_plan_id')) {
+      context.handle(
+          _mealPlanIdMeta,
+          mealPlanId.isAcceptableOrUnknown(
+              data['meal_plan_id']!, _mealPlanIdMeta));
+    } else if (isInserting) {
+      context.missing(_mealPlanIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MealSlotTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MealSlotTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      mealPlanId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}meal_plan_id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+    );
+  }
+
+  @override
+  $MealSlotTableTable createAlias(String alias) {
+    return $MealSlotTableTable(attachedDatabase, alias);
+  }
+}
+
+class MealSlotTableData extends DataClass
+    implements Insertable<MealSlotTableData> {
+  final int id;
+  final int mealPlanId;
+  final String name;
+  final int sortOrder;
+  const MealSlotTableData(
+      {required this.id,
+      required this.mealPlanId,
+      required this.name,
+      required this.sortOrder});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['meal_plan_id'] = Variable<int>(mealPlanId);
+    map['name'] = Variable<String>(name);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  MealSlotTableCompanion toCompanion(bool nullToAbsent) {
+    return MealSlotTableCompanion(
+      id: Value(id),
+      mealPlanId: Value(mealPlanId),
+      name: Value(name),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory MealSlotTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MealSlotTableData(
+      id: serializer.fromJson<int>(json['id']),
+      mealPlanId: serializer.fromJson<int>(json['mealPlanId']),
+      name: serializer.fromJson<String>(json['name']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'mealPlanId': serializer.toJson<int>(mealPlanId),
+      'name': serializer.toJson<String>(name),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  MealSlotTableData copyWith(
+          {int? id, int? mealPlanId, String? name, int? sortOrder}) =>
+      MealSlotTableData(
+        id: id ?? this.id,
+        mealPlanId: mealPlanId ?? this.mealPlanId,
+        name: name ?? this.name,
+        sortOrder: sortOrder ?? this.sortOrder,
+      );
+  MealSlotTableData copyWithCompanion(MealSlotTableCompanion data) {
+    return MealSlotTableData(
+      id: data.id.present ? data.id.value : this.id,
+      mealPlanId:
+          data.mealPlanId.present ? data.mealPlanId.value : this.mealPlanId,
+      name: data.name.present ? data.name.value : this.name,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealSlotTableData(')
+          ..write('id: $id, ')
+          ..write('mealPlanId: $mealPlanId, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, mealPlanId, name, sortOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MealSlotTableData &&
+          other.id == this.id &&
+          other.mealPlanId == this.mealPlanId &&
+          other.name == this.name &&
+          other.sortOrder == this.sortOrder);
+}
+
+class MealSlotTableCompanion extends UpdateCompanion<MealSlotTableData> {
+  final Value<int> id;
+  final Value<int> mealPlanId;
+  final Value<String> name;
+  final Value<int> sortOrder;
+  const MealSlotTableCompanion({
+    this.id = const Value.absent(),
+    this.mealPlanId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  MealSlotTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int mealPlanId,
+    required String name,
+    this.sortOrder = const Value.absent(),
+  })  : mealPlanId = Value(mealPlanId),
+        name = Value(name);
+  static Insertable<MealSlotTableData> custom({
+    Expression<int>? id,
+    Expression<int>? mealPlanId,
+    Expression<String>? name,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (mealPlanId != null) 'meal_plan_id': mealPlanId,
+      if (name != null) 'name': name,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  MealSlotTableCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? mealPlanId,
+      Value<String>? name,
+      Value<int>? sortOrder}) {
+    return MealSlotTableCompanion(
+      id: id ?? this.id,
+      mealPlanId: mealPlanId ?? this.mealPlanId,
+      name: name ?? this.name,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (mealPlanId.present) {
+      map['meal_plan_id'] = Variable<int>(mealPlanId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealSlotTableCompanion(')
+          ..write('id: $id, ')
+          ..write('mealPlanId: $mealPlanId, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlannedMealTableTable extends PlannedMealTable
+    with TableInfo<$PlannedMealTableTable, PlannedMealTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlannedMealTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _mealPlanIdMeta =
+      const VerificationMeta('mealPlanId');
+  @override
+  late final GeneratedColumn<int> mealPlanId = GeneratedColumn<int>(
+      'meal_plan_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES meal_plan (id)'));
+  static const VerificationMeta _mealSlotIdMeta =
+      const VerificationMeta('mealSlotId');
+  @override
+  late final GeneratedColumn<int> mealSlotId = GeneratedColumn<int>(
+      'meal_slot_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES meal_slot (id)'));
+  static const VerificationMeta _dayIndexMeta =
+      const VerificationMeta('dayIndex');
+  @override
+  late final GeneratedColumn<int> dayIndex = GeneratedColumn<int>(
+      'day_index', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _dishIdMeta = const VerificationMeta('dishId');
+  @override
+  late final GeneratedColumn<int> dishId = GeneratedColumn<int>(
+      'dish_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES dish (id)'));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, mealPlanId, mealSlotId, dayIndex, dishId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'planned_meal';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<PlannedMealTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('meal_plan_id')) {
+      context.handle(
+          _mealPlanIdMeta,
+          mealPlanId.isAcceptableOrUnknown(
+              data['meal_plan_id']!, _mealPlanIdMeta));
+    } else if (isInserting) {
+      context.missing(_mealPlanIdMeta);
+    }
+    if (data.containsKey('meal_slot_id')) {
+      context.handle(
+          _mealSlotIdMeta,
+          mealSlotId.isAcceptableOrUnknown(
+              data['meal_slot_id']!, _mealSlotIdMeta));
+    } else if (isInserting) {
+      context.missing(_mealSlotIdMeta);
+    }
+    if (data.containsKey('day_index')) {
+      context.handle(_dayIndexMeta,
+          dayIndex.isAcceptableOrUnknown(data['day_index']!, _dayIndexMeta));
+    } else if (isInserting) {
+      context.missing(_dayIndexMeta);
+    }
+    if (data.containsKey('dish_id')) {
+      context.handle(_dishIdMeta,
+          dishId.isAcceptableOrUnknown(data['dish_id']!, _dishIdMeta));
+    } else if (isInserting) {
+      context.missing(_dishIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+        {mealSlotId, dayIndex},
+      ];
+  @override
+  PlannedMealTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlannedMealTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      mealPlanId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}meal_plan_id'])!,
+      mealSlotId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}meal_slot_id'])!,
+      dayIndex: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}day_index'])!,
+      dishId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}dish_id'])!,
+    );
+  }
+
+  @override
+  $PlannedMealTableTable createAlias(String alias) {
+    return $PlannedMealTableTable(attachedDatabase, alias);
+  }
+}
+
+class PlannedMealTableData extends DataClass
+    implements Insertable<PlannedMealTableData> {
+  final int id;
+  final int mealPlanId;
+  final int mealSlotId;
+  final int dayIndex;
+  final int dishId;
+  const PlannedMealTableData(
+      {required this.id,
+      required this.mealPlanId,
+      required this.mealSlotId,
+      required this.dayIndex,
+      required this.dishId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['meal_plan_id'] = Variable<int>(mealPlanId);
+    map['meal_slot_id'] = Variable<int>(mealSlotId);
+    map['day_index'] = Variable<int>(dayIndex);
+    map['dish_id'] = Variable<int>(dishId);
+    return map;
+  }
+
+  PlannedMealTableCompanion toCompanion(bool nullToAbsent) {
+    return PlannedMealTableCompanion(
+      id: Value(id),
+      mealPlanId: Value(mealPlanId),
+      mealSlotId: Value(mealSlotId),
+      dayIndex: Value(dayIndex),
+      dishId: Value(dishId),
+    );
+  }
+
+  factory PlannedMealTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlannedMealTableData(
+      id: serializer.fromJson<int>(json['id']),
+      mealPlanId: serializer.fromJson<int>(json['mealPlanId']),
+      mealSlotId: serializer.fromJson<int>(json['mealSlotId']),
+      dayIndex: serializer.fromJson<int>(json['dayIndex']),
+      dishId: serializer.fromJson<int>(json['dishId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'mealPlanId': serializer.toJson<int>(mealPlanId),
+      'mealSlotId': serializer.toJson<int>(mealSlotId),
+      'dayIndex': serializer.toJson<int>(dayIndex),
+      'dishId': serializer.toJson<int>(dishId),
+    };
+  }
+
+  PlannedMealTableData copyWith(
+          {int? id,
+          int? mealPlanId,
+          int? mealSlotId,
+          int? dayIndex,
+          int? dishId}) =>
+      PlannedMealTableData(
+        id: id ?? this.id,
+        mealPlanId: mealPlanId ?? this.mealPlanId,
+        mealSlotId: mealSlotId ?? this.mealSlotId,
+        dayIndex: dayIndex ?? this.dayIndex,
+        dishId: dishId ?? this.dishId,
+      );
+  PlannedMealTableData copyWithCompanion(PlannedMealTableCompanion data) {
+    return PlannedMealTableData(
+      id: data.id.present ? data.id.value : this.id,
+      mealPlanId:
+          data.mealPlanId.present ? data.mealPlanId.value : this.mealPlanId,
+      mealSlotId:
+          data.mealSlotId.present ? data.mealSlotId.value : this.mealSlotId,
+      dayIndex: data.dayIndex.present ? data.dayIndex.value : this.dayIndex,
+      dishId: data.dishId.present ? data.dishId.value : this.dishId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlannedMealTableData(')
+          ..write('id: $id, ')
+          ..write('mealPlanId: $mealPlanId, ')
+          ..write('mealSlotId: $mealSlotId, ')
+          ..write('dayIndex: $dayIndex, ')
+          ..write('dishId: $dishId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, mealPlanId, mealSlotId, dayIndex, dishId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlannedMealTableData &&
+          other.id == this.id &&
+          other.mealPlanId == this.mealPlanId &&
+          other.mealSlotId == this.mealSlotId &&
+          other.dayIndex == this.dayIndex &&
+          other.dishId == this.dishId);
+}
+
+class PlannedMealTableCompanion extends UpdateCompanion<PlannedMealTableData> {
+  final Value<int> id;
+  final Value<int> mealPlanId;
+  final Value<int> mealSlotId;
+  final Value<int> dayIndex;
+  final Value<int> dishId;
+  const PlannedMealTableCompanion({
+    this.id = const Value.absent(),
+    this.mealPlanId = const Value.absent(),
+    this.mealSlotId = const Value.absent(),
+    this.dayIndex = const Value.absent(),
+    this.dishId = const Value.absent(),
+  });
+  PlannedMealTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int mealPlanId,
+    required int mealSlotId,
+    required int dayIndex,
+    required int dishId,
+  })  : mealPlanId = Value(mealPlanId),
+        mealSlotId = Value(mealSlotId),
+        dayIndex = Value(dayIndex),
+        dishId = Value(dishId);
+  static Insertable<PlannedMealTableData> custom({
+    Expression<int>? id,
+    Expression<int>? mealPlanId,
+    Expression<int>? mealSlotId,
+    Expression<int>? dayIndex,
+    Expression<int>? dishId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (mealPlanId != null) 'meal_plan_id': mealPlanId,
+      if (mealSlotId != null) 'meal_slot_id': mealSlotId,
+      if (dayIndex != null) 'day_index': dayIndex,
+      if (dishId != null) 'dish_id': dishId,
+    });
+  }
+
+  PlannedMealTableCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? mealPlanId,
+      Value<int>? mealSlotId,
+      Value<int>? dayIndex,
+      Value<int>? dishId}) {
+    return PlannedMealTableCompanion(
+      id: id ?? this.id,
+      mealPlanId: mealPlanId ?? this.mealPlanId,
+      mealSlotId: mealSlotId ?? this.mealSlotId,
+      dayIndex: dayIndex ?? this.dayIndex,
+      dishId: dishId ?? this.dishId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (mealPlanId.present) {
+      map['meal_plan_id'] = Variable<int>(mealPlanId.value);
+    }
+    if (mealSlotId.present) {
+      map['meal_slot_id'] = Variable<int>(mealSlotId.value);
+    }
+    if (dayIndex.present) {
+      map['day_index'] = Variable<int>(dayIndex.value);
+    }
+    if (dishId.present) {
+      map['dish_id'] = Variable<int>(dishId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlannedMealTableCompanion(')
+          ..write('id: $id, ')
+          ..write('mealPlanId: $mealPlanId, ')
+          ..write('mealSlotId: $mealSlotId, ')
+          ..write('dayIndex: $dayIndex, ')
+          ..write('dishId: $dishId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDriftDatabase extends GeneratedDatabase {
   _$AppDriftDatabase(QueryExecutor e) : super(e);
   $AppDriftDatabaseManager get managers => $AppDriftDatabaseManager(this);
@@ -4112,6 +4966,10 @@ abstract class _$AppDriftDatabase extends GeneratedDatabase {
   late final $DishTableTable dishTable = $DishTableTable(this);
   late final $DishIngredientTableTable dishIngredientTable =
       $DishIngredientTableTable(this);
+  late final $MealPlanTableTable mealPlanTable = $MealPlanTableTable(this);
+  late final $MealSlotTableTable mealSlotTable = $MealSlotTableTable(this);
+  late final $PlannedMealTableTable plannedMealTable =
+      $PlannedMealTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4126,7 +4984,10 @@ abstract class _$AppDriftDatabase extends GeneratedDatabase {
         externalStoreMappingTable,
         externalPriceObservationTable,
         dishTable,
-        dishIngredientTable
+        dishIngredientTable,
+        mealPlanTable,
+        mealSlotTable,
+        plannedMealTable
       ];
 }
 
@@ -7444,6 +8305,22 @@ final class $$DishTableTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$PlannedMealTableTable, List<PlannedMealTableData>>
+      _plannedMealTableRefsTable(_$AppDriftDatabase db) =>
+          MultiTypedResultKey.fromTable(db.plannedMealTable,
+              aliasName: 'dish__id__planned_meal__dish_id');
+
+  $$PlannedMealTableTableProcessedTableManager get plannedMealTableRefs {
+    final manager =
+        $$PlannedMealTableTableTableManager($_db, $_db.plannedMealTable)
+            .filter((f) => f.dishId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_plannedMealTableRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$DishTableTableFilterComposer
@@ -7477,6 +8354,27 @@ class $$DishTableTableFilterComposer
             $$DishIngredientTableTableFilterComposer(
               $db: $db,
               $table: $db.dishIngredientTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> plannedMealTableRefs(
+      Expression<bool> Function($$PlannedMealTableTableFilterComposer f) f) {
+    final $$PlannedMealTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.plannedMealTable,
+        getReferencedColumn: (t) => t.dishId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PlannedMealTableTableFilterComposer(
+              $db: $db,
+              $table: $db.plannedMealTable,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -7546,6 +8444,27 @@ class $$DishTableTableAnnotationComposer
                 ));
     return f(composer);
   }
+
+  Expression<T> plannedMealTableRefs<T extends Object>(
+      Expression<T> Function($$PlannedMealTableTableAnnotationComposer a) f) {
+    final $$PlannedMealTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.plannedMealTable,
+        getReferencedColumn: (t) => t.dishId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PlannedMealTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.plannedMealTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$DishTableTableTableManager extends RootTableManager<
@@ -7559,7 +8478,8 @@ class $$DishTableTableTableManager extends RootTableManager<
     $$DishTableTableUpdateCompanionBuilder,
     (DishTableData, $$DishTableTableReferences),
     DishTableData,
-    PrefetchHooks Function({bool dishIngredientTableRefs})> {
+    PrefetchHooks Function(
+        {bool dishIngredientTableRefs, bool plannedMealTableRefs})> {
   $$DishTableTableTableManager(_$AppDriftDatabase db, $DishTableTable table)
       : super(TableManagerState(
           db: db,
@@ -7596,11 +8516,13 @@ class $$DishTableTableTableManager extends RootTableManager<
                     $$DishTableTableReferences(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({dishIngredientTableRefs = false}) {
+          prefetchHooksCallback: (
+              {dishIngredientTableRefs = false, plannedMealTableRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
-                if (dishIngredientTableRefs) db.dishIngredientTable
+                if (dishIngredientTableRefs) db.dishIngredientTable,
+                if (plannedMealTableRefs) db.plannedMealTable
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -7617,6 +8539,21 @@ class $$DishTableTableTableManager extends RootTableManager<
                         managerFromTypedResult: (p0) =>
                             $$DishTableTableReferences(db, table, p0)
                                 .dishIngredientTableRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'dish_id',
+                        typedResults: items),
+                  if (plannedMealTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                            DishTableData,
+                            $DishTableTable,
+                            PlannedMealTableData,
+                            $PlannedMealTableTable>(
+                        currentTable: table,
+                        referencedTable: $$DishTableTableReferences
+                            ._plannedMealTableRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$DishTableTableReferences(db, table, p0)
+                                .plannedMealTableRefs,
                         currentColumn: 'id',
                         referencedColumn: 'dish_id',
                         typedResults: items)
@@ -7638,7 +8575,8 @@ typedef $$DishTableTableProcessedTableManager = ProcessedTableManager<
     $$DishTableTableUpdateCompanionBuilder,
     (DishTableData, $$DishTableTableReferences),
     DishTableData,
-    PrefetchHooks Function({bool dishIngredientTableRefs})>;
+    PrefetchHooks Function(
+        {bool dishIngredientTableRefs, bool plannedMealTableRefs})>;
 typedef $$DishIngredientTableTableCreateCompanionBuilder
     = DishIngredientTableCompanion Function({
   Value<int> id,
@@ -7978,6 +8916,1081 @@ typedef $$DishIngredientTableTableProcessedTableManager = ProcessedTableManager<
     (DishIngredientTableData, $$DishIngredientTableTableReferences),
     DishIngredientTableData,
     PrefetchHooks Function({bool dishId, bool productFamilyId})>;
+typedef $$MealPlanTableTableCreateCompanionBuilder = MealPlanTableCompanion
+    Function({
+  Value<int> id,
+  required DateTime startDate,
+  required int durationDays,
+  required int householdServings,
+});
+typedef $$MealPlanTableTableUpdateCompanionBuilder = MealPlanTableCompanion
+    Function({
+  Value<int> id,
+  Value<DateTime> startDate,
+  Value<int> durationDays,
+  Value<int> householdServings,
+});
+
+final class $$MealPlanTableTableReferences extends BaseReferences<
+    _$AppDriftDatabase, $MealPlanTableTable, MealPlanTableData> {
+  $$MealPlanTableTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MealSlotTableTable, List<MealSlotTableData>>
+      _mealSlotTableRefsTable(_$AppDriftDatabase db) =>
+          MultiTypedResultKey.fromTable(db.mealSlotTable,
+              aliasName: 'meal_plan__id__meal_slot__meal_plan_id');
+
+  $$MealSlotTableTableProcessedTableManager get mealSlotTableRefs {
+    final manager = $$MealSlotTableTableTableManager($_db, $_db.mealSlotTable)
+        .filter((f) => f.mealPlanId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_mealSlotTableRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$PlannedMealTableTable, List<PlannedMealTableData>>
+      _plannedMealTableRefsTable(_$AppDriftDatabase db) =>
+          MultiTypedResultKey.fromTable(db.plannedMealTable,
+              aliasName: 'meal_plan__id__planned_meal__meal_plan_id');
+
+  $$PlannedMealTableTableProcessedTableManager get plannedMealTableRefs {
+    final manager =
+        $$PlannedMealTableTableTableManager($_db, $_db.plannedMealTable)
+            .filter((f) => f.mealPlanId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_plannedMealTableRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$MealPlanTableTableFilterComposer
+    extends Composer<_$AppDriftDatabase, $MealPlanTableTable> {
+  $$MealPlanTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get startDate => $composableBuilder(
+      column: $table.startDate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get durationDays => $composableBuilder(
+      column: $table.durationDays, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get householdServings => $composableBuilder(
+      column: $table.householdServings,
+      builder: (column) => ColumnFilters(column));
+
+  Expression<bool> mealSlotTableRefs(
+      Expression<bool> Function($$MealSlotTableTableFilterComposer f) f) {
+    final $$MealSlotTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mealSlotTable,
+        getReferencedColumn: (t) => t.mealPlanId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealSlotTableTableFilterComposer(
+              $db: $db,
+              $table: $db.mealSlotTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> plannedMealTableRefs(
+      Expression<bool> Function($$PlannedMealTableTableFilterComposer f) f) {
+    final $$PlannedMealTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.plannedMealTable,
+        getReferencedColumn: (t) => t.mealPlanId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PlannedMealTableTableFilterComposer(
+              $db: $db,
+              $table: $db.plannedMealTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$MealPlanTableTableOrderingComposer
+    extends Composer<_$AppDriftDatabase, $MealPlanTableTable> {
+  $$MealPlanTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get startDate => $composableBuilder(
+      column: $table.startDate, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get durationDays => $composableBuilder(
+      column: $table.durationDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get householdServings => $composableBuilder(
+      column: $table.householdServings,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$MealPlanTableTableAnnotationComposer
+    extends Composer<_$AppDriftDatabase, $MealPlanTableTable> {
+  $$MealPlanTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<int> get durationDays => $composableBuilder(
+      column: $table.durationDays, builder: (column) => column);
+
+  GeneratedColumn<int> get householdServings => $composableBuilder(
+      column: $table.householdServings, builder: (column) => column);
+
+  Expression<T> mealSlotTableRefs<T extends Object>(
+      Expression<T> Function($$MealSlotTableTableAnnotationComposer a) f) {
+    final $$MealSlotTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mealSlotTable,
+        getReferencedColumn: (t) => t.mealPlanId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealSlotTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.mealSlotTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<T> plannedMealTableRefs<T extends Object>(
+      Expression<T> Function($$PlannedMealTableTableAnnotationComposer a) f) {
+    final $$PlannedMealTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.plannedMealTable,
+        getReferencedColumn: (t) => t.mealPlanId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PlannedMealTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.plannedMealTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$MealPlanTableTableTableManager extends RootTableManager<
+    _$AppDriftDatabase,
+    $MealPlanTableTable,
+    MealPlanTableData,
+    $$MealPlanTableTableFilterComposer,
+    $$MealPlanTableTableOrderingComposer,
+    $$MealPlanTableTableAnnotationComposer,
+    $$MealPlanTableTableCreateCompanionBuilder,
+    $$MealPlanTableTableUpdateCompanionBuilder,
+    (MealPlanTableData, $$MealPlanTableTableReferences),
+    MealPlanTableData,
+    PrefetchHooks Function(
+        {bool mealSlotTableRefs, bool plannedMealTableRefs})> {
+  $$MealPlanTableTableTableManager(
+      _$AppDriftDatabase db, $MealPlanTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MealPlanTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MealPlanTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MealPlanTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime> startDate = const Value.absent(),
+            Value<int> durationDays = const Value.absent(),
+            Value<int> householdServings = const Value.absent(),
+          }) =>
+              MealPlanTableCompanion(
+            id: id,
+            startDate: startDate,
+            durationDays: durationDays,
+            householdServings: householdServings,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required DateTime startDate,
+            required int durationDays,
+            required int householdServings,
+          }) =>
+              MealPlanTableCompanion.insert(
+            id: id,
+            startDate: startDate,
+            durationDays: durationDays,
+            householdServings: householdServings,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$MealPlanTableTable, MealPlanTableData>(table),
+                    $$MealPlanTableTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {mealSlotTableRefs = false, plannedMealTableRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (mealSlotTableRefs) db.mealSlotTable,
+                if (plannedMealTableRefs) db.plannedMealTable
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (mealSlotTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                            MealPlanTableData,
+                            $MealPlanTableTable,
+                            MealSlotTableData,
+                            $MealSlotTableTable>(
+                        currentTable: table,
+                        referencedTable: $$MealPlanTableTableReferences
+                            ._mealSlotTableRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$MealPlanTableTableReferences(db, table, p0)
+                                .mealSlotTableRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'meal_plan_id',
+                        typedResults: items),
+                  if (plannedMealTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                            MealPlanTableData,
+                            $MealPlanTableTable,
+                            PlannedMealTableData,
+                            $PlannedMealTableTable>(
+                        currentTable: table,
+                        referencedTable: $$MealPlanTableTableReferences
+                            ._plannedMealTableRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$MealPlanTableTableReferences(db, table, p0)
+                                .plannedMealTableRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'meal_plan_id',
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$MealPlanTableTableProcessedTableManager = ProcessedTableManager<
+    _$AppDriftDatabase,
+    $MealPlanTableTable,
+    MealPlanTableData,
+    $$MealPlanTableTableFilterComposer,
+    $$MealPlanTableTableOrderingComposer,
+    $$MealPlanTableTableAnnotationComposer,
+    $$MealPlanTableTableCreateCompanionBuilder,
+    $$MealPlanTableTableUpdateCompanionBuilder,
+    (MealPlanTableData, $$MealPlanTableTableReferences),
+    MealPlanTableData,
+    PrefetchHooks Function(
+        {bool mealSlotTableRefs, bool plannedMealTableRefs})>;
+typedef $$MealSlotTableTableCreateCompanionBuilder = MealSlotTableCompanion
+    Function({
+  Value<int> id,
+  required int mealPlanId,
+  required String name,
+  Value<int> sortOrder,
+});
+typedef $$MealSlotTableTableUpdateCompanionBuilder = MealSlotTableCompanion
+    Function({
+  Value<int> id,
+  Value<int> mealPlanId,
+  Value<String> name,
+  Value<int> sortOrder,
+});
+
+final class $$MealSlotTableTableReferences extends BaseReferences<
+    _$AppDriftDatabase, $MealSlotTableTable, MealSlotTableData> {
+  $$MealSlotTableTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $MealPlanTableTable _mealPlanIdTable(_$AppDriftDatabase db) =>
+      db.mealPlanTable.createAlias('meal_slot__meal_plan_id__meal_plan__id');
+
+  $$MealPlanTableTableProcessedTableManager get mealPlanId {
+    final $_column = $_itemColumn<int>('meal_plan_id')!;
+
+    final manager = $$MealPlanTableTableTableManager($_db, $_db.mealPlanTable)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mealPlanIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static MultiTypedResultKey<$PlannedMealTableTable, List<PlannedMealTableData>>
+      _plannedMealTableRefsTable(_$AppDriftDatabase db) =>
+          MultiTypedResultKey.fromTable(db.plannedMealTable,
+              aliasName: 'meal_slot__id__planned_meal__meal_slot_id');
+
+  $$PlannedMealTableTableProcessedTableManager get plannedMealTableRefs {
+    final manager =
+        $$PlannedMealTableTableTableManager($_db, $_db.plannedMealTable)
+            .filter((f) => f.mealSlotId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_plannedMealTableRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$MealSlotTableTableFilterComposer
+    extends Composer<_$AppDriftDatabase, $MealSlotTableTable> {
+  $$MealSlotTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  $$MealPlanTableTableFilterComposer get mealPlanId {
+    final $$MealPlanTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealPlanId,
+        referencedTable: $db.mealPlanTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealPlanTableTableFilterComposer(
+              $db: $db,
+              $table: $db.mealPlanTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  Expression<bool> plannedMealTableRefs(
+      Expression<bool> Function($$PlannedMealTableTableFilterComposer f) f) {
+    final $$PlannedMealTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.plannedMealTable,
+        getReferencedColumn: (t) => t.mealSlotId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PlannedMealTableTableFilterComposer(
+              $db: $db,
+              $table: $db.plannedMealTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$MealSlotTableTableOrderingComposer
+    extends Composer<_$AppDriftDatabase, $MealSlotTableTable> {
+  $$MealSlotTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  $$MealPlanTableTableOrderingComposer get mealPlanId {
+    final $$MealPlanTableTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealPlanId,
+        referencedTable: $db.mealPlanTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealPlanTableTableOrderingComposer(
+              $db: $db,
+              $table: $db.mealPlanTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$MealSlotTableTableAnnotationComposer
+    extends Composer<_$AppDriftDatabase, $MealSlotTableTable> {
+  $$MealSlotTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  $$MealPlanTableTableAnnotationComposer get mealPlanId {
+    final $$MealPlanTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealPlanId,
+        referencedTable: $db.mealPlanTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealPlanTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.mealPlanTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  Expression<T> plannedMealTableRefs<T extends Object>(
+      Expression<T> Function($$PlannedMealTableTableAnnotationComposer a) f) {
+    final $$PlannedMealTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.plannedMealTable,
+        getReferencedColumn: (t) => t.mealSlotId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PlannedMealTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.plannedMealTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$MealSlotTableTableTableManager extends RootTableManager<
+    _$AppDriftDatabase,
+    $MealSlotTableTable,
+    MealSlotTableData,
+    $$MealSlotTableTableFilterComposer,
+    $$MealSlotTableTableOrderingComposer,
+    $$MealSlotTableTableAnnotationComposer,
+    $$MealSlotTableTableCreateCompanionBuilder,
+    $$MealSlotTableTableUpdateCompanionBuilder,
+    (MealSlotTableData, $$MealSlotTableTableReferences),
+    MealSlotTableData,
+    PrefetchHooks Function({bool mealPlanId, bool plannedMealTableRefs})> {
+  $$MealSlotTableTableTableManager(
+      _$AppDriftDatabase db, $MealSlotTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MealSlotTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MealSlotTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MealSlotTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> mealPlanId = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+          }) =>
+              MealSlotTableCompanion(
+            id: id,
+            mealPlanId: mealPlanId,
+            name: name,
+            sortOrder: sortOrder,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int mealPlanId,
+            required String name,
+            Value<int> sortOrder = const Value.absent(),
+          }) =>
+              MealSlotTableCompanion.insert(
+            id: id,
+            mealPlanId: mealPlanId,
+            name: name,
+            sortOrder: sortOrder,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$MealSlotTableTable, MealSlotTableData>(table),
+                    $$MealSlotTableTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {mealPlanId = false, plannedMealTableRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (plannedMealTableRefs) db.plannedMealTable
+              ],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (mealPlanId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.mealPlanId,
+                    referencedTable:
+                        $$MealSlotTableTableReferences._mealPlanIdTable(db),
+                    referencedColumn:
+                        $$MealSlotTableTableReferences._mealPlanIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (plannedMealTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                            MealSlotTableData,
+                            $MealSlotTableTable,
+                            PlannedMealTableData,
+                            $PlannedMealTableTable>(
+                        currentTable: table,
+                        referencedTable: $$MealSlotTableTableReferences
+                            ._plannedMealTableRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$MealSlotTableTableReferences(db, table, p0)
+                                .plannedMealTableRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'meal_slot_id',
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$MealSlotTableTableProcessedTableManager = ProcessedTableManager<
+    _$AppDriftDatabase,
+    $MealSlotTableTable,
+    MealSlotTableData,
+    $$MealSlotTableTableFilterComposer,
+    $$MealSlotTableTableOrderingComposer,
+    $$MealSlotTableTableAnnotationComposer,
+    $$MealSlotTableTableCreateCompanionBuilder,
+    $$MealSlotTableTableUpdateCompanionBuilder,
+    (MealSlotTableData, $$MealSlotTableTableReferences),
+    MealSlotTableData,
+    PrefetchHooks Function({bool mealPlanId, bool plannedMealTableRefs})>;
+typedef $$PlannedMealTableTableCreateCompanionBuilder
+    = PlannedMealTableCompanion Function({
+  Value<int> id,
+  required int mealPlanId,
+  required int mealSlotId,
+  required int dayIndex,
+  required int dishId,
+});
+typedef $$PlannedMealTableTableUpdateCompanionBuilder
+    = PlannedMealTableCompanion Function({
+  Value<int> id,
+  Value<int> mealPlanId,
+  Value<int> mealSlotId,
+  Value<int> dayIndex,
+  Value<int> dishId,
+});
+
+final class $$PlannedMealTableTableReferences extends BaseReferences<
+    _$AppDriftDatabase, $PlannedMealTableTable, PlannedMealTableData> {
+  $$PlannedMealTableTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $MealPlanTableTable _mealPlanIdTable(_$AppDriftDatabase db) =>
+      db.mealPlanTable.createAlias('planned_meal__meal_plan_id__meal_plan__id');
+
+  $$MealPlanTableTableProcessedTableManager get mealPlanId {
+    final $_column = $_itemColumn<int>('meal_plan_id')!;
+
+    final manager = $$MealPlanTableTableTableManager($_db, $_db.mealPlanTable)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mealPlanIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $MealSlotTableTable _mealSlotIdTable(_$AppDriftDatabase db) =>
+      db.mealSlotTable.createAlias('planned_meal__meal_slot_id__meal_slot__id');
+
+  $$MealSlotTableTableProcessedTableManager get mealSlotId {
+    final $_column = $_itemColumn<int>('meal_slot_id')!;
+
+    final manager = $$MealSlotTableTableTableManager($_db, $_db.mealSlotTable)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mealSlotIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $DishTableTable _dishIdTable(_$AppDriftDatabase db) =>
+      db.dishTable.createAlias('planned_meal__dish_id__dish__id');
+
+  $$DishTableTableProcessedTableManager get dishId {
+    final $_column = $_itemColumn<int>('dish_id')!;
+
+    final manager = $$DishTableTableTableManager($_db, $_db.dishTable)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_dishIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$PlannedMealTableTableFilterComposer
+    extends Composer<_$AppDriftDatabase, $PlannedMealTableTable> {
+  $$PlannedMealTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get dayIndex => $composableBuilder(
+      column: $table.dayIndex, builder: (column) => ColumnFilters(column));
+
+  $$MealPlanTableTableFilterComposer get mealPlanId {
+    final $$MealPlanTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealPlanId,
+        referencedTable: $db.mealPlanTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealPlanTableTableFilterComposer(
+              $db: $db,
+              $table: $db.mealPlanTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MealSlotTableTableFilterComposer get mealSlotId {
+    final $$MealSlotTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealSlotId,
+        referencedTable: $db.mealSlotTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealSlotTableTableFilterComposer(
+              $db: $db,
+              $table: $db.mealSlotTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$DishTableTableFilterComposer get dishId {
+    final $$DishTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.dishId,
+        referencedTable: $db.dishTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishTableTableFilterComposer(
+              $db: $db,
+              $table: $db.dishTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$PlannedMealTableTableOrderingComposer
+    extends Composer<_$AppDriftDatabase, $PlannedMealTableTable> {
+  $$PlannedMealTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get dayIndex => $composableBuilder(
+      column: $table.dayIndex, builder: (column) => ColumnOrderings(column));
+
+  $$MealPlanTableTableOrderingComposer get mealPlanId {
+    final $$MealPlanTableTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealPlanId,
+        referencedTable: $db.mealPlanTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealPlanTableTableOrderingComposer(
+              $db: $db,
+              $table: $db.mealPlanTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MealSlotTableTableOrderingComposer get mealSlotId {
+    final $$MealSlotTableTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealSlotId,
+        referencedTable: $db.mealSlotTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealSlotTableTableOrderingComposer(
+              $db: $db,
+              $table: $db.mealSlotTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$DishTableTableOrderingComposer get dishId {
+    final $$DishTableTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.dishId,
+        referencedTable: $db.dishTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishTableTableOrderingComposer(
+              $db: $db,
+              $table: $db.dishTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$PlannedMealTableTableAnnotationComposer
+    extends Composer<_$AppDriftDatabase, $PlannedMealTableTable> {
+  $$PlannedMealTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get dayIndex =>
+      $composableBuilder(column: $table.dayIndex, builder: (column) => column);
+
+  $$MealPlanTableTableAnnotationComposer get mealPlanId {
+    final $$MealPlanTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealPlanId,
+        referencedTable: $db.mealPlanTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealPlanTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.mealPlanTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MealSlotTableTableAnnotationComposer get mealSlotId {
+    final $$MealSlotTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.mealSlotId,
+        referencedTable: $db.mealSlotTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MealSlotTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.mealSlotTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$DishTableTableAnnotationComposer get dishId {
+    final $$DishTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.dishId,
+        referencedTable: $db.dishTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.dishTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$PlannedMealTableTableTableManager extends RootTableManager<
+    _$AppDriftDatabase,
+    $PlannedMealTableTable,
+    PlannedMealTableData,
+    $$PlannedMealTableTableFilterComposer,
+    $$PlannedMealTableTableOrderingComposer,
+    $$PlannedMealTableTableAnnotationComposer,
+    $$PlannedMealTableTableCreateCompanionBuilder,
+    $$PlannedMealTableTableUpdateCompanionBuilder,
+    (PlannedMealTableData, $$PlannedMealTableTableReferences),
+    PlannedMealTableData,
+    PrefetchHooks Function({bool mealPlanId, bool mealSlotId, bool dishId})> {
+  $$PlannedMealTableTableTableManager(
+      _$AppDriftDatabase db, $PlannedMealTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlannedMealTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlannedMealTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlannedMealTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> mealPlanId = const Value.absent(),
+            Value<int> mealSlotId = const Value.absent(),
+            Value<int> dayIndex = const Value.absent(),
+            Value<int> dishId = const Value.absent(),
+          }) =>
+              PlannedMealTableCompanion(
+            id: id,
+            mealPlanId: mealPlanId,
+            mealSlotId: mealSlotId,
+            dayIndex: dayIndex,
+            dishId: dishId,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int mealPlanId,
+            required int mealSlotId,
+            required int dayIndex,
+            required int dishId,
+          }) =>
+              PlannedMealTableCompanion.insert(
+            id: id,
+            mealPlanId: mealPlanId,
+            mealSlotId: mealSlotId,
+            dayIndex: dayIndex,
+            dishId: dishId,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$PlannedMealTableTable, PlannedMealTableData>(
+                        table),
+                    $$PlannedMealTableTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {mealPlanId = false, mealSlotId = false, dishId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (mealPlanId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.mealPlanId,
+                    referencedTable:
+                        $$PlannedMealTableTableReferences._mealPlanIdTable(db),
+                    referencedColumn: $$PlannedMealTableTableReferences
+                        ._mealPlanIdTable(db)
+                        .id,
+                  ) as T;
+                }
+                if (mealSlotId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.mealSlotId,
+                    referencedTable:
+                        $$PlannedMealTableTableReferences._mealSlotIdTable(db),
+                    referencedColumn: $$PlannedMealTableTableReferences
+                        ._mealSlotIdTable(db)
+                        .id,
+                  ) as T;
+                }
+                if (dishId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.dishId,
+                    referencedTable:
+                        $$PlannedMealTableTableReferences._dishIdTable(db),
+                    referencedColumn:
+                        $$PlannedMealTableTableReferences._dishIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$PlannedMealTableTableProcessedTableManager = ProcessedTableManager<
+    _$AppDriftDatabase,
+    $PlannedMealTableTable,
+    PlannedMealTableData,
+    $$PlannedMealTableTableFilterComposer,
+    $$PlannedMealTableTableOrderingComposer,
+    $$PlannedMealTableTableAnnotationComposer,
+    $$PlannedMealTableTableCreateCompanionBuilder,
+    $$PlannedMealTableTableUpdateCompanionBuilder,
+    (PlannedMealTableData, $$PlannedMealTableTableReferences),
+    PlannedMealTableData,
+    PrefetchHooks Function({bool mealPlanId, bool mealSlotId, bool dishId})>;
 
 class $AppDriftDatabaseManager {
   final _$AppDriftDatabase _db;
@@ -8005,4 +10018,10 @@ class $AppDriftDatabaseManager {
       $$DishTableTableTableManager(_db, _db.dishTable);
   $$DishIngredientTableTableTableManager get dishIngredientTable =>
       $$DishIngredientTableTableTableManager(_db, _db.dishIngredientTable);
+  $$MealPlanTableTableTableManager get mealPlanTable =>
+      $$MealPlanTableTableTableManager(_db, _db.mealPlanTable);
+  $$MealSlotTableTableTableManager get mealSlotTable =>
+      $$MealSlotTableTableTableManager(_db, _db.mealSlotTable);
+  $$PlannedMealTableTableTableManager get plannedMealTable =>
+      $$PlannedMealTableTableTableManager(_db, _db.plannedMealTable);
 }

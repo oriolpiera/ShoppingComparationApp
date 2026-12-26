@@ -37,6 +37,9 @@ class DriftBackupRepository implements BackupRepository {
     final dishRows = await dao.db.select(dao.db.dishTable).get();
     final dishIngredientRows =
         await dao.db.select(dao.db.dishIngredientTable).get();
+    final mealPlanRows = await dao.db.select(dao.db.mealPlanTable).get();
+    final mealSlotRows = await dao.db.select(dao.db.mealSlotTable).get();
+    final plannedMealRows = await dao.db.select(dao.db.plannedMealTable).get();
 
     return AppDataBackup(
       schemaVersion: AppDataBackup.currentSchemaVersion,
@@ -117,6 +120,37 @@ class DriftBackupRepository implements BackupRepository {
             ),
           )
           .toList(),
+      mealPlans: mealPlanRows
+          .map(
+            (row) => BackupMealPlan(
+              id: row.id,
+              startDate: row.startDate,
+              durationDays: row.durationDays,
+              householdServings: row.householdServings,
+            ),
+          )
+          .toList(),
+      mealSlots: mealSlotRows
+          .map(
+            (row) => BackupMealSlot(
+              id: row.id,
+              mealPlanId: row.mealPlanId,
+              name: row.name,
+              sortOrder: row.sortOrder,
+            ),
+          )
+          .toList(),
+      plannedMeals: plannedMealRows
+          .map(
+            (row) => BackupPlannedMeal(
+              id: row.id,
+              mealPlanId: row.mealPlanId,
+              mealSlotId: row.mealSlotId,
+              dayIndex: row.dayIndex,
+              dishId: row.dishId,
+            ),
+          )
+          .toList(),
     );
   }
 
@@ -124,6 +158,9 @@ class DriftBackupRepository implements BackupRepository {
     await dao.db.customStatement('PRAGMA foreign_keys = OFF;');
     try {
       await dao.db.batch((batch) {
+        batch.deleteAll(dao.db.plannedMealTable);
+        batch.deleteAll(dao.db.mealSlotTable);
+        batch.deleteAll(dao.db.mealPlanTable);
         batch.deleteAll(dao.db.dishIngredientTable);
         batch.deleteAll(dao.db.dishTable);
         batch.deleteAll(dao.db.shoppingListTable);
@@ -235,6 +272,46 @@ class DriftBackupRepository implements BackupRepository {
                 dishId: Value(row.dishId),
                 productFamilyId: Value(row.productFamilyId),
                 quantity: Value(row.quantity),
+              ),
+            )
+            .toList(),
+      );
+      batch.insertAll(
+        dao.db.mealPlanTable,
+        payload.mealPlans
+            .map(
+              (row) => MealPlanTableCompanion(
+                id: Value(row.id),
+                startDate: Value(row.startDate),
+                durationDays: Value(row.durationDays),
+                householdServings: Value(row.householdServings),
+              ),
+            )
+            .toList(),
+      );
+      batch.insertAll(
+        dao.db.mealSlotTable,
+        payload.mealSlots
+            .map(
+              (row) => MealSlotTableCompanion(
+                id: Value(row.id),
+                mealPlanId: Value(row.mealPlanId),
+                name: Value(row.name),
+                sortOrder: Value(row.sortOrder),
+              ),
+            )
+            .toList(),
+      );
+      batch.insertAll(
+        dao.db.plannedMealTable,
+        payload.plannedMeals
+            .map(
+              (row) => PlannedMealTableCompanion(
+                id: Value(row.id),
+                mealPlanId: Value(row.mealPlanId),
+                mealSlotId: Value(row.mealSlotId),
+                dayIndex: Value(row.dayIndex),
+                dishId: Value(row.dishId),
               ),
             )
             .toList(),

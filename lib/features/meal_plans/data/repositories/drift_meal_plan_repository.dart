@@ -1,0 +1,240 @@
+import 'package:drift/drift.dart';
+
+import '../../../../core/database/dao/persistence_dao.dart';
+import '../../../../core/database/drift_database.dart';
+import '../../domain/entities/meal_plan.dart';
+import '../../domain/entities/meal_slot.dart';
+import '../../domain/entities/planned_meal.dart';
+import '../../domain/repositories/meal_plan_repository.dart';
+import '../../domain/validation/meal_plan_validation.dart';
+
+class DriftMealPlanRepository implements MealPlanRepository {
+  final PersistenceDao dao;
+
+  DriftMealPlanRepository(this.dao);
+
+  @override
+  Future<List<MealPlan>> getMealPlans() async {
+    final planRows = await dao.getMealPlans();
+    final slotRows = await dao.getMealSlots();
+    final plannedMealRows = await dao.getPlannedMeals();
+
+    final slotsByPlanId = <int, List<MealSlotTableData>>{};
+    for (final row in slotRows) {
+      slotsByPlanId.putIfAbsent(row.mealPlanId, () => []).add(row);
+    }
+    final mealsByPlanId = <int, List<PlannedMealTableData>>{};
+    for (final row in plannedMealRows) {
+      mealsByPlanId.putIfAbsent(row.mealPlanId, () => []).add(row);
+    }
+
+    return planRows
+        .map(
+          (row) => _toDomain(
+            row,
+            slotsByPlanId[row.id] ?? const [],
+            mealsByPlanId[row.id] ?? const [],
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<MealPlan?> getMealPlanById(int mealPlanId) async {
+    final planRow = await dao.getMealPlanById(mealPlanId);
+    if (planRow == null) return null;
+    final slotRows = await dao.getMealSlots(mealPlanId: mealPlanId);
+    final plannedMealRows = await dao.getPlannedMeals(mealPlanId: mealPlanId);
+    return _toDomain(planRow, slotRows, plannedMealRows);
+  }
+
+  @override
+  Future<int> saveMealPlan(MealPlan plan) async {
+    final errors = validateMealPlan(plan);
+    if (errors.isNotEmpty) {
+      throw ArgumentError(errors.join(' '));
+    }
+    final startDate = plan.startDate!;
+    final normalizedStartDate =
+        DateTime(startDate.year, startDate.month, startDate.day);
+
+    return dao.db.transaction(() async {
+      final int mealPlanId;
+      if (plan.id == null) {
+        mealPlanId = await dao.saveMealPlan(
+          MealPlanTableCompanion(
+            startDate: Value(normalizedStartDate),
+            durationDays: Value(plan.durationDays),
+            householdServings: Value(plan.householdServings),
+          ),
+        );
+      } else {
+        mealPlanId = plan.id!;
+        await dao.saveMealPlan(
+          MealPlanTableCompanion(
+            id: Value(mealPlanId),
+            startDate: Value(normalizedStartDate),
+            durationDays: Value(plan.durationDays),
+            householdServings: Value(plan.householdServings),
+          ),
+        );
+      }
+
+      final existingSlots = plan.id == null
+          ? const <MealSlotTableData>[]
+          : await dao.getMealSlots(mealPlanId: mealPlanId);
+      final existingSlotIds = existingSlots.map((slot) => slot.id).toSet();
+      final retainedSlotIds = <int>{};
+
+      for (var index = 0; index < plan.mealSlots.length; index++) {
+        final slot = plan.mealSlots[index];
+        final existingSlotId =
+            slot.id != null && existingSlotIds.contains(slot.id)
+                ? slot.id
+                : null;
+        final insertedSlotId = await dao.saveMealSlot(
+          MealSlotTableCompanion(
+            id: existingSlotId == null
+                ? const Value.absent()
+                : Value(existingSlotId),
+            mealPlanId: Value(mealPlanId),
+            name: Value(slot.name.trim()),
+            sortOrder: Value(index),
+          ),
+        );
+        retainedSlotIds.add(existingSlotId ?? insertedSlotId);
+      }
+
+      for (final existingSlot in existingSlots) {
+        if (retainedSlotIds.contains(existingSlot.id)) continue;
+        await dao.deletePlannedMealsBySlotId(existingSlot.id);
+        await dao.deleteMealSlotById(existingSlot.id);
+      }
+
+      await dao.deletePlannedMealsOutsideDuration(
+        mealPlanId,
+        plan.durationDays,
+      );
+
+      return mealPlanId;
+    });
+  }
+
+  @override
+  Future<void> deleteMealPlan(int mealPlanId) async {
+    await dao.db.transaction(() async {
+      await dao.deletePlannedMealsByMealPlanId(mealPlanId);
+      await dao.deleteMealSlotsByMealPlanId(mealPlanId);
+      await dao.deleteMealPlanById(mealPlanId);
+    });
+  }
+
+  @override
+  Future<void> assignPlannedMeal({
+    required int mealPlanId,
+    required int mealSlotId,
+    required int dayIndex,
+    required int dishId,
+  }) async {
+    final planRow = await dao.getMealPlanById(mealPlanId);
+    if (planRow == null) {
+      throw ArgumentError('Meal plan $mealPlanId does not exist.');
+    }
+    if (dayIndex < 0 || dayIndex >= planRow.durationDays) {
+      throw ArgumentError(
+        'Day index $dayIndex is outside the meal plan duration.',
+      );
+    }
+    final slotRows = await dao.getMealSlots(mealPlanId: mealPlanId);
+    if (!slotRows.any((slot) => slot.id == mealSlotId)) {
+      throw ArgumentError(
+        'Meal slot $mealSlotId does not belong to meal plan $mealPlanId.',
+      );
+    }
+    final dishRow = await dao.db.customSelect(
+      'SELECT id FROM dish WHERE id = ? LIMIT 1;',
+      variables: [Variable.withInt(dishId)],
+    ).getSingleOrNull();
+    if (dishRow == null) {
+      throw ArgumentError('Dish $dishId does not exist.');
+    }
+
+    final existing = await dao.getPlannedMealBySlotAndDay(
+      mealSlotId,
+      dayIndex,
+    );
+    await dao.savePlannedMeal(
+      PlannedMealTableCompanion(
+        id: existing == null ? const Value.absent() : Value(existing.id),
+        mealPlanId: Value(mealPlanId),
+        mealSlotId: Value(mealSlotId),
+        dayIndex: Value(dayIndex),
+        dishId: Value(dishId),
+      ),
+    );
+  }
+
+  @override
+  Future<void> removePlannedMeal({
+    required int mealPlanId,
+    required int mealSlotId,
+    required int dayIndex,
+  }) async {
+    final planRow = await dao.getMealPlanById(mealPlanId);
+    if (planRow == null) {
+      throw ArgumentError('Meal plan $mealPlanId does not exist.');
+    }
+    final slotRows = await dao.getMealSlots(mealPlanId: mealPlanId);
+    if (!slotRows.any((slot) => slot.id == mealSlotId)) {
+      throw ArgumentError(
+        'Meal slot $mealSlotId does not belong to meal plan $mealPlanId.',
+      );
+    }
+    await dao.deletePlannedMealBySlotAndDay(mealSlotId, dayIndex);
+  }
+
+  MealPlan _toDomain(
+    MealPlanTableData row,
+    List<MealSlotTableData> slotRows,
+    List<PlannedMealTableData> plannedMealRows,
+  ) {
+    final sortedSlots = List<MealSlotTableData>.of(slotRows)
+      ..sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        if (byOrder != 0) return byOrder;
+        return a.id.compareTo(b.id);
+      });
+    final sortedMeals = List<PlannedMealTableData>.of(plannedMealRows)
+      ..sort((a, b) {
+        final byDay = a.dayIndex.compareTo(b.dayIndex);
+        if (byDay != 0) return byDay;
+        return a.mealSlotId.compareTo(b.mealSlotId);
+      });
+
+    return MealPlan(
+      id: row.id,
+      startDate: row.startDate,
+      durationDays: row.durationDays,
+      householdServings: row.householdServings,
+      mealSlots: sortedSlots
+          .map(
+            (slot) => MealSlot(
+              id: slot.id,
+              name: slot.name,
+              sortOrder: slot.sortOrder,
+            ),
+          )
+          .toList(),
+      plannedMeals: sortedMeals
+          .map(
+            (meal) => PlannedMeal(
+              id: meal.id,
+              dayIndex: meal.dayIndex,
+              mealSlotId: meal.mealSlotId,
+              dishId: meal.dishId,
+            ),
+          )
+          .toList(),
+    );
+  }
+}

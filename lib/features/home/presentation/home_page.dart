@@ -8,6 +8,7 @@ import '../../backup/application/backup_share_service.dart';
 import '../../backup/presentation/data_backup_page.dart';
 import '../../demo/data/demo_seed_service.dart';
 import '../../dishes/presentation/dishes_page.dart';
+import '../../meal_plans/presentation/meal_plans_page.dart';
 import '../../persistence/data/repositories/drift_persistence_repository.dart';
 import 'pages/product_families_page.dart';
 import 'pages/product_items_page.dart';
@@ -99,6 +100,17 @@ class _HomePageState extends State<HomePage> {
               DishesPage(
                 dishRepository: repository.dishRepository,
                 productFamilyRepository: repository.productFamilyRepository,
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.calendar_month_outlined),
+            title: const Text('Meal plans'),
+            onTap: () => _open(
+              context,
+              MealPlansPage(
+                mealPlanRepository: repository.mealPlanRepository,
+                dishRepository: repository.dishRepository,
               ),
             ),
           ),
