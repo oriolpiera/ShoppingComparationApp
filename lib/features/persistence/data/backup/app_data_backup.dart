@@ -225,14 +225,30 @@ class AppDataBackup {
     }
 
     final slotDayKeys = <String>{};
+    final slotNamesByPlanId = <int, Set<String>>{};
     for (final row in mealSlots) {
       if (!mealPlanIds.contains(row.mealPlanId)) {
         throw FormatException(
           'Meal slot ${row.id} references missing meal plan ${row.mealPlanId}.',
         );
       }
-      if (row.name.trim().isEmpty) {
+      final normalizedName = row.name.trim().toLowerCase();
+      if (normalizedName.isEmpty) {
         throw FormatException('Meal slot ${row.id} must have a name.');
+      }
+      final slotNames =
+          slotNamesByPlanId.putIfAbsent(row.mealPlanId, () => <String>{});
+      if (!slotNames.add(normalizedName)) {
+        throw FormatException(
+          'Meal plan ${row.mealPlanId} has duplicate meal slot "${row.name.trim()}".',
+        );
+      }
+    }
+    for (final plan in mealPlans) {
+      if (slotNamesByPlanId[plan.id]?.isEmpty ?? true) {
+        throw FormatException(
+          'Meal plan ${plan.id} must have at least one meal slot.',
+        );
       }
     }
 

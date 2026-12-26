@@ -443,6 +443,76 @@ void main() {
     expect(await repository.dishRepository.getDishes(), hasLength(1));
   });
 
+  test('rejects backup payloads with slotless plans or duplicate slot names',
+      () async {
+    Map<String, dynamic> basePayload() => {
+          'schemaVersion': 1,
+          'exportedAt': '2026-06-04T00:00:00.000Z',
+          'supermarkets': <Object>[],
+          'productFamilies': [
+            {
+              'id': 1,
+              'name': 'Flour',
+              'isActive': true,
+              'shoppingUnit': 'kilogram',
+              'purchaseMode': 'packaged',
+            },
+          ],
+          'catalogProducts': <Object>[],
+          'priceRecords': <Object>[],
+          'shoppingListEntries': <Object>[],
+          'dishes': [
+            {'id': 1, 'name': 'Bread', 'baseServings': 2},
+          ],
+          'dishIngredients': [
+            {
+              'id': 1,
+              'dishId': 1,
+              'productFamilyId': 1,
+              'quantity': 1,
+            },
+          ],
+          'mealPlans': [
+            {
+              'id': 1,
+              'startDate': '2026-01-01T00:00:00.000',
+              'durationDays': 7,
+              'householdServings': 2,
+            },
+          ],
+          'mealSlots': [
+            {
+              'id': 1,
+              'mealPlanId': 1,
+              'name': 'Lunch',
+              'sortOrder': 0,
+            },
+          ],
+          'plannedMeals': <Object>[],
+        };
+
+    final slotless = basePayload()..['mealSlots'] = <Object>[];
+    await expectLater(
+      repository.backupRepository.importBackupJson(jsonEncode(slotless)),
+      throwsA(isA<FormatException>()),
+      reason: 'meal plan without meal slots should be rejected',
+    );
+
+    final duplicateNames = basePayload();
+    duplicateNames['mealSlots'] = [
+      {'id': 1, 'mealPlanId': 1, 'name': 'Lunch', 'sortOrder': 0},
+      {'id': 2, 'mealPlanId': 1, 'name': ' lunch ', 'sortOrder': 1},
+    ];
+    await expectLater(
+      repository.backupRepository.importBackupJson(jsonEncode(duplicateNames)),
+      throwsA(isA<FormatException>()),
+      reason:
+          'duplicate trimmed case-insensitive slot names should be rejected',
+    );
+
+    expect(await repository.mealPlanRepository.getMealPlans(), isEmpty);
+  });
+
   test('rejects backup payloads with invalid meal plan data', () async {
     const invalidJson = '''
 {
