@@ -111,39 +111,31 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
 
   Future<void> _copyPlan() async {
     if (_isPlanActionInProgress || _isMutating) return;
+    setState(() {
+      _isPlanActionInProgress = true;
+    });
     try {
       final data = await _future;
       final plan = data.plan;
       if (plan == null || !mounted) return;
-      setState(() {
-        _isPlanActionInProgress = true;
-      });
-      try {
-        final copyId = await promptAndCopyMealPlan(
-          context: context,
-          mealPlanRepository: widget.mealPlanRepository,
-          source: plan,
-        );
-        if (!mounted) return;
-        if (copyId == null) return;
-        await Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => MealPlanDetailPage(
-              mealPlanId: copyId,
-              mealPlanRepository: widget.mealPlanRepository,
-              dishRepository: widget.dishRepository,
-            ),
+      final copyId = await promptAndCopyMealPlan(
+        context: context,
+        mealPlanRepository: widget.mealPlanRepository,
+        source: plan,
+      );
+      if (!mounted) return;
+      if (copyId == null) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => MealPlanDetailPage(
+            mealPlanId: copyId,
+            mealPlanRepository: widget.mealPlanRepository,
+            dishRepository: widget.dishRepository,
           ),
-        );
-        if (!mounted) return;
-        _refresh();
-      } finally {
-        if (mounted) {
-          setState(() {
-            _isPlanActionInProgress = false;
-          });
-        }
-      }
+        ),
+      );
+      if (!mounted) return;
+      _refresh();
     } catch (error, stackTrace) {
       developer.log(
         'Failed to copy meal plan',
@@ -157,34 +149,32 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
           content: Text('Could not copy meal plan. Please try again.'),
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPlanActionInProgress = false;
+        });
+      }
     }
   }
 
   Future<void> _extendPlan() async {
     if (_isPlanActionInProgress || _isMutating) return;
+    setState(() {
+      _isPlanActionInProgress = true;
+    });
     try {
       final data = await _future;
       final plan = data.plan;
       if (plan == null || !mounted) return;
-      setState(() {
-        _isPlanActionInProgress = true;
-      });
-      try {
-        final extended = await promptAndExtendMealPlan(
-          context: context,
-          mealPlanRepository: widget.mealPlanRepository,
-          source: plan,
-        );
-        if (!mounted) return;
-        if (extended) {
-          _refresh();
-        }
-      } finally {
-        if (mounted) {
-          setState(() {
-            _isPlanActionInProgress = false;
-          });
-        }
+      final extended = await promptAndExtendMealPlan(
+        context: context,
+        mealPlanRepository: widget.mealPlanRepository,
+        source: plan,
+      );
+      if (!mounted) return;
+      if (extended) {
+        _refresh();
       }
     } catch (error, stackTrace) {
       developer.log(
@@ -199,6 +189,12 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
           content: Text('Could not extend meal plan. Please try again.'),
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPlanActionInProgress = false;
+        });
+      }
     }
   }
 

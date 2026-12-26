@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -697,6 +699,51 @@ void main() {
     expect(find.text('Household servings: 4'), findsOneWidget);
   });
 
+  testWidgets('ignores repeated copy taps while plan detail is loading',
+      (tester) async {
+    final loadCompleter = Completer<void>();
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 4,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    )..onGetMealPlanById = (_) => loadCompleter.future;
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Copy meal plan'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Copy meal plan'));
+    await tester.pump();
+
+    loadCompleter.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(mealPlanRepository.copyCalls, 0);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.copyCalls, 1);
+    expect(mealPlanRepository.plans, hasLength(2));
+  });
+
   testWidgets(
       'extends a plan from detail while preserving existing days and meals',
       (tester) async {
@@ -958,6 +1005,7 @@ class _FakeMealPlanRepository implements MealPlanRepository {
   final Future<void> Function(MealPlan plan)? onSavePlan;
   Object? getMealPlansError;
   Object? getMealPlanByIdError;
+  Future<void> Function(int mealPlanId)? onGetMealPlanById;
   Object? assignPlannedMealError;
   Object? copyMealPlanError;
   Object? extendMealPlanError;
@@ -977,6 +1025,9 @@ class _FakeMealPlanRepository implements MealPlanRepository {
   @override
   Future<MealPlan?> getMealPlanById(int mealPlanId) async {
     if (getMealPlanByIdError != null) throw getMealPlanByIdError!;
+    if (onGetMealPlanById != null) {
+      await onGetMealPlanById!(mealPlanId);
+    }
     for (final plan in plans) {
       if (plan.id == mealPlanId) return plan;
     }
