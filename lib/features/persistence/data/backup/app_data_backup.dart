@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 class AppDataBackup {
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
+  static const Set<int> supportedSchemaVersions = {1, 2};
 
   const AppDataBackup({
     required this.schemaVersion,
@@ -62,13 +63,15 @@ class AppDataBackup {
   }
 
   static AppDataBackup fromJson(Map<String, dynamic> json) {
-    final schemaVersion = _readInt(json, 'schemaVersion');
-    if (schemaVersion != currentSchemaVersion) {
+    final schemaVersion = _readWholeInt(json, 'schemaVersion');
+    if (!supportedSchemaVersions.contains(schemaVersion)) {
       throw FormatException(
-        'Unsupported backup schema version: $schemaVersion.',
+        'Unsupported backup schema version: $schemaVersion. '
+        'Supported versions: 1, 2.',
       );
     }
 
+    final includesMenuPlanning = schemaVersion >= 2;
     final backup = AppDataBackup(
       schemaVersion: schemaVersion,
       exportedAt: _readDateTime(json, 'exportedAt'),
@@ -89,19 +92,25 @@ class AppDataBackup {
         'shoppingListEntries',
         BackupShoppingListEntry.fromJson,
       ),
-      dishes: _readOptionalList(json, 'dishes', BackupDish.fromJson),
-      dishIngredients: _readOptionalList(
-        json,
-        'dishIngredients',
-        BackupDishIngredient.fromJson,
-      ),
-      mealPlans: _readOptionalList(json, 'mealPlans', BackupMealPlan.fromJson),
-      mealSlots: _readOptionalList(json, 'mealSlots', BackupMealSlot.fromJson),
-      plannedMeals: _readOptionalList(
-        json,
-        'plannedMeals',
-        BackupPlannedMeal.fromJson,
-      ),
+      dishes: includesMenuPlanning
+          ? _readOptionalList(json, 'dishes', BackupDish.fromJson)
+          : const [],
+      dishIngredients: includesMenuPlanning
+          ? _readOptionalList(
+              json,
+              'dishIngredients',
+              BackupDishIngredient.fromJson,
+            )
+          : const [],
+      mealPlans: includesMenuPlanning
+          ? _readOptionalList(json, 'mealPlans', BackupMealPlan.fromJson)
+          : const [],
+      mealSlots: includesMenuPlanning
+          ? _readOptionalList(json, 'mealSlots', BackupMealSlot.fromJson)
+          : const [],
+      plannedMeals: includesMenuPlanning
+          ? _readOptionalList(json, 'plannedMeals', BackupPlannedMeal.fromJson)
+          : const [],
     );
 
     backup._validateReferences();
@@ -118,13 +127,14 @@ class AppDataBackup {
       'shoppingListEntries',
     );
     _ensureUniqueIds(dishes.map((row) => row.id), 'dishes');
-    _ensureUniqueIds(
-      dishIngredients.map((row) => row.id),
-      'dishIngredients',
-    );
+    _ensureUniqueIds(dishIngredients.map((row) => row.id), 'dishIngredients');
     _ensureUniqueIds(mealPlans.map((row) => row.id), 'mealPlans');
     _ensureUniqueIds(mealSlots.map((row) => row.id), 'mealSlots');
     _ensureUniqueIds(plannedMeals.map((row) => row.id), 'plannedMeals');
+    _ensureUniqueValues(
+      catalogProducts.map((row) => row.identityKey),
+      'catalogProducts identityKey',
+    );
 
     final supermarketIds = supermarkets.map((row) => row.id).toSet();
     final familyIds = productFamilies.map((row) => row.id).toSet();
@@ -236,8 +246,10 @@ class AppDataBackup {
       if (normalizedName.isEmpty) {
         throw FormatException('Meal slot ${row.id} must have a name.');
       }
-      final slotNames =
-          slotNamesByPlanId.putIfAbsent(row.mealPlanId, () => <String>{});
+      final slotNames = slotNamesByPlanId.putIfAbsent(
+        row.mealPlanId,
+        () => <String>{},
+      );
       if (!slotNames.add(normalizedName)) {
         throw FormatException(
           'Meal plan ${row.mealPlanId} has duplicate meal slot "${row.name.trim()}".',
@@ -401,8 +413,10 @@ class BackupCatalogProduct {
       barcode: _readNullableString(json, 'barcode'),
       packageQuantityAmount: _readNullableDouble(json, 'packageQuantityAmount'),
       packageQuantityUnit: _readNullableString(json, 'packageQuantityUnit'),
-      normalizedMeasurementUnit:
-          _readNullableString(json, 'normalizedMeasurementUnit'),
+      normalizedMeasurementUnit: _readNullableString(
+        json,
+        'normalizedMeasurementUnit',
+      ),
       identityKey: _readString(json, 'identityKey'),
     );
   }
@@ -660,10 +674,23 @@ void _ensureUniqueIds(Iterable<int> ids, String collectionName) {
   }
 }
 
+void _ensureUniqueValues(Iterable<String> values, String collectionName) {
+  final seen = <String>{};
+  for (final value in values) {
+    if (!seen.add(value)) {
+      throw FormatException(
+        'Duplicate value "$value" found in $collectionName.',
+      );
+    }
+  }
+}
+
 int _readInt(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value is int) return value;
-  if (value is num) return value.toInt();
+  if (value is double && value.isFinite && value == value.truncateToDouble()) {
+    return value.toInt();
+  }
   throw FormatException('Expected "$key" to be an integer.');
 }
 
