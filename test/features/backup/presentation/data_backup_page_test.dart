@@ -321,6 +321,38 @@ void main() {
     expect(find.text('Backup imported successfully'), findsOneWidget);
   });
 
+  testWidgets('warning and confirmation mention dish replacement behavior', (
+    tester,
+  ) async {
+    final repository = _FakeBackupRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DataBackupPage(
+          repository: repository,
+          onPickFilePressed: () async => '{}',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    const legacyWarning =
+        'Legacy backups without dish data clear saved dishes.';
+    expect(find.textContaining(legacyWarning), findsOneWidget);
+
+    await tester.tap(find.text('Pick backup file'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Replace current data?'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining(legacyWarning),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('pickFileAction_isNoOpWhenPickerReturnsNull', (tester) async {
     final repository = _FakeBackupRepository();
 

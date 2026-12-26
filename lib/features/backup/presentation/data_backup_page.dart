@@ -140,7 +140,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Warning: importing replaces the backed-up saved data in this app. Data not included in the backup file is kept as-is. This cannot be undone.',
+                    'Warning: importing replaces the backed-up saved data in this app, including dishes. Legacy backups without dish data clear saved dishes. Other stored data not included in backups is kept as-is. This cannot be undone.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -233,7 +233,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
         return AlertDialog(
           title: const Text('Replace current data?'),
           content: const Text(
-            'Importing a backup replaces the current supermarkets, product families, saved products, price history, and shopping list included in the backup file. Other stored data remains unchanged.',
+            'Importing a backup replaces the current supermarkets, product families, saved products, price history, shopping list, and dishes included in the backup file. Legacy backups without dish data clear saved dishes. Other stored data remains unchanged.',
           ),
           actions: [
             TextButton(
