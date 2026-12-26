@@ -3599,6 +3599,497 @@ class ExternalPriceObservationTableCompanion
   }
 }
 
+class $DishTableTable extends DishTable
+    with TableInfo<$DishTableTable, DishTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DishTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+      'nom', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _baseServingsMeta =
+      const VerificationMeta('baseServings');
+  @override
+  late final GeneratedColumn<int> baseServings = GeneratedColumn<int>(
+      'base_servings', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, nom, baseServings];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'dish';
+  @override
+  VerificationContext validateIntegrity(Insertable<DishTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+          _nomMeta, nom.isAcceptableOrUnknown(data['nom']!, _nomMeta));
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('base_servings')) {
+      context.handle(
+          _baseServingsMeta,
+          baseServings.isAcceptableOrUnknown(
+              data['base_servings']!, _baseServingsMeta));
+    } else if (isInserting) {
+      context.missing(_baseServingsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DishTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DishTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      nom: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}nom'])!,
+      baseServings: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}base_servings'])!,
+    );
+  }
+
+  @override
+  $DishTableTable createAlias(String alias) {
+    return $DishTableTable(attachedDatabase, alias);
+  }
+}
+
+class DishTableData extends DataClass implements Insertable<DishTableData> {
+  final int id;
+  final String nom;
+  final int baseServings;
+  const DishTableData(
+      {required this.id, required this.nom, required this.baseServings});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nom'] = Variable<String>(nom);
+    map['base_servings'] = Variable<int>(baseServings);
+    return map;
+  }
+
+  DishTableCompanion toCompanion(bool nullToAbsent) {
+    return DishTableCompanion(
+      id: Value(id),
+      nom: Value(nom),
+      baseServings: Value(baseServings),
+    );
+  }
+
+  factory DishTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DishTableData(
+      id: serializer.fromJson<int>(json['id']),
+      nom: serializer.fromJson<String>(json['nom']),
+      baseServings: serializer.fromJson<int>(json['baseServings']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nom': serializer.toJson<String>(nom),
+      'baseServings': serializer.toJson<int>(baseServings),
+    };
+  }
+
+  DishTableData copyWith({int? id, String? nom, int? baseServings}) =>
+      DishTableData(
+        id: id ?? this.id,
+        nom: nom ?? this.nom,
+        baseServings: baseServings ?? this.baseServings,
+      );
+  DishTableData copyWithCompanion(DishTableCompanion data) {
+    return DishTableData(
+      id: data.id.present ? data.id.value : this.id,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      baseServings: data.baseServings.present
+          ? data.baseServings.value
+          : this.baseServings,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DishTableData(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('baseServings: $baseServings')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, nom, baseServings);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DishTableData &&
+          other.id == this.id &&
+          other.nom == this.nom &&
+          other.baseServings == this.baseServings);
+}
+
+class DishTableCompanion extends UpdateCompanion<DishTableData> {
+  final Value<int> id;
+  final Value<String> nom;
+  final Value<int> baseServings;
+  const DishTableCompanion({
+    this.id = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.baseServings = const Value.absent(),
+  });
+  DishTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String nom,
+    required int baseServings,
+  })  : nom = Value(nom),
+        baseServings = Value(baseServings);
+  static Insertable<DishTableData> custom({
+    Expression<int>? id,
+    Expression<String>? nom,
+    Expression<int>? baseServings,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nom != null) 'nom': nom,
+      if (baseServings != null) 'base_servings': baseServings,
+    });
+  }
+
+  DishTableCompanion copyWith(
+      {Value<int>? id, Value<String>? nom, Value<int>? baseServings}) {
+    return DishTableCompanion(
+      id: id ?? this.id,
+      nom: nom ?? this.nom,
+      baseServings: baseServings ?? this.baseServings,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (baseServings.present) {
+      map['base_servings'] = Variable<int>(baseServings.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DishTableCompanion(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('baseServings: $baseServings')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DishIngredientTableTable extends DishIngredientTable
+    with TableInfo<$DishIngredientTableTable, DishIngredientTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DishIngredientTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _dishIdMeta = const VerificationMeta('dishId');
+  @override
+  late final GeneratedColumn<int> dishId = GeneratedColumn<int>(
+      'dish_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES dish (id)'));
+  static const VerificationMeta _productFamilyIdMeta =
+      const VerificationMeta('productFamilyId');
+  @override
+  late final GeneratedColumn<int> productFamilyId = GeneratedColumn<int>(
+      'product_family_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES product_family (id)'));
+  static const VerificationMeta _quantityMeta =
+      const VerificationMeta('quantity');
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+      'quantity', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, dishId, productFamilyId, quantity];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'dish_ingredient';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<DishIngredientTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('dish_id')) {
+      context.handle(_dishIdMeta,
+          dishId.isAcceptableOrUnknown(data['dish_id']!, _dishIdMeta));
+    } else if (isInserting) {
+      context.missing(_dishIdMeta);
+    }
+    if (data.containsKey('product_family_id')) {
+      context.handle(
+          _productFamilyIdMeta,
+          productFamilyId.isAcceptableOrUnknown(
+              data['product_family_id']!, _productFamilyIdMeta));
+    } else if (isInserting) {
+      context.missing(_productFamilyIdMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(_quantityMeta,
+          quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta));
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DishIngredientTableData map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DishIngredientTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      dishId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}dish_id'])!,
+      productFamilyId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}product_family_id'])!,
+      quantity: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}quantity'])!,
+    );
+  }
+
+  @override
+  $DishIngredientTableTable createAlias(String alias) {
+    return $DishIngredientTableTable(attachedDatabase, alias);
+  }
+}
+
+class DishIngredientTableData extends DataClass
+    implements Insertable<DishIngredientTableData> {
+  final int id;
+  final int dishId;
+  final int productFamilyId;
+  final double quantity;
+  const DishIngredientTableData(
+      {required this.id,
+      required this.dishId,
+      required this.productFamilyId,
+      required this.quantity});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['dish_id'] = Variable<int>(dishId);
+    map['product_family_id'] = Variable<int>(productFamilyId);
+    map['quantity'] = Variable<double>(quantity);
+    return map;
+  }
+
+  DishIngredientTableCompanion toCompanion(bool nullToAbsent) {
+    return DishIngredientTableCompanion(
+      id: Value(id),
+      dishId: Value(dishId),
+      productFamilyId: Value(productFamilyId),
+      quantity: Value(quantity),
+    );
+  }
+
+  factory DishIngredientTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DishIngredientTableData(
+      id: serializer.fromJson<int>(json['id']),
+      dishId: serializer.fromJson<int>(json['dishId']),
+      productFamilyId: serializer.fromJson<int>(json['productFamilyId']),
+      quantity: serializer.fromJson<double>(json['quantity']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dishId': serializer.toJson<int>(dishId),
+      'productFamilyId': serializer.toJson<int>(productFamilyId),
+      'quantity': serializer.toJson<double>(quantity),
+    };
+  }
+
+  DishIngredientTableData copyWith(
+          {int? id, int? dishId, int? productFamilyId, double? quantity}) =>
+      DishIngredientTableData(
+        id: id ?? this.id,
+        dishId: dishId ?? this.dishId,
+        productFamilyId: productFamilyId ?? this.productFamilyId,
+        quantity: quantity ?? this.quantity,
+      );
+  DishIngredientTableData copyWithCompanion(DishIngredientTableCompanion data) {
+    return DishIngredientTableData(
+      id: data.id.present ? data.id.value : this.id,
+      dishId: data.dishId.present ? data.dishId.value : this.dishId,
+      productFamilyId: data.productFamilyId.present
+          ? data.productFamilyId.value
+          : this.productFamilyId,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DishIngredientTableData(')
+          ..write('id: $id, ')
+          ..write('dishId: $dishId, ')
+          ..write('productFamilyId: $productFamilyId, ')
+          ..write('quantity: $quantity')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, dishId, productFamilyId, quantity);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DishIngredientTableData &&
+          other.id == this.id &&
+          other.dishId == this.dishId &&
+          other.productFamilyId == this.productFamilyId &&
+          other.quantity == this.quantity);
+}
+
+class DishIngredientTableCompanion
+    extends UpdateCompanion<DishIngredientTableData> {
+  final Value<int> id;
+  final Value<int> dishId;
+  final Value<int> productFamilyId;
+  final Value<double> quantity;
+  const DishIngredientTableCompanion({
+    this.id = const Value.absent(),
+    this.dishId = const Value.absent(),
+    this.productFamilyId = const Value.absent(),
+    this.quantity = const Value.absent(),
+  });
+  DishIngredientTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int dishId,
+    required int productFamilyId,
+    required double quantity,
+  })  : dishId = Value(dishId),
+        productFamilyId = Value(productFamilyId),
+        quantity = Value(quantity);
+  static Insertable<DishIngredientTableData> custom({
+    Expression<int>? id,
+    Expression<int>? dishId,
+    Expression<int>? productFamilyId,
+    Expression<double>? quantity,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dishId != null) 'dish_id': dishId,
+      if (productFamilyId != null) 'product_family_id': productFamilyId,
+      if (quantity != null) 'quantity': quantity,
+    });
+  }
+
+  DishIngredientTableCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? dishId,
+      Value<int>? productFamilyId,
+      Value<double>? quantity}) {
+    return DishIngredientTableCompanion(
+      id: id ?? this.id,
+      dishId: dishId ?? this.dishId,
+      productFamilyId: productFamilyId ?? this.productFamilyId,
+      quantity: quantity ?? this.quantity,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dishId.present) {
+      map['dish_id'] = Variable<int>(dishId.value);
+    }
+    if (productFamilyId.present) {
+      map['product_family_id'] = Variable<int>(productFamilyId.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DishIngredientTableCompanion(')
+          ..write('id: $id, ')
+          ..write('dishId: $dishId, ')
+          ..write('productFamilyId: $productFamilyId, ')
+          ..write('quantity: $quantity')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDriftDatabase extends GeneratedDatabase {
   _$AppDriftDatabase(QueryExecutor e) : super(e);
   $AppDriftDatabaseManager get managers => $AppDriftDatabaseManager(this);
@@ -3618,6 +4109,9 @@ abstract class _$AppDriftDatabase extends GeneratedDatabase {
       $ExternalStoreMappingTableTable(this);
   late final $ExternalPriceObservationTableTable externalPriceObservationTable =
       $ExternalPriceObservationTableTable(this);
+  late final $DishTableTable dishTable = $DishTableTable(this);
+  late final $DishIngredientTableTable dishIngredientTable =
+      $DishIngredientTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3630,7 +4124,9 @@ abstract class _$AppDriftDatabase extends GeneratedDatabase {
         priceRecordTable,
         shoppingListTable,
         externalStoreMappingTable,
-        externalPriceObservationTable
+        externalPriceObservationTable,
+        dishTable,
+        dishIngredientTable
       ];
 }
 
@@ -3657,8 +4153,7 @@ final class $$SupermarketTableTableReferences extends BaseReferences<
   static MultiTypedResultKey<$ProductItemTableTable, List<ProductItemTableData>>
       _productItemTableRefsTable(_$AppDriftDatabase db) =>
           MultiTypedResultKey.fromTable(db.productItemTable,
-              aliasName: $_aliasNameGenerator(
-                  db.supermarketTable.id, db.productItemTable.supermarketId));
+              aliasName: 'supermarket__id__product_item__supermarket_id');
 
   $$ProductItemTableTableProcessedTableManager get productItemTableRefs {
     final manager = $$ProductItemTableTableTableManager(
@@ -3674,8 +4169,7 @@ final class $$SupermarketTableTableReferences extends BaseReferences<
   static MultiTypedResultKey<$PriceRecordTableTable, List<PriceRecordTableData>>
       _priceRecordTableRefsTable(_$AppDriftDatabase db) =>
           MultiTypedResultKey.fromTable(db.priceRecordTable,
-              aliasName: $_aliasNameGenerator(
-                  db.supermarketTable.id, db.priceRecordTable.supermarketId));
+              aliasName: 'supermarket__id__price_record__supermarket_id');
 
   $$PriceRecordTableTableProcessedTableManager get priceRecordTableRefs {
     final manager = $$PriceRecordTableTableTableManager(
@@ -3692,8 +4186,7 @@ final class $$SupermarketTableTableReferences extends BaseReferences<
       List<ExternalStoreMappingTableData>> _externalStoreMappingTableRefsTable(
           _$AppDriftDatabase db) =>
       MultiTypedResultKey.fromTable(db.externalStoreMappingTable,
-          aliasName: $_aliasNameGenerator(db.supermarketTable.id,
-              db.externalStoreMappingTable.supermarketId));
+          aliasName: 'supermarket__id__external_store_mapping__supermarket_id');
 
   $$ExternalStoreMappingTableTableProcessedTableManager
       get externalStoreMappingTableRefs {
@@ -3958,7 +4451,8 @@ class $$SupermarketTableTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$SupermarketTableTable, SupermarketTableData>(
+                        table),
                     $$SupermarketTableTableReferences(db, table, e)
                   ))
               .toList(),
@@ -3977,45 +4471,49 @@ class $$SupermarketTableTableTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (productItemTableRefs)
-                    await $_getPrefetchedData<SupermarketTableData,
-                            $SupermarketTableTable, ProductItemTableData>(
+                    await $_getPrefetchedDataByColumns<
+                            SupermarketTableData,
+                            $SupermarketTableTable,
+                            ProductItemTableData,
+                            $ProductItemTableTable>(
                         currentTable: table,
                         referencedTable: $$SupermarketTableTableReferences
                             ._productItemTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$SupermarketTableTableReferences(db, table, p0)
                                 .productItemTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.supermarketId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'supermarket_id',
                         typedResults: items),
                   if (priceRecordTableRefs)
-                    await $_getPrefetchedData<SupermarketTableData,
-                            $SupermarketTableTable, PriceRecordTableData>(
+                    await $_getPrefetchedDataByColumns<
+                            SupermarketTableData,
+                            $SupermarketTableTable,
+                            PriceRecordTableData,
+                            $PriceRecordTableTable>(
                         currentTable: table,
                         referencedTable: $$SupermarketTableTableReferences
                             ._priceRecordTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$SupermarketTableTableReferences(db, table, p0)
                                 .priceRecordTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.supermarketId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'supermarket_id',
                         typedResults: items),
                   if (externalStoreMappingTableRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                             SupermarketTableData,
                             $SupermarketTableTable,
-                            ExternalStoreMappingTableData>(
+                            ExternalStoreMappingTableData,
+                            $ExternalStoreMappingTableTable>(
                         currentTable: table,
                         referencedTable: $$SupermarketTableTableReferences
                             ._externalStoreMappingTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$SupermarketTableTableReferences(db, table, p0)
                                 .externalStoreMappingTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.supermarketId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'supermarket_id',
                         typedResults: items)
                 ];
               },
@@ -4064,8 +4562,7 @@ final class $$ProductFamilyTableTableReferences extends BaseReferences<
   static MultiTypedResultKey<$ProductItemTableTable, List<ProductItemTableData>>
       _productItemTableRefsTable(_$AppDriftDatabase db) =>
           MultiTypedResultKey.fromTable(db.productItemTable,
-              aliasName: $_aliasNameGenerator(db.productFamilyTable.id,
-                  db.productItemTable.productFamilyId));
+              aliasName: 'product_family__id__product_item__product_family_id');
 
   $$ProductItemTableTableProcessedTableManager get productItemTableRefs {
     final manager =
@@ -4082,8 +4579,7 @@ final class $$ProductFamilyTableTableReferences extends BaseReferences<
       List<CatalogProductTableData>> _catalogProductTableRefsTable(
           _$AppDriftDatabase db) =>
       MultiTypedResultKey.fromTable(db.catalogProductTable,
-          aliasName: $_aliasNameGenerator(db.productFamilyTable.id,
-              db.catalogProductTable.productFamilyId));
+          aliasName: 'product_family__id__catalog_product__product_family_id');
 
   $$CatalogProductTableTableProcessedTableManager get catalogProductTableRefs {
     final manager = $$CatalogProductTableTableTableManager(
@@ -4101,8 +4597,7 @@ final class $$ProductFamilyTableTableReferences extends BaseReferences<
       List<ShoppingListTableData>> _shoppingListTableRefsTable(
           _$AppDriftDatabase db) =>
       MultiTypedResultKey.fromTable(db.shoppingListTable,
-          aliasName: $_aliasNameGenerator(
-              db.productFamilyTable.id, db.shoppingListTable.productFamilyId));
+          aliasName: 'product_family__id__shopping_list__product_family_id');
 
   $$ShoppingListTableTableProcessedTableManager get shoppingListTableRefs {
     final manager = $$ShoppingListTableTableTableManager(
@@ -4112,6 +4607,24 @@ final class $$ProductFamilyTableTableReferences extends BaseReferences<
 
     final cache =
         $_typedResult.readTableOrNull(_shoppingListTableRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$DishIngredientTableTable,
+      List<DishIngredientTableData>> _dishIngredientTableRefsTable(
+          _$AppDriftDatabase db) =>
+      MultiTypedResultKey.fromTable(db.dishIngredientTable,
+          aliasName: 'product_family__id__dish_ingredient__product_family_id');
+
+  $$DishIngredientTableTableProcessedTableManager get dishIngredientTableRefs {
+    final manager = $$DishIngredientTableTableTableManager(
+            $_db, $_db.dishIngredientTable)
+        .filter(
+            (f) => f.productFamilyId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_dishIngredientTableRefsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -4196,6 +4709,27 @@ class $$ProductFamilyTableTableFilterComposer
             $$ShoppingListTableTableFilterComposer(
               $db: $db,
               $table: $db.shoppingListTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> dishIngredientTableRefs(
+      Expression<bool> Function($$DishIngredientTableTableFilterComposer f) f) {
+    final $$DishIngredientTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.dishIngredientTable,
+        getReferencedColumn: (t) => t.productFamilyId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishIngredientTableTableFilterComposer(
+              $db: $db,
+              $table: $db.dishIngredientTable,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -4321,6 +4855,29 @@ class $$ProductFamilyTableTableAnnotationComposer
                 ));
     return f(composer);
   }
+
+  Expression<T> dishIngredientTableRefs<T extends Object>(
+      Expression<T> Function($$DishIngredientTableTableAnnotationComposer a)
+          f) {
+    final $$DishIngredientTableTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.dishIngredientTable,
+            getReferencedColumn: (t) => t.productFamilyId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$DishIngredientTableTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.dishIngredientTable,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
 }
 
 class $$ProductFamilyTableTableTableManager extends RootTableManager<
@@ -4337,7 +4894,8 @@ class $$ProductFamilyTableTableTableManager extends RootTableManager<
     PrefetchHooks Function(
         {bool productItemTableRefs,
         bool catalogProductTableRefs,
-        bool shoppingListTableRefs})> {
+        bool shoppingListTableRefs,
+        bool dishIngredientTableRefs})> {
   $$ProductFamilyTableTableTableManager(
       _$AppDriftDatabase db, $ProductFamilyTableTable table)
       : super(TableManagerState(
@@ -4380,62 +4938,86 @@ class $$ProductFamilyTableTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$ProductFamilyTableTable,
+                        ProductFamilyTableData>(table),
                     $$ProductFamilyTableTableReferences(db, table, e)
                   ))
               .toList(),
           prefetchHooksCallback: (
               {productItemTableRefs = false,
               catalogProductTableRefs = false,
-              shoppingListTableRefs = false}) {
+              shoppingListTableRefs = false,
+              dishIngredientTableRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (productItemTableRefs) db.productItemTable,
                 if (catalogProductTableRefs) db.catalogProductTable,
-                if (shoppingListTableRefs) db.shoppingListTable
+                if (shoppingListTableRefs) db.shoppingListTable,
+                if (dishIngredientTableRefs) db.dishIngredientTable
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (productItemTableRefs)
-                    await $_getPrefetchedData<ProductFamilyTableData,
-                            $ProductFamilyTableTable, ProductItemTableData>(
+                    await $_getPrefetchedDataByColumns<
+                            ProductFamilyTableData,
+                            $ProductFamilyTableTable,
+                            ProductItemTableData,
+                            $ProductItemTableTable>(
                         currentTable: table,
                         referencedTable: $$ProductFamilyTableTableReferences
                             ._productItemTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$ProductFamilyTableTableReferences(db, table, p0)
                                 .productItemTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.productFamilyId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'product_family_id',
                         typedResults: items),
                   if (catalogProductTableRefs)
-                    await $_getPrefetchedData<ProductFamilyTableData,
-                            $ProductFamilyTableTable, CatalogProductTableData>(
+                    await $_getPrefetchedDataByColumns<
+                            ProductFamilyTableData,
+                            $ProductFamilyTableTable,
+                            CatalogProductTableData,
+                            $CatalogProductTableTable>(
                         currentTable: table,
                         referencedTable: $$ProductFamilyTableTableReferences
                             ._catalogProductTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$ProductFamilyTableTableReferences(db, table, p0)
                                 .catalogProductTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.productFamilyId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'product_family_id',
                         typedResults: items),
                   if (shoppingListTableRefs)
-                    await $_getPrefetchedData<ProductFamilyTableData,
-                            $ProductFamilyTableTable, ShoppingListTableData>(
+                    await $_getPrefetchedDataByColumns<
+                            ProductFamilyTableData,
+                            $ProductFamilyTableTable,
+                            ShoppingListTableData,
+                            $ShoppingListTableTable>(
                         currentTable: table,
                         referencedTable: $$ProductFamilyTableTableReferences
                             ._shoppingListTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$ProductFamilyTableTableReferences(db, table, p0)
                                 .shoppingListTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.productFamilyId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'product_family_id',
+                        typedResults: items),
+                  if (dishIngredientTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                            ProductFamilyTableData,
+                            $ProductFamilyTableTable,
+                            DishIngredientTableData,
+                            $DishIngredientTableTable>(
+                        currentTable: table,
+                        referencedTable: $$ProductFamilyTableTableReferences
+                            ._dishIngredientTableRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$ProductFamilyTableTableReferences(db, table, p0)
+                                .dishIngredientTableRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'product_family_id',
                         typedResults: items)
                 ];
               },
@@ -4458,7 +5040,8 @@ typedef $$ProductFamilyTableTableProcessedTableManager = ProcessedTableManager<
     PrefetchHooks Function(
         {bool productItemTableRefs,
         bool catalogProductTableRefs,
-        bool shoppingListTableRefs})>;
+        bool shoppingListTableRefs,
+        bool dishIngredientTableRefs})>;
 typedef $$ProductItemTableTableCreateCompanionBuilder
     = ProductItemTableCompanion Function({
   Value<int> id,
@@ -4505,8 +5088,8 @@ final class $$ProductItemTableTableReferences extends BaseReferences<
 
   static $ProductFamilyTableTable _productFamilyIdTable(
           _$AppDriftDatabase db) =>
-      db.productFamilyTable.createAlias($_aliasNameGenerator(
-          db.productItemTable.productFamilyId, db.productFamilyTable.id));
+      db.productFamilyTable
+          .createAlias('product_item__product_family_id__product_family__id');
 
   $$ProductFamilyTableTableProcessedTableManager get productFamilyId {
     final $_column = $_itemColumn<int>('product_family_id')!;
@@ -4521,8 +5104,8 @@ final class $$ProductItemTableTableReferences extends BaseReferences<
   }
 
   static $SupermarketTableTable _supermarketIdTable(_$AppDriftDatabase db) =>
-      db.supermarketTable.createAlias($_aliasNameGenerator(
-          db.productItemTable.supermarketId, db.supermarketTable.id));
+      db.supermarketTable
+          .createAlias('product_item__supermarket_id__supermarket__id');
 
   $$SupermarketTableTableProcessedTableManager get supermarketId {
     final $_column = $_itemColumn<int>('supermarket_id')!;
@@ -4540,8 +5123,7 @@ final class $$ProductItemTableTableReferences extends BaseReferences<
       List<ShoppingListTableData>> _shoppingListTableRefsTable(
           _$AppDriftDatabase db) =>
       MultiTypedResultKey.fromTable(db.shoppingListTable,
-          aliasName: $_aliasNameGenerator(
-              db.productItemTable.id, db.shoppingListTable.productItemId));
+          aliasName: 'product_item__id__shopping_list__product_item_id');
 
   $$ShoppingListTableTableProcessedTableManager get shoppingListTableRefs {
     final manager = $$ShoppingListTableTableTableManager(
@@ -4987,7 +5569,8 @@ class $$ProductItemTableTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$ProductItemTableTable, ProductItemTableData>(
+                        table),
                     $$ProductItemTableTableReferences(db, table, e)
                   ))
               .toList(),
@@ -5041,17 +5624,19 @@ class $$ProductItemTableTableTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (shoppingListTableRefs)
-                    await $_getPrefetchedData<ProductItemTableData,
-                            $ProductItemTableTable, ShoppingListTableData>(
+                    await $_getPrefetchedDataByColumns<
+                            ProductItemTableData,
+                            $ProductItemTableTable,
+                            ShoppingListTableData,
+                            $ShoppingListTableTable>(
                         currentTable: table,
                         referencedTable: $$ProductItemTableTableReferences
                             ._shoppingListTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$ProductItemTableTableReferences(db, table, p0)
                                 .shoppingListTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.productItemId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'product_item_id',
                         typedResults: items)
                 ];
               },
@@ -5107,8 +5692,8 @@ final class $$CatalogProductTableTableReferences extends BaseReferences<
 
   static $ProductFamilyTableTable _productFamilyIdTable(
           _$AppDriftDatabase db) =>
-      db.productFamilyTable.createAlias($_aliasNameGenerator(
-          db.catalogProductTable.productFamilyId, db.productFamilyTable.id));
+      db.productFamilyTable.createAlias(
+          'catalog_product__product_family_id__product_family__id');
 
   $$ProductFamilyTableTableProcessedTableManager get productFamilyId {
     final $_column = $_itemColumn<int>('product_family_id')!;
@@ -5125,8 +5710,8 @@ final class $$CatalogProductTableTableReferences extends BaseReferences<
   static MultiTypedResultKey<$PriceRecordTableTable, List<PriceRecordTableData>>
       _priceRecordTableRefsTable(_$AppDriftDatabase db) =>
           MultiTypedResultKey.fromTable(db.priceRecordTable,
-              aliasName: $_aliasNameGenerator(db.catalogProductTable.id,
-                  db.priceRecordTable.catalogProductId));
+              aliasName:
+                  'catalog_product__id__price_record__catalog_product_id');
 
   $$PriceRecordTableTableProcessedTableManager get priceRecordTableRefs {
     final manager =
@@ -5422,7 +6007,8 @@ class $$CatalogProductTableTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$CatalogProductTableTable,
+                        CatalogProductTableData>(table),
                     $$CatalogProductTableTableReferences(db, table, e)
                   ))
               .toList(),
@@ -5463,17 +6049,19 @@ class $$CatalogProductTableTableTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (priceRecordTableRefs)
-                    await $_getPrefetchedData<CatalogProductTableData,
-                            $CatalogProductTableTable, PriceRecordTableData>(
+                    await $_getPrefetchedDataByColumns<
+                            CatalogProductTableData,
+                            $CatalogProductTableTable,
+                            PriceRecordTableData,
+                            $PriceRecordTableTable>(
                         currentTable: table,
                         referencedTable: $$CatalogProductTableTableReferences
                             ._priceRecordTableRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$CatalogProductTableTableReferences(db, table, p0)
                                 .priceRecordTableRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.catalogProductId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'catalog_product_id',
                         typedResults: items)
                 ];
               },
@@ -5522,8 +6110,8 @@ final class $$PriceRecordTableTableReferences extends BaseReferences<
 
   static $CatalogProductTableTable _catalogProductIdTable(
           _$AppDriftDatabase db) =>
-      db.catalogProductTable.createAlias($_aliasNameGenerator(
-          db.priceRecordTable.catalogProductId, db.catalogProductTable.id));
+      db.catalogProductTable
+          .createAlias('price_record__catalog_product_id__catalog_product__id');
 
   $$CatalogProductTableTableProcessedTableManager get catalogProductId {
     final $_column = $_itemColumn<int>('catalog_product_id')!;
@@ -5538,8 +6126,8 @@ final class $$PriceRecordTableTableReferences extends BaseReferences<
   }
 
   static $SupermarketTableTable _supermarketIdTable(_$AppDriftDatabase db) =>
-      db.supermarketTable.createAlias($_aliasNameGenerator(
-          db.priceRecordTable.supermarketId, db.supermarketTable.id));
+      db.supermarketTable
+          .createAlias('price_record__supermarket_id__supermarket__id');
 
   $$SupermarketTableTableProcessedTableManager get supermarketId {
     final $_column = $_itemColumn<int>('supermarket_id')!;
@@ -5814,7 +6402,8 @@ class $$PriceRecordTableTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$PriceRecordTableTable, PriceRecordTableData>(
+                        table),
                     $$PriceRecordTableTableReferences(db, table, e)
                   ))
               .toList(),
@@ -5903,8 +6492,8 @@ final class $$ShoppingListTableTableReferences extends BaseReferences<
 
   static $ProductFamilyTableTable _productFamilyIdTable(
           _$AppDriftDatabase db) =>
-      db.productFamilyTable.createAlias($_aliasNameGenerator(
-          db.shoppingListTable.productFamilyId, db.productFamilyTable.id));
+      db.productFamilyTable
+          .createAlias('shopping_list__product_family_id__product_family__id');
 
   $$ProductFamilyTableTableProcessedTableManager get productFamilyId {
     final $_column = $_itemColumn<int>('product_family_id')!;
@@ -5919,8 +6508,8 @@ final class $$ShoppingListTableTableReferences extends BaseReferences<
   }
 
   static $ProductItemTableTable _productItemIdTable(_$AppDriftDatabase db) =>
-      db.productItemTable.createAlias($_aliasNameGenerator(
-          db.shoppingListTable.productItemId, db.productItemTable.id));
+      db.productItemTable
+          .createAlias('shopping_list__product_item_id__product_item__id');
 
   $$ProductItemTableTableProcessedTableManager? get productItemId {
     final $_column = $_itemColumn<int>('product_item_id');
@@ -6154,7 +6743,8 @@ class $$ShoppingListTableTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$ShoppingListTableTable, ShoppingListTableData>(
+                        table),
                     $$ShoppingListTableTableReferences(db, table, e)
                   ))
               .toList(),
@@ -6243,9 +6833,9 @@ final class $$ExternalStoreMappingTableTableReferences extends BaseReferences<
   $$ExternalStoreMappingTableTableReferences(
       super.$_db, super.$_table, super.$_typedResult);
 
-  static $SupermarketTableTable _supermarketIdTable(_$AppDriftDatabase db) =>
-      db.supermarketTable.createAlias($_aliasNameGenerator(
-          db.externalStoreMappingTable.supermarketId, db.supermarketTable.id));
+  static $SupermarketTableTable _supermarketIdTable(_$AppDriftDatabase db) => db
+      .supermarketTable
+      .createAlias('external_store_mapping__supermarket_id__supermarket__id');
 
   $$SupermarketTableTableProcessedTableManager get supermarketId {
     final $_column = $_itemColumn<int>('supermarket_id')!;
@@ -6433,7 +7023,8 @@ class $$ExternalStoreMappingTableTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$ExternalStoreMappingTableTable,
+                        ExternalStoreMappingTableData>(table),
                     $$ExternalStoreMappingTableTableReferences(db, table, e)
                   ))
               .toList(),
@@ -6790,7 +7381,14 @@ class $$ExternalPriceObservationTableTableTableManager extends RootTableManager<
             localPriceRecordId: localPriceRecordId,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$ExternalPriceObservationTableTable,
+                        ExternalPriceObservationTableData>(table),
+                    BaseReferences<
+                        _$AppDriftDatabase,
+                        $ExternalPriceObservationTableTable,
+                        ExternalPriceObservationTableData>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -6815,6 +7413,571 @@ typedef $$ExternalPriceObservationTableTableProcessedTableManager
         ),
         ExternalPriceObservationTableData,
         PrefetchHooks Function()>;
+typedef $$DishTableTableCreateCompanionBuilder = DishTableCompanion Function({
+  Value<int> id,
+  required String nom,
+  required int baseServings,
+});
+typedef $$DishTableTableUpdateCompanionBuilder = DishTableCompanion Function({
+  Value<int> id,
+  Value<String> nom,
+  Value<int> baseServings,
+});
+
+final class $$DishTableTableReferences
+    extends BaseReferences<_$AppDriftDatabase, $DishTableTable, DishTableData> {
+  $$DishTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$DishIngredientTableTable,
+      List<DishIngredientTableData>> _dishIngredientTableRefsTable(
+          _$AppDriftDatabase db) =>
+      MultiTypedResultKey.fromTable(db.dishIngredientTable,
+          aliasName: 'dish__id__dish_ingredient__dish_id');
+
+  $$DishIngredientTableTableProcessedTableManager get dishIngredientTableRefs {
+    final manager =
+        $$DishIngredientTableTableTableManager($_db, $_db.dishIngredientTable)
+            .filter((f) => f.dishId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_dishIngredientTableRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$DishTableTableFilterComposer
+    extends Composer<_$AppDriftDatabase, $DishTableTable> {
+  $$DishTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get nom => $composableBuilder(
+      column: $table.nom, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get baseServings => $composableBuilder(
+      column: $table.baseServings, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> dishIngredientTableRefs(
+      Expression<bool> Function($$DishIngredientTableTableFilterComposer f) f) {
+    final $$DishIngredientTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.dishIngredientTable,
+        getReferencedColumn: (t) => t.dishId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishIngredientTableTableFilterComposer(
+              $db: $db,
+              $table: $db.dishIngredientTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$DishTableTableOrderingComposer
+    extends Composer<_$AppDriftDatabase, $DishTableTable> {
+  $$DishTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+      column: $table.nom, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get baseServings => $composableBuilder(
+      column: $table.baseServings,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$DishTableTableAnnotationComposer
+    extends Composer<_$AppDriftDatabase, $DishTableTable> {
+  $$DishTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<int> get baseServings => $composableBuilder(
+      column: $table.baseServings, builder: (column) => column);
+
+  Expression<T> dishIngredientTableRefs<T extends Object>(
+      Expression<T> Function($$DishIngredientTableTableAnnotationComposer a)
+          f) {
+    final $$DishIngredientTableTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.dishIngredientTable,
+            getReferencedColumn: (t) => t.dishId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$DishIngredientTableTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.dishIngredientTable,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
+}
+
+class $$DishTableTableTableManager extends RootTableManager<
+    _$AppDriftDatabase,
+    $DishTableTable,
+    DishTableData,
+    $$DishTableTableFilterComposer,
+    $$DishTableTableOrderingComposer,
+    $$DishTableTableAnnotationComposer,
+    $$DishTableTableCreateCompanionBuilder,
+    $$DishTableTableUpdateCompanionBuilder,
+    (DishTableData, $$DishTableTableReferences),
+    DishTableData,
+    PrefetchHooks Function({bool dishIngredientTableRefs})> {
+  $$DishTableTableTableManager(_$AppDriftDatabase db, $DishTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DishTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DishTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DishTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> nom = const Value.absent(),
+            Value<int> baseServings = const Value.absent(),
+          }) =>
+              DishTableCompanion(
+            id: id,
+            nom: nom,
+            baseServings: baseServings,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String nom,
+            required int baseServings,
+          }) =>
+              DishTableCompanion.insert(
+            id: id,
+            nom: nom,
+            baseServings: baseServings,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$DishTableTable, DishTableData>(table),
+                    $$DishTableTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({dishIngredientTableRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (dishIngredientTableRefs) db.dishIngredientTable
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (dishIngredientTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                            DishTableData,
+                            $DishTableTable,
+                            DishIngredientTableData,
+                            $DishIngredientTableTable>(
+                        currentTable: table,
+                        referencedTable: $$DishTableTableReferences
+                            ._dishIngredientTableRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$DishTableTableReferences(db, table, p0)
+                                .dishIngredientTableRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'dish_id',
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$DishTableTableProcessedTableManager = ProcessedTableManager<
+    _$AppDriftDatabase,
+    $DishTableTable,
+    DishTableData,
+    $$DishTableTableFilterComposer,
+    $$DishTableTableOrderingComposer,
+    $$DishTableTableAnnotationComposer,
+    $$DishTableTableCreateCompanionBuilder,
+    $$DishTableTableUpdateCompanionBuilder,
+    (DishTableData, $$DishTableTableReferences),
+    DishTableData,
+    PrefetchHooks Function({bool dishIngredientTableRefs})>;
+typedef $$DishIngredientTableTableCreateCompanionBuilder
+    = DishIngredientTableCompanion Function({
+  Value<int> id,
+  required int dishId,
+  required int productFamilyId,
+  required double quantity,
+});
+typedef $$DishIngredientTableTableUpdateCompanionBuilder
+    = DishIngredientTableCompanion Function({
+  Value<int> id,
+  Value<int> dishId,
+  Value<int> productFamilyId,
+  Value<double> quantity,
+});
+
+final class $$DishIngredientTableTableReferences extends BaseReferences<
+    _$AppDriftDatabase, $DishIngredientTableTable, DishIngredientTableData> {
+  $$DishIngredientTableTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $DishTableTable _dishIdTable(_$AppDriftDatabase db) =>
+      db.dishTable.createAlias('dish_ingredient__dish_id__dish__id');
+
+  $$DishTableTableProcessedTableManager get dishId {
+    final $_column = $_itemColumn<int>('dish_id')!;
+
+    final manager = $$DishTableTableTableManager($_db, $_db.dishTable)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_dishIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $ProductFamilyTableTable _productFamilyIdTable(
+          _$AppDriftDatabase db) =>
+      db.productFamilyTable.createAlias(
+          'dish_ingredient__product_family_id__product_family__id');
+
+  $$ProductFamilyTableTableProcessedTableManager get productFamilyId {
+    final $_column = $_itemColumn<int>('product_family_id')!;
+
+    final manager =
+        $$ProductFamilyTableTableTableManager($_db, $_db.productFamilyTable)
+            .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productFamilyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$DishIngredientTableTableFilterComposer
+    extends Composer<_$AppDriftDatabase, $DishIngredientTableTable> {
+  $$DishIngredientTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnFilters(column));
+
+  $$DishTableTableFilterComposer get dishId {
+    final $$DishTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.dishId,
+        referencedTable: $db.dishTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishTableTableFilterComposer(
+              $db: $db,
+              $table: $db.dishTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$ProductFamilyTableTableFilterComposer get productFamilyId {
+    final $$ProductFamilyTableTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productFamilyId,
+        referencedTable: $db.productFamilyTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductFamilyTableTableFilterComposer(
+              $db: $db,
+              $table: $db.productFamilyTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$DishIngredientTableTableOrderingComposer
+    extends Composer<_$AppDriftDatabase, $DishIngredientTableTable> {
+  $$DishIngredientTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnOrderings(column));
+
+  $$DishTableTableOrderingComposer get dishId {
+    final $$DishTableTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.dishId,
+        referencedTable: $db.dishTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishTableTableOrderingComposer(
+              $db: $db,
+              $table: $db.dishTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$ProductFamilyTableTableOrderingComposer get productFamilyId {
+    final $$ProductFamilyTableTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productFamilyId,
+        referencedTable: $db.productFamilyTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductFamilyTableTableOrderingComposer(
+              $db: $db,
+              $table: $db.productFamilyTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$DishIngredientTableTableAnnotationComposer
+    extends Composer<_$AppDriftDatabase, $DishIngredientTableTable> {
+  $$DishIngredientTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  $$DishTableTableAnnotationComposer get dishId {
+    final $$DishTableTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.dishId,
+        referencedTable: $db.dishTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$DishTableTableAnnotationComposer(
+              $db: $db,
+              $table: $db.dishTable,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$ProductFamilyTableTableAnnotationComposer get productFamilyId {
+    final $$ProductFamilyTableTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.productFamilyId,
+            referencedTable: $db.productFamilyTable,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$ProductFamilyTableTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.productFamilyTable,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+}
+
+class $$DishIngredientTableTableTableManager extends RootTableManager<
+    _$AppDriftDatabase,
+    $DishIngredientTableTable,
+    DishIngredientTableData,
+    $$DishIngredientTableTableFilterComposer,
+    $$DishIngredientTableTableOrderingComposer,
+    $$DishIngredientTableTableAnnotationComposer,
+    $$DishIngredientTableTableCreateCompanionBuilder,
+    $$DishIngredientTableTableUpdateCompanionBuilder,
+    (DishIngredientTableData, $$DishIngredientTableTableReferences),
+    DishIngredientTableData,
+    PrefetchHooks Function({bool dishId, bool productFamilyId})> {
+  $$DishIngredientTableTableTableManager(
+      _$AppDriftDatabase db, $DishIngredientTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DishIngredientTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DishIngredientTableTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DishIngredientTableTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> dishId = const Value.absent(),
+            Value<int> productFamilyId = const Value.absent(),
+            Value<double> quantity = const Value.absent(),
+          }) =>
+              DishIngredientTableCompanion(
+            id: id,
+            dishId: dishId,
+            productFamilyId: productFamilyId,
+            quantity: quantity,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int dishId,
+            required int productFamilyId,
+            required double quantity,
+          }) =>
+              DishIngredientTableCompanion.insert(
+            id: id,
+            dishId: dishId,
+            productFamilyId: productFamilyId,
+            quantity: quantity,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$DishIngredientTableTable,
+                        DishIngredientTableData>(table),
+                    $$DishIngredientTableTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({dishId = false, productFamilyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (dishId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.dishId,
+                    referencedTable:
+                        $$DishIngredientTableTableReferences._dishIdTable(db),
+                    referencedColumn: $$DishIngredientTableTableReferences
+                        ._dishIdTable(db)
+                        .id,
+                  ) as T;
+                }
+                if (productFamilyId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.productFamilyId,
+                    referencedTable: $$DishIngredientTableTableReferences
+                        ._productFamilyIdTable(db),
+                    referencedColumn: $$DishIngredientTableTableReferences
+                        ._productFamilyIdTable(db)
+                        .id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$DishIngredientTableTableProcessedTableManager = ProcessedTableManager<
+    _$AppDriftDatabase,
+    $DishIngredientTableTable,
+    DishIngredientTableData,
+    $$DishIngredientTableTableFilterComposer,
+    $$DishIngredientTableTableOrderingComposer,
+    $$DishIngredientTableTableAnnotationComposer,
+    $$DishIngredientTableTableCreateCompanionBuilder,
+    $$DishIngredientTableTableUpdateCompanionBuilder,
+    (DishIngredientTableData, $$DishIngredientTableTableReferences),
+    DishIngredientTableData,
+    PrefetchHooks Function({bool dishId, bool productFamilyId})>;
 
 class $AppDriftDatabaseManager {
   final _$AppDriftDatabase _db;
@@ -6838,4 +8001,8 @@ class $AppDriftDatabaseManager {
       get externalPriceObservationTable =>
           $$ExternalPriceObservationTableTableTableManager(
               _db, _db.externalPriceObservationTable);
+  $$DishTableTableTableManager get dishTable =>
+      $$DishTableTableTableManager(_db, _db.dishTable);
+  $$DishIngredientTableTableTableManager get dishIngredientTable =>
+      $$DishIngredientTableTableTableManager(_db, _db.dishIngredientTable);
 }

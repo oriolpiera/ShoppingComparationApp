@@ -11,6 +11,8 @@ class AppDataBackup {
     required this.catalogProducts,
     required this.priceRecords,
     required this.shoppingListEntries,
+    this.dishes = const [],
+    this.dishIngredients = const [],
   });
 
   final int schemaVersion;
@@ -20,6 +22,8 @@ class AppDataBackup {
   final List<BackupCatalogProduct> catalogProducts;
   final List<BackupPriceRecord> priceRecords;
   final List<BackupShoppingListEntry> shoppingListEntries;
+  final List<BackupDish> dishes;
+  final List<BackupDishIngredient> dishIngredients;
 
   String toJsonString() {
     return const JsonEncoder.withIndent('  ').convert(toJson());
@@ -35,6 +39,8 @@ class AppDataBackup {
       'priceRecords': priceRecords.map((row) => row.toJson()).toList(),
       'shoppingListEntries':
           shoppingListEntries.map((row) => row.toJson()).toList(),
+      'dishes': dishes.map((row) => row.toJson()).toList(),
+      'dishIngredients': dishIngredients.map((row) => row.toJson()).toList(),
     };
   }
 
@@ -74,6 +80,12 @@ class AppDataBackup {
         'shoppingListEntries',
         BackupShoppingListEntry.fromJson,
       ),
+      dishes: _readOptionalList(json, 'dishes', BackupDish.fromJson),
+      dishIngredients: _readOptionalList(
+        json,
+        'dishIngredients',
+        BackupDishIngredient.fromJson,
+      ),
     );
 
     backup._validateReferences();
@@ -89,10 +101,24 @@ class AppDataBackup {
       shoppingListEntries.map((row) => row.id),
       'shoppingListEntries',
     );
+    _ensureUniqueIds(dishes.map((row) => row.id), 'dishes');
+    _ensureUniqueIds(
+      dishIngredients.map((row) => row.id),
+      'dishIngredients',
+    );
 
     final supermarketIds = supermarkets.map((row) => row.id).toSet();
     final familyIds = productFamilies.map((row) => row.id).toSet();
+    final familyUnitById = {
+      for (final family in productFamilies) family.id: family.shoppingUnit,
+    };
     final catalogProductIds = catalogProducts.map((row) => row.id).toSet();
+    final dishIds = dishes.map((row) => row.id).toSet();
+    final ingredientCountByDishId = <int, int>{};
+    for (final row in dishIngredients) {
+      ingredientCountByDishId[row.dishId] =
+          (ingredientCountByDishId[row.dishId] ?? 0) + 1;
+    }
 
     for (final row in catalogProducts) {
       if (!familyIds.contains(row.productFamilyId)) {
@@ -119,6 +145,43 @@ class AppDataBackup {
       if (!familyIds.contains(row.productFamilyId)) {
         throw FormatException(
           'Shopping list entry ${row.id} references missing family ${row.productFamilyId}.',
+        );
+      }
+    }
+
+    for (final row in dishes) {
+      if (row.baseServings <= 0) {
+        throw FormatException(
+          'Dish ${row.id} must have positive base servings.',
+        );
+      }
+      if ((ingredientCountByDishId[row.id] ?? 0) == 0) {
+        throw FormatException(
+          'Dish ${row.id} must have at least one ingredient.',
+        );
+      }
+    }
+
+    for (final row in dishIngredients) {
+      if (!dishIds.contains(row.dishId)) {
+        throw FormatException(
+          'Dish ingredient ${row.id} references missing dish ${row.dishId}.',
+        );
+      }
+      if (!familyIds.contains(row.productFamilyId)) {
+        throw FormatException(
+          'Dish ingredient ${row.id} references missing family ${row.productFamilyId}.',
+        );
+      }
+      final unit = familyUnitById[row.productFamilyId];
+      if (unit == null || unit.trim().isEmpty) {
+        throw FormatException(
+          'Dish ingredient ${row.id} references family ${row.productFamilyId} without a Shopping Unit.',
+        );
+      }
+      if (!row.quantity.isFinite || row.quantity <= 0) {
+        throw FormatException(
+          'Dish ingredient ${row.id} must have a positive quantity.',
         );
       }
     }
@@ -304,6 +367,62 @@ class BackupShoppingListEntry {
   }
 }
 
+class BackupDish {
+  const BackupDish({
+    required this.id,
+    required this.name,
+    required this.baseServings,
+  });
+
+  final int id;
+  final String name;
+  final int baseServings;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'baseServings': baseServings,
+      };
+
+  static BackupDish fromJson(Map<String, dynamic> json) {
+    return BackupDish(
+      id: _readInt(json, 'id'),
+      name: _readString(json, 'name'),
+      baseServings: _readWholeInt(json, 'baseServings'),
+    );
+  }
+}
+
+class BackupDishIngredient {
+  const BackupDishIngredient({
+    required this.id,
+    required this.dishId,
+    required this.productFamilyId,
+    required this.quantity,
+  });
+
+  final int id;
+  final int dishId;
+  final int productFamilyId;
+  final double quantity;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'dishId': dishId,
+        'productFamilyId': productFamilyId,
+        'quantity': quantity,
+      };
+
+  static BackupDishIngredient fromJson(Map<String, dynamic> json) {
+    return BackupDishIngredient(
+      id: _readInt(json, 'id'),
+      dishId: _readInt(json, 'dishId'),
+      productFamilyId: _readInt(json, 'productFamilyId'),
+      quantity: _readDouble(json, 'quantity'),
+    );
+  }
+}
+
 List<T> _readList<T>(
   Map<String, dynamic> json,
   String key,
@@ -322,6 +441,17 @@ List<T> _readList<T>(
   }).toList();
 }
 
+List<T> _readOptionalList<T>(
+  Map<String, dynamic> json,
+  String key,
+  T Function(Map<String, dynamic>) parser,
+) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return <T>[];
+  }
+  return _readList(json, key, parser);
+}
+
 void _ensureUniqueIds(Iterable<int> ids, String collectionName) {
   final seen = <int>{};
   for (final id in ids) {
@@ -336,6 +466,15 @@ int _readInt(Map<String, dynamic> json, String key) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   throw FormatException('Expected "$key" to be an integer.');
+}
+
+int _readWholeInt(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value is int) return value;
+  if (value is double && value.isFinite && value == value.truncateToDouble()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected "$key" to be a whole integer.');
 }
 
 double _readDouble(Map<String, dynamic> json, String key) {

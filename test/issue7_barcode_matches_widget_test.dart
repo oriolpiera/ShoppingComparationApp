@@ -149,7 +149,8 @@ void main() {
       expect(find.text('Open Food Facts found:'), findsNothing);
 
       // Form still pre-fills the price from OpenPrices
-      await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+      await tester
+          .tap(find.widgetWithText(FilledButton, 'Create Product Item'));
       await tester.pumpAndSettle();
 
       expect(find.text('2.49'), findsOneWidget);
@@ -288,7 +289,8 @@ void main() {
       // OFF card shows (product name available)
       expect(find.text('Product X'), findsWidgets);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+      await tester
+          .tap(find.widgetWithText(FilledButton, 'Create Product Item'));
       await tester.pumpAndSettle();
 
       // SnackBar warns about different country
@@ -340,7 +342,8 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Search'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+      await tester
+          .tap(find.widgetWithText(FilledButton, 'Create Product Item'));
       await tester.pumpAndSettle();
 
       // SnackBar warns about unknown supermarket
@@ -388,7 +391,8 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Search'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+      await tester
+          .tap(find.widgetWithText(FilledButton, 'Create Product Item'));
       await tester.pumpAndSettle();
 
       // Price IS pre-filled (no warning, price found)

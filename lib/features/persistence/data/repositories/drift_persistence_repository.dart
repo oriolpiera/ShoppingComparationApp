@@ -1,5 +1,6 @@
 import '../../../../core/database/dao/persistence_dao.dart';
 import '../../../../core/database/drift_database.dart';
+import '../../../dishes/data/repositories/drift_dish_repository.dart';
 import 'drift_backup_repository.dart';
 import 'drift_external_observation_repository.dart';
 import 'drift_price_record_repository.dart';
@@ -14,6 +15,7 @@ class DriftPersistenceRepository {
   final DriftShoppingListRepository _shoppingListRepository;
   final DriftExternalObservationRepository _externalObservationRepository;
   final DriftBackupRepository _backupRepository;
+  final DriftDishRepository _dishRepository;
 
   DriftPersistenceRepository._({
     required DriftSupermarketRepository supermarketRepository,
@@ -22,12 +24,14 @@ class DriftPersistenceRepository {
     required DriftShoppingListRepository shoppingListRepository,
     required DriftExternalObservationRepository externalObservationRepository,
     required DriftBackupRepository backupRepository,
+    required DriftDishRepository dishRepository,
   })  : _supermarketRepository = supermarketRepository,
         _productFamilyRepository = productFamilyRepository,
         _priceRecordRepository = priceRecordRepository,
         _shoppingListRepository = shoppingListRepository,
         _externalObservationRepository = externalObservationRepository,
-        _backupRepository = backupRepository;
+        _backupRepository = backupRepository,
+        _dishRepository = dishRepository;
 
   factory DriftPersistenceRepository(PersistenceDao dao) {
     final supermarketRepository = DriftSupermarketRepository(dao);
@@ -53,6 +57,7 @@ class DriftPersistenceRepository {
       ),
       externalObservationRepository: externalObservationRepository,
       backupRepository: DriftBackupRepository(dao),
+      dishRepository: DriftDishRepository(dao),
     );
   }
 
@@ -75,4 +80,5 @@ class DriftPersistenceRepository {
   DriftExternalObservationRepository get externalObservationRepository =>
       _externalObservationRepository;
   DriftBackupRepository get backupRepository => _backupRepository;
+  DriftDishRepository get dishRepository => _dishRepository;
 }

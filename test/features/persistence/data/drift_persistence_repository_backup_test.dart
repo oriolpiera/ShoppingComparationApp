@@ -4,6 +4,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:shopping_comparation_app/core/database/drift_database.dart';
+import 'package:shopping_comparation_app/features/dishes/domain/entities/dish.dart';
+import 'package:shopping_comparation_app/features/dishes/domain/entities/dish_ingredient.dart';
 import 'package:shopping_comparation_app/features/persistence/data/repositories/drift_persistence_repository.dart';
 import 'package:shopping_comparation_app/features/persistence/domain/entities/external_price_observation.dart';
 import 'package:shopping_comparation_app/features/persistence/domain/entities/external_store_mapping.dart';
@@ -184,5 +186,184 @@ void main() {
     expect(mappings.single.externalStoreId, 'store-1');
     expect(observations, hasLength(1));
     expect(observations.single.openPricesId, 'obs-1');
+  });
+
+  test('exports and reimports dishes with valid ingredient links', () async {
+    final supermarketId =
+        await repository.supermarketRepository.saveSupermarket(
+      Supermarket(name: 'Market', isActive: true),
+    );
+    final flourId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(
+        name: 'Flour',
+        shoppingUnit: 'kilogram',
+        purchaseMode: 'packaged',
+      ),
+    );
+    final milkId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(
+        name: 'Milk',
+        shoppingUnit: 'liter',
+        purchaseMode: 'packaged',
+      ),
+    );
+    expect(supermarketId, greaterThan(0));
+
+    final dishId = await repository.dishRepository.saveDish(
+      Dish(
+        name: 'Pancakes',
+        baseServings: 3,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 0.25),
+          DishIngredient(productFamilyId: milkId, quantity: 0.5),
+        ],
+      ),
+    );
+    expect(dishId, greaterThan(0));
+
+    final backupJson = await repository.backupRepository.exportBackupJson();
+    final backupMap = jsonDecode(backupJson) as Map<String, dynamic>;
+    expect((backupMap['dishes'] as List), hasLength(1));
+    expect((backupMap['dishIngredients'] as List), hasLength(2));
+
+    await repository.dishRepository.deleteDish(dishId);
+
+    await repository.backupRepository.importBackupJson(backupJson);
+
+    final dishes = await repository.dishRepository.getDishes();
+    final families = await repository.productFamilyRepository
+        .getProductFamilies(onlyActive: false);
+    final familyIds = families.map((family) => family.id).toSet();
+
+    expect(dishes, hasLength(1));
+    final dish = dishes.single;
+    expect(dish.name, 'Pancakes');
+    expect(dish.baseServings, 3);
+    expect(dish.ingredients, hasLength(2));
+    expect(
+      dish.ingredients.every(
+        (ingredient) => familyIds.contains(ingredient.productFamilyId),
+      ),
+      isTrue,
+    );
+    expect(
+      dish.ingredients.map((ingredient) => ingredient.productFamilyId).toSet(),
+      {flourId, milkId},
+    );
+  });
+
+  test('importing a legacy backup without dishes clears dish links safely',
+      () async {
+    final flourId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    await repository.dishRepository.saveDish(
+      Dish(
+        name: 'Bread',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 1),
+        ],
+      ),
+    );
+
+    final backupJson = await repository.backupRepository.exportBackupJson();
+    final legacyMap = jsonDecode(backupJson) as Map<String, dynamic>
+      ..remove('dishes')
+      ..remove('dishIngredients');
+
+    await repository.backupRepository.importBackupJson(jsonEncode(legacyMap));
+
+    expect(await repository.dishRepository.getDishes(), isEmpty);
+    expect(
+      await repository.productFamilyRepository
+          .getProductFamilies(onlyActive: false),
+      hasLength(1),
+    );
+  });
+
+  test('rejects backup payloads with invalid dish data', () async {
+    Map<String, dynamic> basePayload() => {
+          'schemaVersion': 1,
+          'exportedAt': '2026-06-04T00:00:00.000Z',
+          'supermarkets': <Object>[],
+          'productFamilies': [
+            {
+              'id': 1,
+              'name': 'Flour',
+              'isActive': true,
+              'shoppingUnit': 'kilogram',
+              'purchaseMode': 'packaged',
+            },
+          ],
+          'catalogProducts': <Object>[],
+          'priceRecords': <Object>[],
+          'shoppingListEntries': <Object>[],
+          'dishes': [
+            {'id': 1, 'name': 'Soup', 'baseServings': 2},
+          ],
+          'dishIngredients': [
+            {
+              'id': 1,
+              'dishId': 1,
+              'productFamilyId': 1,
+              'quantity': 1,
+            },
+          ],
+        };
+
+    final noIngredients = basePayload()..['dishIngredients'] = <Object>[];
+    await expectLater(
+      repository.backupRepository.importBackupJson(jsonEncode(noIngredients)),
+      throwsA(isA<FormatException>()),
+      reason: 'dish without ingredients should be rejected',
+    );
+
+    final fractionalServings = basePayload();
+    ((fractionalServings['dishes'] as List).first
+        as Map<String, dynamic>)['baseServings'] = 1.5;
+    await expectLater(
+      repository.backupRepository
+          .importBackupJson(jsonEncode(fractionalServings)),
+      throwsA(isA<FormatException>()),
+      reason: 'fractional base servings should be rejected',
+    );
+
+    final missingFamilyUnit = basePayload();
+    ((missingFamilyUnit['productFamilies'] as List).first
+            as Map<String, dynamic>)
+        .remove('shoppingUnit');
+    await expectLater(
+      repository.backupRepository
+          .importBackupJson(jsonEncode(missingFamilyUnit)),
+      throwsA(isA<FormatException>()),
+      reason: 'ingredient family without Shopping Unit should be rejected',
+    );
+  });
+
+  test('rejects backup payloads with dish ingredients referencing missing data',
+      () async {
+    const invalidJson = '''
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-06-04T00:00:00.000Z",
+  "supermarkets": [],
+  "productFamilies": [],
+  "catalogProducts": [],
+  "priceRecords": [],
+  "shoppingListEntries": [],
+  "dishes": [
+    {"id": 1, "name": "Soup", "baseServings": 2}
+  ],
+  "dishIngredients": [
+    {"id": 1, "dishId": 1, "productFamilyId": 999, "quantity": 1}
+  ]
+}
+''';
+
+    await expectLater(
+      repository.backupRepository.importBackupJson(invalidJson),
+      throwsA(isA<FormatException>()),
+    );
   });
 }

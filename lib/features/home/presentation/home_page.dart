@@ -7,6 +7,7 @@ import '../../backup/application/backup_import_service.dart';
 import '../../backup/application/backup_share_service.dart';
 import '../../backup/presentation/data_backup_page.dart';
 import '../../demo/data/demo_seed_service.dart';
+import '../../dishes/presentation/dishes_page.dart';
 import '../../persistence/data/repositories/drift_persistence_repository.dart';
 import 'pages/product_families_page.dart';
 import 'pages/product_items_page.dart';
@@ -14,7 +15,15 @@ import 'pages/shopping_list_page.dart';
 import 'pages/supermarkets_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.shareService, this.importService});
+  const HomePage({
+    super.key,
+    this.shareService,
+    this.importService,
+    this.repository,
+  });
+
+  /// Optional repository override used by tests.
+  final DriftPersistenceRepository? repository;
 
   /// Service used by the Data Backup page to share the exported JSON as
   /// a file. When null, the page falls back to its clipboard-only path.
@@ -32,13 +41,15 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const _isWebPreview = bool.fromEnvironment('WEB_PREVIEW');
 
-  final repository = DriftPersistenceRepository.fromDatabase(
-    AppDriftDatabaseProvider.instance,
-  );
+  late final DriftPersistenceRepository repository;
 
   @override
   void initState() {
     super.initState();
+    repository = widget.repository ??
+        DriftPersistenceRepository.fromDatabase(
+          AppDriftDatabaseProvider.instance,
+        );
     if (_isWebPreview || kDebugMode) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(
@@ -77,6 +88,17 @@ class _HomePageState extends State<HomePage> {
                 productItemRepository: repository.priceRecordRepository,
                 supermarketRepository: repository.supermarketRepository,
                 shoppingListRepository: repository.shoppingListRepository,
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.restaurant_menu_outlined),
+            title: const Text('Dishes'),
+            onTap: () => _open(
+              context,
+              DishesPage(
+                dishRepository: repository.dishRepository,
+                productFamilyRepository: repository.productFamilyRepository,
               ),
             ),
           ),
