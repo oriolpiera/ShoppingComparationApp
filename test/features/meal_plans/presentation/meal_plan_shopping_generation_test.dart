@@ -480,6 +480,20 @@ class _FakeMealPlanRepository implements MealPlanRepository {
     required int dayIndex,
   }) async =>
       throw UnimplementedError();
+
+  @override
+  Future<int> copyMealPlan({
+    required int sourceMealPlanId,
+    required DateTime newStartDate,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> extendMealPlan({
+    required int mealPlanId,
+    required int extensionDays,
+  }) async =>
+      throw UnimplementedError();
 }
 
 class _FakeDishRepository implements DishRepository {

@@ -459,9 +459,10 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
-                onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
-                    ? null
-                    : _generateShoppingList,
+                onPressed:
+                    _isMutating || _isPlanActionInProgress || _isGenerating
+                        ? null
+                        : _generateShoppingList,
                 icon: const Icon(Icons.shopping_cart_outlined),
                 label: const Text('Generate shopping list'),
               ),
