@@ -13,6 +13,9 @@ class AppDataBackup {
     required this.shoppingListEntries,
     this.dishes = const [],
     this.dishIngredients = const [],
+    this.mealPlans = const [],
+    this.mealSlots = const [],
+    this.plannedMeals = const [],
   });
 
   final int schemaVersion;
@@ -24,6 +27,9 @@ class AppDataBackup {
   final List<BackupShoppingListEntry> shoppingListEntries;
   final List<BackupDish> dishes;
   final List<BackupDishIngredient> dishIngredients;
+  final List<BackupMealPlan> mealPlans;
+  final List<BackupMealSlot> mealSlots;
+  final List<BackupPlannedMeal> plannedMeals;
 
   String toJsonString() {
     return const JsonEncoder.withIndent('  ').convert(toJson());
@@ -41,6 +47,9 @@ class AppDataBackup {
           shoppingListEntries.map((row) => row.toJson()).toList(),
       'dishes': dishes.map((row) => row.toJson()).toList(),
       'dishIngredients': dishIngredients.map((row) => row.toJson()).toList(),
+      'mealPlans': mealPlans.map((row) => row.toJson()).toList(),
+      'mealSlots': mealSlots.map((row) => row.toJson()).toList(),
+      'plannedMeals': plannedMeals.map((row) => row.toJson()).toList(),
     };
   }
 
@@ -86,6 +95,13 @@ class AppDataBackup {
         'dishIngredients',
         BackupDishIngredient.fromJson,
       ),
+      mealPlans: _readOptionalList(json, 'mealPlans', BackupMealPlan.fromJson),
+      mealSlots: _readOptionalList(json, 'mealSlots', BackupMealSlot.fromJson),
+      plannedMeals: _readOptionalList(
+        json,
+        'plannedMeals',
+        BackupPlannedMeal.fromJson,
+      ),
     );
 
     backup._validateReferences();
@@ -106,6 +122,9 @@ class AppDataBackup {
       dishIngredients.map((row) => row.id),
       'dishIngredients',
     );
+    _ensureUniqueIds(mealPlans.map((row) => row.id), 'mealPlans');
+    _ensureUniqueIds(mealSlots.map((row) => row.id), 'mealSlots');
+    _ensureUniqueIds(plannedMeals.map((row) => row.id), 'plannedMeals');
 
     final supermarketIds = supermarkets.map((row) => row.id).toSet();
     final familyIds = productFamilies.map((row) => row.id).toSet();
@@ -114,6 +133,10 @@ class AppDataBackup {
     };
     final catalogProductIds = catalogProducts.map((row) => row.id).toSet();
     final dishIds = dishes.map((row) => row.id).toSet();
+    final mealPlanIds = mealPlans.map((row) => row.id).toSet();
+    final mealPlanById = {for (final plan in mealPlans) plan.id: plan};
+    final mealSlotIds = mealSlots.map((row) => row.id).toSet();
+    final mealSlotById = {for (final slot in mealSlots) slot.id: slot};
     final ingredientCountByDishId = <int, int>{};
     for (final row in dishIngredients) {
       ingredientCountByDishId[row.dishId] =
@@ -184,6 +207,72 @@ class AppDataBackup {
           'Dish ingredient ${row.id} must have a positive quantity.',
         );
       }
+    }
+
+    for (final row in mealPlans) {
+      if (row.durationDays != 7 &&
+          row.durationDays != 14 &&
+          row.durationDays != 30) {
+        throw FormatException(
+          'Meal plan ${row.id} must have a 7, 14, or 30 day duration.',
+        );
+      }
+      if (row.householdServings <= 0) {
+        throw FormatException(
+          'Meal plan ${row.id} must have positive household servings.',
+        );
+      }
+    }
+
+    final slotDayKeys = <String>{};
+    for (final row in mealSlots) {
+      if (!mealPlanIds.contains(row.mealPlanId)) {
+        throw FormatException(
+          'Meal slot ${row.id} references missing meal plan ${row.mealPlanId}.',
+        );
+      }
+      if (row.name.trim().isEmpty) {
+        throw FormatException('Meal slot ${row.id} must have a name.');
+      }
+    }
+
+    for (final row in plannedMeals) {
+      if (!mealPlanIds.contains(row.mealPlanId)) {
+        throw FormatException(
+          'Planned meal ${row.id} references missing meal plan ${row.mealPlanId}.',
+        );
+      }
+      if (!mealSlotIds.contains(row.mealSlotId)) {
+        throw FormatException(
+          'Planned meal ${row.id} references missing meal slot ${row.mealSlotId}.',
+        );
+      }
+      final slot = mealSlotById[row.mealSlotId]!;
+      if (slot.mealPlanId != row.mealPlanId) {
+        throw FormatException(
+          'Planned meal ${row.id} references a meal slot from another meal plan.',
+        );
+      }
+      if (!dishIds.contains(row.dishId)) {
+        throw FormatException(
+          'Planned meal ${row.id} references missing dish ${row.dishId}.',
+        );
+      }
+      final plan = mealPlanById[row.mealPlanId]!;
+      if (row.dayIndex < 0 || row.dayIndex >= plan.durationDays) {
+        throw FormatException(
+          'Planned meal ${row.id} day index is outside the meal plan duration.',
+        );
+      }
+      final key = '${row.mealSlotId}:${row.dayIndex}';
+      if (!slotDayKeys.add(key)) {
+        throw FormatException(
+          'Duplicate planned meal for meal slot ${row.mealSlotId} on day ${row.dayIndex}.',
+        );
+      }
+    }
+    if (dishIds.isEmpty && plannedMeals.isNotEmpty) {
+      throw const FormatException('Planned meals require dishes.');
     }
   }
 }
@@ -419,6 +508,100 @@ class BackupDishIngredient {
       dishId: _readInt(json, 'dishId'),
       productFamilyId: _readInt(json, 'productFamilyId'),
       quantity: _readDouble(json, 'quantity'),
+    );
+  }
+}
+
+class BackupMealPlan {
+  const BackupMealPlan({
+    required this.id,
+    required this.startDate,
+    required this.durationDays,
+    required this.householdServings,
+  });
+
+  final int id;
+  final DateTime startDate;
+  final int durationDays;
+  final int householdServings;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'startDate': startDate.toIso8601String(),
+        'durationDays': durationDays,
+        'householdServings': householdServings,
+      };
+
+  static BackupMealPlan fromJson(Map<String, dynamic> json) {
+    return BackupMealPlan(
+      id: _readInt(json, 'id'),
+      startDate: _readDateTime(json, 'startDate'),
+      durationDays: _readWholeInt(json, 'durationDays'),
+      householdServings: _readWholeInt(json, 'householdServings'),
+    );
+  }
+}
+
+class BackupMealSlot {
+  const BackupMealSlot({
+    required this.id,
+    required this.mealPlanId,
+    required this.name,
+    required this.sortOrder,
+  });
+
+  final int id;
+  final int mealPlanId;
+  final String name;
+  final int sortOrder;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'mealPlanId': mealPlanId,
+        'name': name,
+        'sortOrder': sortOrder,
+      };
+
+  static BackupMealSlot fromJson(Map<String, dynamic> json) {
+    return BackupMealSlot(
+      id: _readInt(json, 'id'),
+      mealPlanId: _readInt(json, 'mealPlanId'),
+      name: _readString(json, 'name'),
+      sortOrder: _readInt(json, 'sortOrder'),
+    );
+  }
+}
+
+class BackupPlannedMeal {
+  const BackupPlannedMeal({
+    required this.id,
+    required this.mealPlanId,
+    required this.mealSlotId,
+    required this.dayIndex,
+    required this.dishId,
+  });
+
+  final int id;
+  final int mealPlanId;
+  final int mealSlotId;
+  final int dayIndex;
+  final int dishId;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'mealPlanId': mealPlanId,
+        'mealSlotId': mealSlotId,
+        'dayIndex': dayIndex,
+        'dishId': dishId,
+      };
+
+  static BackupPlannedMeal fromJson(Map<String, dynamic> json) {
+    return BackupPlannedMeal(
+      id: _readInt(json, 'id'),
+      mealPlanId: _readInt(json, 'mealPlanId'),
+      mealSlotId: _readInt(json, 'mealSlotId'),
+      dayIndex: _readWholeInt(json, 'dayIndex'),
+      dishId: _readInt(json, 'dishId'),
     );
   }
 }

@@ -162,6 +162,42 @@ class DishIngredientTable extends Table {
   RealColumn get quantity => real()();
 }
 
+class MealPlanTable extends Table {
+  @override
+  String get tableName => 'meal_plan';
+
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get startDate => dateTime()();
+  IntColumn get durationDays => integer()();
+  IntColumn get householdServings => integer()();
+}
+
+class MealSlotTable extends Table {
+  @override
+  String get tableName => 'meal_slot';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get mealPlanId => integer().references(MealPlanTable, #id)();
+  TextColumn get name => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+class PlannedMealTable extends Table {
+  @override
+  String get tableName => 'planned_meal';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get mealPlanId => integer().references(MealPlanTable, #id)();
+  IntColumn get mealSlotId => integer().references(MealSlotTable, #id)();
+  IntColumn get dayIndex => integer()();
+  IntColumn get dishId => integer().references(DishTable, #id)();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+        {mealSlotId, dayIndex},
+      ];
+}
+
 @DriftDatabase(
   tables: [
     SupermarketTable,
@@ -174,6 +210,9 @@ class DishIngredientTable extends Table {
     ExternalPriceObservationTable,
     DishTable,
     DishIngredientTable,
+    MealPlanTable,
+    MealSlotTable,
+    PlannedMealTable,
   ],
 )
 class AppDriftDatabase extends _$AppDriftDatabase {
@@ -181,7 +220,7 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   AppDriftDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -474,6 +513,35 @@ class AppDriftDatabase extends _$AppDriftDatabase {
                 dish_id INTEGER NOT NULL REFERENCES dish (id),
                 product_family_id INTEGER NOT NULL REFERENCES product_family (id),
                 quantity REAL NOT NULL
+              );
+            ''');
+          }
+
+          if (from < 8) {
+            await customStatement('''
+              CREATE TABLE IF NOT EXISTS meal_plan (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                start_date INTEGER NOT NULL,
+                duration_days INTEGER NOT NULL,
+                household_servings INTEGER NOT NULL
+              );
+            ''');
+            await customStatement('''
+              CREATE TABLE IF NOT EXISTS meal_slot (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                meal_plan_id INTEGER NOT NULL REFERENCES meal_plan (id),
+                name TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0
+              );
+            ''');
+            await customStatement('''
+              CREATE TABLE IF NOT EXISTS planned_meal (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                meal_plan_id INTEGER NOT NULL REFERENCES meal_plan (id),
+                meal_slot_id INTEGER NOT NULL REFERENCES meal_slot (id),
+                day_index INTEGER NOT NULL,
+                dish_id INTEGER NOT NULL REFERENCES dish (id),
+                UNIQUE (meal_slot_id, day_index)
               );
             ''');
           }

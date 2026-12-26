@@ -187,4 +187,131 @@ class PersistenceDao {
   Future<void> deleteDishById(int dishId) async {
     await (db.delete(db.dishTable)..where((t) => t.id.equals(dishId))).go();
   }
+
+  Future<List<MealPlanTableData>> getMealPlans() {
+    return (db.select(db.mealPlanTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+  }
+
+  Future<MealPlanTableData?> getMealPlanById(int mealPlanId) {
+    return (db.select(db.mealPlanTable)
+          ..where((t) => t.id.equals(mealPlanId))
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  Future<int> saveMealPlan(MealPlanTableCompanion companion) {
+    return db.into(db.mealPlanTable).insertOnConflictUpdate(companion);
+  }
+
+  Future<void> deleteMealPlanById(int mealPlanId) async {
+    await (db.delete(db.mealPlanTable)..where((t) => t.id.equals(mealPlanId)))
+        .go();
+  }
+
+  Future<List<MealSlotTableData>> getMealSlots({int? mealPlanId}) {
+    final query = db.select(db.mealSlotTable)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.sortOrder),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
+    if (mealPlanId != null) {
+      query.where((t) => t.mealPlanId.equals(mealPlanId));
+    }
+    return query.get();
+  }
+
+  Future<int> saveMealSlot(MealSlotTableCompanion companion) {
+    return db.into(db.mealSlotTable).insertOnConflictUpdate(companion);
+  }
+
+  Future<void> deleteMealSlotById(int mealSlotId) async {
+    await (db.delete(db.mealSlotTable)..where((t) => t.id.equals(mealSlotId)))
+        .go();
+  }
+
+  Future<void> deleteMealSlotsByMealPlanId(int mealPlanId) async {
+    await (db.delete(db.mealSlotTable)
+          ..where((t) => t.mealPlanId.equals(mealPlanId)))
+        .go();
+  }
+
+  Future<List<PlannedMealTableData>> getPlannedMeals({
+    int? mealPlanId,
+    int? mealSlotId,
+  }) {
+    final query = db.select(db.plannedMealTable)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.dayIndex),
+        (t) => OrderingTerm.asc(t.mealSlotId),
+      ]);
+    if (mealPlanId != null) {
+      query.where((t) => t.mealPlanId.equals(mealPlanId));
+    }
+    if (mealSlotId != null) {
+      query.where((t) => t.mealSlotId.equals(mealSlotId));
+    }
+    return query.get();
+  }
+
+  Future<PlannedMealTableData?> getPlannedMealBySlotAndDay(
+    int mealSlotId,
+    int dayIndex,
+  ) {
+    return (db.select(db.plannedMealTable)
+          ..where(
+            (t) =>
+                t.mealSlotId.equals(mealSlotId) & t.dayIndex.equals(dayIndex),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  Future<int> savePlannedMeal(PlannedMealTableCompanion companion) {
+    return db.into(db.plannedMealTable).insertOnConflictUpdate(companion);
+  }
+
+  Future<void> deletePlannedMealBySlotAndDay(
+    int mealSlotId,
+    int dayIndex,
+  ) async {
+    await (db.delete(db.plannedMealTable)
+          ..where(
+            (t) =>
+                t.mealSlotId.equals(mealSlotId) & t.dayIndex.equals(dayIndex),
+          ))
+        .go();
+  }
+
+  Future<void> deletePlannedMealsBySlotId(int mealSlotId) async {
+    await (db.delete(db.plannedMealTable)
+          ..where((t) => t.mealSlotId.equals(mealSlotId)))
+        .go();
+  }
+
+  Future<void> deletePlannedMealsByMealPlanId(int mealPlanId) async {
+    await (db.delete(db.plannedMealTable)
+          ..where((t) => t.mealPlanId.equals(mealPlanId)))
+        .go();
+  }
+
+  Future<void> deletePlannedMealsByDishId(int dishId) async {
+    await (db.delete(db.plannedMealTable)
+          ..where((t) => t.dishId.equals(dishId)))
+        .go();
+  }
+
+  Future<void> deletePlannedMealsOutsideDuration(
+    int mealPlanId,
+    int durationDays,
+  ) async {
+    await (db.delete(db.plannedMealTable)
+          ..where(
+            (t) =>
+                t.mealPlanId.equals(mealPlanId) &
+                t.dayIndex.isBiggerOrEqualValue(durationDays),
+          ))
+        .go();
+  }
 }

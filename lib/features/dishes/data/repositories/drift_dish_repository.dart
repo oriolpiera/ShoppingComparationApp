@@ -100,6 +100,7 @@ class DriftDishRepository implements DishRepository {
   @override
   Future<void> deleteDish(int dishId) async {
     await dao.db.transaction(() async {
+      await dao.deletePlannedMealsByDishId(dishId);
       await dao.deleteDishIngredientsByDishId(dishId);
       await dao.deleteDishById(dishId);
     });

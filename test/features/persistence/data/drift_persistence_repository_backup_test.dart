@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shopping_comparation_app/core/database/drift_database.dart';
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish.dart';
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish_ingredient.dart';
+import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_plan.dart';
+import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_slot.dart';
 import 'package:shopping_comparation_app/features/persistence/data/repositories/drift_persistence_repository.dart';
 import 'package:shopping_comparation_app/features/persistence/domain/entities/external_price_observation.dart';
 import 'package:shopping_comparation_app/features/persistence/domain/entities/external_store_mapping.dart';
@@ -338,6 +340,151 @@ void main() {
           .importBackupJson(jsonEncode(missingFamilyUnit)),
       throwsA(isA<FormatException>()),
       reason: 'ingredient family without Shopping Unit should be rejected',
+    );
+  });
+
+  test('exports and reimports meal plans, slots, and planned meals', () async {
+    final flourId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final dishId = await repository.dishRepository.saveDish(
+      Dish(
+        name: 'Bread',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 0.5),
+        ],
+      ),
+    );
+    final planId = await repository.mealPlanRepository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 3, 1),
+        durationDays: 14,
+        householdServings: 4,
+        mealSlots: const [
+          MealSlot(name: 'Lunch'),
+          MealSlot(name: 'Dinner'),
+        ],
+      ),
+    );
+    final plan = await repository.mealPlanRepository.getMealPlanById(planId);
+    final lunchId = plan!.mealSlots[0].id!;
+    final dinnerId = plan.mealSlots[1].id!;
+    await repository.mealPlanRepository.assignPlannedMeal(
+      mealPlanId: planId,
+      mealSlotId: lunchId,
+      dayIndex: 0,
+      dishId: dishId,
+    );
+    await repository.mealPlanRepository.assignPlannedMeal(
+      mealPlanId: planId,
+      mealSlotId: dinnerId,
+      dayIndex: 1,
+      dishId: dishId,
+    );
+
+    final backupJson = await repository.backupRepository.exportBackupJson();
+    final backupMap = jsonDecode(backupJson) as Map<String, dynamic>;
+    expect((backupMap['mealPlans'] as List), hasLength(1));
+    expect((backupMap['mealSlots'] as List), hasLength(2));
+    expect((backupMap['plannedMeals'] as List), hasLength(2));
+
+    await repository.mealPlanRepository.deleteMealPlan(planId);
+    expect(await repository.mealPlanRepository.getMealPlans(), isEmpty);
+
+    await repository.backupRepository.importBackupJson(backupJson);
+
+    final restoredPlans = await repository.mealPlanRepository.getMealPlans();
+    expect(restoredPlans, hasLength(1));
+    final restored = restoredPlans.single;
+    expect(restored.startDate, DateTime(2026, 3, 1));
+    expect(restored.durationDays, 14);
+    expect(restored.householdServings, 4);
+    expect(restored.mealSlots.map((slot) => slot.name), ['Lunch', 'Dinner']);
+    expect(restored.plannedMeals, hasLength(2));
+    expect(
+      restored.plannedMeals.every((meal) => meal.dishId == dishId),
+      isTrue,
+    );
+  });
+
+  test('importing a legacy backup without meal plans clears meal plans safely',
+      () async {
+    final flourId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    await repository.dishRepository.saveDish(
+      Dish(
+        name: 'Bread',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 0.5),
+        ],
+      ),
+    );
+    await repository.mealPlanRepository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 2,
+        mealSlots: const [MealSlot(name: 'Lunch')],
+      ),
+    );
+
+    final backupJson = await repository.backupRepository.exportBackupJson();
+    final legacyMap = jsonDecode(backupJson) as Map<String, dynamic>
+      ..remove('mealPlans')
+      ..remove('mealSlots')
+      ..remove('plannedMeals');
+
+    await repository.backupRepository.importBackupJson(jsonEncode(legacyMap));
+
+    expect(await repository.mealPlanRepository.getMealPlans(), isEmpty);
+    expect(await repository.dishRepository.getDishes(), hasLength(1));
+  });
+
+  test('rejects backup payloads with invalid meal plan data', () async {
+    const invalidJson = '''
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-06-04T00:00:00.000Z",
+  "supermarkets": [],
+  "productFamilies": [
+    {
+      "id": 1,
+      "name": "Flour",
+      "isActive": true,
+      "shoppingUnit": "kilogram",
+      "purchaseMode": "packaged"
+    }
+  ],
+  "catalogProducts": [],
+  "priceRecords": [],
+  "shoppingListEntries": [],
+  "dishes": [
+    {"id": 1, "name": "Bread", "baseServings": 2}
+  ],
+  "dishIngredients": [
+    {"id": 1, "dishId": 1, "productFamilyId": 1, "quantity": 1}
+  ],
+  "mealPlans": [
+    {
+      "id": 1,
+      "startDate": "2026-01-01T00:00:00.000",
+      "durationDays": 10,
+      "householdServings": 2
+    }
+  ],
+  "mealSlots": [
+    {"id": 1, "mealPlanId": 1, "name": "Lunch", "sortOrder": 0}
+  ],
+  "plannedMeals": []
+}
+''';
+
+    await expectLater(
+      repository.backupRepository.importBackupJson(invalidJson),
+      throwsA(isA<FormatException>()),
     );
   });
 
