@@ -129,7 +129,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
                       border: OutlineInputBorder(),
                       alignLabelWithHint: true,
                       labelText: 'Backup JSON',
-                      hintText: '{\n  "schemaVersion": 1,\n  ...\n}',
+                      hintText: '{\n  "schemaVersion": 2,\n  ...\n}',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -281,7 +281,8 @@ class _DataBackupPageState extends State<DataBackupPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
