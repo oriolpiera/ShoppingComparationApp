@@ -111,6 +111,8 @@ class _HomePageState extends State<HomePage> {
               MealPlansPage(
                 mealPlanRepository: repository.mealPlanRepository,
                 dishRepository: repository.dishRepository,
+                productFamilyRepository: repository.productFamilyRepository,
+                shoppingListRepository: repository.shoppingListRepository,
               ),
             ),
           ),

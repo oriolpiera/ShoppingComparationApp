@@ -13,6 +13,11 @@ import 'package:shopping_comparation_app/features/meal_plans/domain/operations/m
 import 'package:shopping_comparation_app/features/meal_plans/domain/repositories/meal_plan_repository.dart';
 import 'package:shopping_comparation_app/features/meal_plans/presentation/meal_plan_detail_page.dart';
 import 'package:shopping_comparation_app/features/meal_plans/presentation/meal_plans_page.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/product_family.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/shopping_list_entry.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/repositories/product_family_repository.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/repositories/shopping_list_repository.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/shopping_list_optimizer.dart';
 
 void main() {
   testWidgets('lists meal plans and opens ordered day detail', (tester) async {
@@ -295,6 +300,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -376,6 +383,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -474,6 +483,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -525,6 +536,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -671,6 +684,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -754,6 +769,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -821,6 +838,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -905,6 +924,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -977,6 +998,8 @@ void main() {
           mealPlanId: 1,
           mealPlanRepository: mealPlanRepository,
           dishRepository: dishRepository,
+          productFamilyRepository: _FakeProductFamilyRepository(),
+          shoppingListRepository: _FakeShoppingListRepository(),
         ),
       ),
     );
@@ -1004,6 +1027,8 @@ Widget _buildMealPlansApp(
     home: MealPlansPage(
       mealPlanRepository: mealPlanRepository,
       dishRepository: dishRepository,
+      productFamilyRepository: _FakeProductFamilyRepository(),
+      shoppingListRepository: _FakeShoppingListRepository(),
     ),
   );
 }
@@ -1300,4 +1325,52 @@ class _FakeDishRepository implements DishRepository {
   Future<void> deleteDish(int dishId) async {
     dishes.removeWhere((dish) => dish.id == dishId);
   }
+}
+
+class _FakeProductFamilyRepository implements ProductFamilyRepository {
+  @override
+  Future<List<ProductFamily>> getProductFamilies({
+    bool onlyActive = true,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<ProductFamily>> getActiveShoppingFamilies() async => const [];
+
+  @override
+  Future<int> saveProductFamily(ProductFamily family) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<int> resolveProductFamilyIdByName(String familyName) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<int?> findProductFamilyIdByName(String familyName) async =>
+      throw UnimplementedError();
+}
+
+class _FakeShoppingListRepository implements ShoppingListRepository {
+  @override
+  Future<int> addOrIncrementShoppingNeedEntry({
+    required int productFamilyId,
+    int quantity = 1,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteShoppingNeedEntries(List<int> entryIds) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<List<ShoppingListEntry>> getShoppingNeedEntries() async =>
+      throw UnimplementedError();
+
+  @override
+  Future<ShoppingOptimizationResult> getOptimizedShoppingNeedEntries() async =>
+      throw UnimplementedError();
+
+  @override
+  Future<int> saveShoppingNeedEntry(ShoppingListEntry entry) async =>
+      throw UnimplementedError();
 }

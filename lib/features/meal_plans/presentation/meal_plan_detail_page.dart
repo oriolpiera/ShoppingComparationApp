@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 
 import '../../dishes/domain/entities/dish.dart';
 import '../../dishes/domain/repositories/dish_repository.dart';
+import '../../persistence/domain/repositories/product_family_repository.dart';
+import '../../persistence/domain/repositories/shopping_list_repository.dart';
 import '../domain/entities/meal_plan.dart';
 import '../domain/entities/meal_slot.dart';
 import '../domain/repositories/meal_plan_repository.dart';
 import '../domain/scaling/meal_plan_scaling.dart';
+import '../domain/shopping_generation/meal_plan_shopping_generator.dart';
 import 'meal_plan_actions.dart';
 import 'meal_plan_form_page.dart';
 import 'meal_plan_presentation_helpers.dart';
+import 'meal_plan_shopping_preview_dialog.dart';
 
 class MealPlanDetailPage extends StatefulWidget {
   const MealPlanDetailPage({
@@ -18,11 +22,15 @@ class MealPlanDetailPage extends StatefulWidget {
     required this.mealPlanId,
     required this.mealPlanRepository,
     required this.dishRepository,
+    required this.productFamilyRepository,
+    required this.shoppingListRepository,
   });
 
   final int mealPlanId;
   final MealPlanRepository mealPlanRepository;
   final DishRepository dishRepository;
+  final ProductFamilyRepository productFamilyRepository;
+  final ShoppingListRepository shoppingListRepository;
 
   @override
   State<MealPlanDetailPage> createState() => _MealPlanDetailPageState();
@@ -32,6 +40,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   late Future<_MealPlanDetailData> _future;
   bool _isMutating = false;
   bool _isPlanActionInProgress = false;
+  bool _isGenerating = false;
 
   @override
   void initState() {
@@ -72,7 +81,12 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       final data = await _future;
       if (!mounted) return;
       final plan = data.plan;
-      if (plan == null || _isMutating) return;
+      if (plan == null ||
+          _isMutating ||
+          _isPlanActionInProgress ||
+          _isGenerating) {
+        return;
+      }
       final changed = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => MealPlanFormPage(
@@ -110,7 +124,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   }
 
   Future<void> _copyPlan() async {
-    if (_isPlanActionInProgress || _isMutating) return;
+    if (_isPlanActionInProgress || _isMutating || _isGenerating) return;
     setState(() {
       _isPlanActionInProgress = true;
     });
@@ -131,6 +145,8 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
             mealPlanId: copyId,
             mealPlanRepository: widget.mealPlanRepository,
             dishRepository: widget.dishRepository,
+            productFamilyRepository: widget.productFamilyRepository,
+            shoppingListRepository: widget.shoppingListRepository,
           ),
         ),
       );
@@ -159,7 +175,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   }
 
   Future<void> _extendPlan() async {
-    if (_isPlanActionInProgress || _isMutating) return;
+    if (_isPlanActionInProgress || _isMutating || _isGenerating) return;
     setState(() {
       _isPlanActionInProgress = true;
     });
@@ -198,13 +214,67 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     }
   }
 
+  Future<void> _generateShoppingList() async {
+    if (_isMutating || _isPlanActionInProgress || _isGenerating) return;
+    setState(() {
+      _isGenerating = true;
+    });
+    try {
+      final data = await _future;
+      final plan = data.plan;
+      if (!mounted || plan == null) return;
+      final families = await widget.productFamilyRepository.getProductFamilies(
+        onlyActive: false,
+      );
+      if (!mounted) return;
+      final preview = buildMealPlanShoppingPreview(
+        plan: plan,
+        dishes: data.dishes,
+        families: families,
+      );
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (_) => MealPlanShoppingPreviewDialog(preview: preview),
+      );
+      if (confirmed != true || !mounted) return;
+
+      await appendMealPlanShoppingNeeds(
+        preview: preview,
+        shoppingListRepository: widget.shoppingListRepository,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Added to shopping list')),
+      );
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to generate shopping list from meal plan',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not generate shopping list. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGenerating = false;
+        });
+      }
+    }
+  }
+
   Future<void> _pickDish(
     MealPlan plan,
     int dayIndex,
     MealSlot slot,
     List<Dish> dishes,
   ) async {
-    if (_isMutating) return;
+    if (_isMutating || _isPlanActionInProgress || _isGenerating) return;
     if (dishes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No dishes yet. Add a dish first.')),
@@ -260,7 +330,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     int dayIndex,
     MealSlot slot,
   ) async {
-    if (_isMutating) return;
+    if (_isMutating || _isPlanActionInProgress || _isGenerating) return;
     await _mutate(
       () => widget.mealPlanRepository.removePlannedMeal(
         mealPlanId: plan.id!,
@@ -308,20 +378,23 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         actions: [
           IconButton(
             tooltip: 'Copy meal plan',
-            onPressed:
-                _isMutating || _isPlanActionInProgress ? null : _copyPlan,
+            onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
+                ? null
+                : _copyPlan,
             icon: const Icon(Icons.copy_outlined),
           ),
           IconButton(
             tooltip: 'Extend meal plan',
-            onPressed:
-                _isMutating || _isPlanActionInProgress ? null : _extendPlan,
+            onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
+                ? null
+                : _extendPlan,
             icon: const Icon(Icons.add_circle_outline),
           ),
           IconButton(
             tooltip: 'Edit meal plan',
-            onPressed:
-                _isMutating || _isPlanActionInProgress ? null : _editPlan,
+            onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
+                ? null
+                : _editPlan,
             icon: const Icon(Icons.edit_outlined),
           ),
         ],
@@ -385,12 +458,22 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                 ),
               ),
               const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
+                    ? null
+                    : _generateShoppingList,
+                icon: const Icon(Icons.shopping_cart_outlined),
+                label: const Text('Generate shopping list'),
+              ),
+              const SizedBox(height: 8),
               for (var dayIndex = 0; dayIndex < plan.durationDays; dayIndex++)
                 _DayCard(
                   plan: plan,
                   dayIndex: dayIndex,
                   dishesById: dishesById,
-                  enabled: !_isMutating,
+                  enabled: !_isMutating &&
+                      !_isPlanActionInProgress &&
+                      !_isGenerating,
                   onTapSlot: (slot) =>
                       _pickDish(plan, dayIndex, slot, data.dishes),
                   onRemoveSlot: (slot) =>
