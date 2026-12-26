@@ -423,6 +423,122 @@ void main() {
       '3',
     );
   });
+
+  testWidgets('shows friendly retry message when loading meal plans fails', (
+    tester,
+  ) async {
+    final mealPlanRepository = _FakeMealPlanRepository()
+      ..getMealPlansError = StateError('database unavailable');
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not load meal plans. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('database unavailable'), findsNothing);
+
+    mealPlanRepository.getMealPlansError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No meal plans yet'), findsOneWidget);
+  });
+
+  testWidgets('shows friendly retry message when loading a plan detail fails', (
+    tester,
+  ) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 2,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    )..getMealPlanByIdError = StateError('read failed');
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not load meal plan. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('read failed'), findsNothing);
+
+    mealPlanRepository.getMealPlanByIdError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Day 1 · 2026-01-01'), findsOneWidget);
+  });
+
+  testWidgets('shows friendly message when updating a planned meal fails', (
+    tester,
+  ) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 2,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    )..assignPlannedMealError = StateError('disk full');
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Pasta',
+          baseServings: 2,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 0.5),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MealPlanDetailPage(
+          mealPlanId: 1,
+          mealPlanRepository: mealPlanRepository,
+          dishRepository: dishRepository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lunch').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pasta'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not update meal plan. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('disk full'), findsNothing);
+    expect(mealPlanRepository.plans.single.plannedMeals, isEmpty);
+  });
 }
 
 Widget _buildMealPlansApp(
@@ -459,18 +575,23 @@ class _FakeMealPlanRepository implements MealPlanRepository {
   final List<MealPlan> plans;
   final List<MealPlan> savedPlans = [];
   final Future<void> Function(MealPlan plan)? onSavePlan;
+  Object? getMealPlansError;
+  Object? getMealPlanByIdError;
+  Object? assignPlannedMealError;
   int _nextPlanId = 1;
   int _nextSlotId = 100;
   int _nextMealId = 1000;
 
   @override
   Future<List<MealPlan>> getMealPlans() async {
+    if (getMealPlansError != null) throw getMealPlansError!;
     return List<MealPlan>.of(plans)
       ..sort((a, b) => (a.id ?? 0).compareTo(b.id ?? 0));
   }
 
   @override
   Future<MealPlan?> getMealPlanById(int mealPlanId) async {
+    if (getMealPlanByIdError != null) throw getMealPlanByIdError!;
     for (final plan in plans) {
       if (plan.id == mealPlanId) return plan;
     }
@@ -544,6 +665,7 @@ class _FakeMealPlanRepository implements MealPlanRepository {
     required int dayIndex,
     required int dishId,
   }) async {
+    if (assignPlannedMealError != null) throw assignPlannedMealError!;
     final index = plans.indexWhere((plan) => plan.id == mealPlanId);
     if (index < 0) throw StateError('Missing plan');
     final plan = plans[index];

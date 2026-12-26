@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 
 import '../../dishes/domain/repositories/dish_repository.dart';
@@ -27,12 +29,26 @@ class _MealPlansPageState extends State<MealPlansPage> {
   @override
   void initState() {
     super.initState();
-    _future = widget.mealPlanRepository.getMealPlans();
+    _future = _load();
+  }
+
+  Future<List<MealPlan>> _load() async {
+    try {
+      return await widget.mealPlanRepository.getMealPlans();
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to load meal plans',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      rethrow;
+    }
   }
 
   void _refresh() {
     setState(() {
-      _future = widget.mealPlanRepository.getMealPlans();
+      _future = _load();
     });
   }
 
@@ -83,7 +99,19 @@ class _MealPlansPageState extends State<MealPlansPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Could not load meal plans. Please try again.'),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _refresh,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
           }
 
           final plans = snapshot.data ?? const <MealPlan>[];

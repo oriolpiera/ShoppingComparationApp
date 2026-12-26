@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 
 import '../../dishes/domain/entities/dish.dart';
@@ -36,15 +38,25 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   }
 
   Future<_MealPlanDetailData> _load() async {
-    final plan =
-        await widget.mealPlanRepository.getMealPlanById(widget.mealPlanId);
-    if (plan == null) {
-      return const _MealPlanDetailData(plan: null, dishes: []);
+    try {
+      final plan =
+          await widget.mealPlanRepository.getMealPlanById(widget.mealPlanId);
+      if (plan == null) {
+        return const _MealPlanDetailData(plan: null, dishes: []);
+      }
+      final dishes = await widget.dishRepository.getDishes();
+      final sortedDishes = List<Dish>.of(dishes)
+        ..sort((a, b) => a.name.compareTo(b.name));
+      return _MealPlanDetailData(plan: plan, dishes: sortedDishes);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to load meal plan',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      rethrow;
     }
-    final dishes = await widget.dishRepository.getDishes();
-    final sortedDishes = List<Dish>.of(dishes)
-      ..sort((a, b) => a.name.compareTo(b.name));
-    return _MealPlanDetailData(plan: plan, dishes: sortedDishes);
   }
 
   void _refresh() {
@@ -54,28 +66,44 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   }
 
   Future<void> _editPlan() async {
-    final data = await _future;
-    if (!mounted) return;
-    final plan = data.plan;
-    if (plan == null || _isMutating) return;
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => MealPlanFormPage(
-          mealPlanRepository: widget.mealPlanRepository,
-          plan: plan,
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (changed == true) {
-      final updated =
-          await widget.mealPlanRepository.getMealPlanById(widget.mealPlanId);
+    try {
+      final data = await _future;
       if (!mounted) return;
-      if (updated == null) {
-        Navigator.of(context).pop(true);
-        return;
+      final plan = data.plan;
+      if (plan == null || _isMutating) return;
+      final changed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => MealPlanFormPage(
+            mealPlanRepository: widget.mealPlanRepository,
+            plan: plan,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (changed == true) {
+        final updated = await widget.mealPlanRepository.getMealPlanById(
+          widget.mealPlanId,
+        );
+        if (!mounted) return;
+        if (updated == null) {
+          Navigator.of(context).pop(true);
+          return;
+        }
+        _refresh();
       }
-      _refresh();
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to reload meal plan',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update meal plan. Please try again.'),
+        ),
+      );
     }
   }
 
@@ -159,7 +187,13 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       await operation();
       if (!mounted) return;
       _refresh();
-    } catch (_) {
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to update meal plan',
+        name: 'meal_plans',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -195,7 +229,19 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Could not load meal plan. Please try again.'),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _refresh,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
           }
           final data = snapshot.data!;
           final plan = data.plan;
