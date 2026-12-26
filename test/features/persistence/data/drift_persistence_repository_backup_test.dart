@@ -602,6 +602,153 @@ void main() {
     expect(supermarkets.single.id, supermarketId);
   });
 
+  test('rejects fractional schema versions without changing data', () async {
+    final supermarketId = await repository.supermarketRepository
+        .saveSupermarket(Supermarket(name: 'Existing Market', isActive: true));
+    const invalidJson = '''
+{
+  "schemaVersion": 2.5,
+  "exportedAt": "2026-06-04T00:00:00.000Z",
+  "supermarkets": [],
+  "productFamilies": [],
+  "catalogProducts": [],
+  "priceRecords": [],
+  "shoppingListEntries": []
+}
+''';
+
+    await expectLater(
+      repository.backupRepository.importBackupJson(invalidJson),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('schemaVersion'),
+        ),
+      ),
+    );
+
+    final supermarkets = await repository.supermarketRepository.getSupermarkets(
+      onlyActive: false,
+    );
+    expect(supermarkets.single.id, supermarketId);
+    expect(supermarkets.single.name, 'Existing Market');
+  });
+
+  test('rejects fractional record IDs without changing data', () async {
+    final supermarketId = await repository.supermarketRepository
+        .saveSupermarket(Supermarket(name: 'Existing Market', isActive: true));
+    const invalidJson = '''
+{
+  "schemaVersion": 2,
+  "exportedAt": "2026-06-04T00:00:00.000Z",
+  "supermarkets": [
+    {"id": 1.5, "name": "Imported Market", "address": null, "isActive": true}
+  ],
+  "productFamilies": [],
+  "catalogProducts": [],
+  "priceRecords": [],
+  "shoppingListEntries": []
+}
+''';
+
+    await expectLater(
+      repository.backupRepository.importBackupJson(invalidJson),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('"id" to be an integer'),
+        ),
+      ),
+    );
+
+    final supermarkets = await repository.supermarketRepository.getSupermarkets(
+      onlyActive: false,
+    );
+    expect(supermarkets.single.id, supermarketId);
+    expect(supermarkets.single.name, 'Existing Market');
+  });
+
+  test(
+    'rejects duplicate catalog identity keys without changing data',
+    () async {
+      final supermarketId =
+          await repository.supermarketRepository.saveSupermarket(
+        Supermarket(name: 'Existing Market', isActive: true),
+      );
+      final familyId =
+          await repository.productFamilyRepository.saveProductFamily(
+        const ProductFamily(
+          name: 'Existing Family',
+          shoppingUnit: 'kilogram',
+        ),
+      );
+      const invalidJson = '''
+{
+  "schemaVersion": 2,
+  "exportedAt": "2026-06-04T00:00:00.000Z",
+  "supermarkets": [],
+  "productFamilies": [
+    {
+      "id": 1,
+      "name": "Rice",
+      "isActive": true,
+      "shoppingUnit": "kilogram",
+      "purchaseMode": "packaged"
+    }
+  ],
+  "catalogProducts": [
+    {
+      "id": 1,
+      "name": "Rice A",
+      "isActive": true,
+      "productFamilyId": 1,
+      "barcode": null,
+      "packageQuantityAmount": 1.0,
+      "packageQuantityUnit": "kg",
+      "normalizedMeasurementUnit": "kg",
+      "identityKey": "duplicate-key"
+    },
+    {
+      "id": 2,
+      "name": "Rice B",
+      "isActive": true,
+      "productFamilyId": 1,
+      "barcode": null,
+      "packageQuantityAmount": 1.0,
+      "packageQuantityUnit": "kg",
+      "normalizedMeasurementUnit": "kg",
+      "identityKey": "duplicate-key"
+    }
+  ],
+  "priceRecords": [],
+  "shoppingListEntries": []
+}
+''';
+
+      await expectLater(
+        repository.backupRepository.importBackupJson(invalidJson),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            contains('Duplicate value "duplicate-key"'),
+          ),
+        ),
+      );
+
+      final supermarkets = await repository.supermarketRepository
+          .getSupermarkets(onlyActive: false);
+      final families = await repository.productFamilyRepository
+          .getProductFamilies(onlyActive: false);
+      expect(supermarkets.single.id, supermarketId);
+      expect(supermarkets.single.name, 'Existing Market');
+      expect(families.single.id, familyId);
+      expect(families.single.name, 'Existing Family');
+    },
+  );
+
   test('rejects invalid references without partially replacing data', () async {
     final supermarketId = await repository.supermarketRepository
         .saveSupermarket(Supermarket(name: 'Existing Market', isActive: true));
