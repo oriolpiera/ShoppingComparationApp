@@ -134,8 +134,7 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
     final lowerStore = storeName.toLowerCase();
     return supermarkets.any((s) {
       final lowerSuper = s.name.toLowerCase();
-      return lowerStore.contains(lowerSuper) ||
-          lowerSuper.contains(lowerStore);
+      return lowerStore.contains(lowerSuper) || lowerSuper.contains(lowerStore);
     });
   }
 

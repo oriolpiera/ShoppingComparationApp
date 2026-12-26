@@ -155,4 +155,36 @@ class PersistenceDao {
     if (ids.isEmpty) return;
     await (db.delete(db.shoppingListTable)..where((t) => t.id.isIn(ids))).go();
   }
+
+  Future<List<DishTableData>> getDishes() {
+    return (db.select(db.dishTable)..orderBy([(t) => OrderingTerm.asc(t.nom)]))
+        .get();
+  }
+
+  Future<int> saveDish(DishTableCompanion companion) {
+    return db.into(db.dishTable).insertOnConflictUpdate(companion);
+  }
+
+  Future<List<DishIngredientTableData>> getDishIngredients({int? dishId}) {
+    final query = db.select(db.dishIngredientTable)
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    if (dishId != null) {
+      query.where((t) => t.dishId.equals(dishId));
+    }
+    return query.get();
+  }
+
+  Future<int> saveDishIngredient(DishIngredientTableCompanion companion) {
+    return db.into(db.dishIngredientTable).insertOnConflictUpdate(companion);
+  }
+
+  Future<void> deleteDishIngredientsByDishId(int dishId) async {
+    await (db.delete(db.dishIngredientTable)
+          ..where((t) => t.dishId.equals(dishId)))
+        .go();
+  }
+
+  Future<void> deleteDishById(int dishId) async {
+    await (db.delete(db.dishTable)..where((t) => t.id.equals(dishId))).go();
+  }
 }

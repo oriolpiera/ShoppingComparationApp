@@ -1,0 +1,84 @@
+import 'package:drift/drift.dart';
+
+import '../../../../core/database/dao/persistence_dao.dart';
+import '../../../../core/database/drift_database.dart';
+import '../../domain/entities/dish.dart';
+import '../../domain/entities/dish_ingredient.dart';
+import '../../domain/repositories/dish_repository.dart';
+import '../../domain/validation/dish_validation.dart';
+
+class DriftDishRepository implements DishRepository {
+  final PersistenceDao dao;
+
+  DriftDishRepository(this.dao);
+
+  @override
+  Future<List<Dish>> getDishes() async {
+    final dishRows = await dao.getDishes();
+    final ingredientRows = await dao.getDishIngredients();
+    final ingredientsByDishId = <int, List<DishIngredient>>{};
+
+    for (final row in ingredientRows) {
+      ingredientsByDishId.putIfAbsent(row.dishId, () => []).add(
+            DishIngredient(
+              id: row.id,
+              productFamilyId: row.productFamilyId,
+              quantity: row.quantity,
+            ),
+          );
+    }
+
+    return dishRows
+        .map(
+          (row) => Dish(
+            id: row.id,
+            name: row.nom,
+            baseServings: row.baseServings,
+            ingredients: ingredientsByDishId[row.id] ?? const [],
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<int> saveDish(Dish dish) async {
+    final errors = validateDish(dish);
+    if (errors.isNotEmpty) {
+      throw ArgumentError(errors.join(' '));
+    }
+
+    return dao.db.transaction(() async {
+      final dishId = await dao.saveDish(
+        DishTableCompanion(
+          id: dish.id == null ? const Value.absent() : Value(dish.id!),
+          nom: Value(dish.name.trim()),
+          baseServings: Value(dish.baseServings),
+        ),
+      );
+
+      if (dish.id != null) {
+        await dao.deleteDishIngredientsByDishId(dishId);
+      }
+
+      for (final ingredient in dish.ingredients) {
+        await dao.saveDishIngredient(
+          DishIngredientTableCompanion(
+            dishId: Value(dishId),
+            productFamilyId: Value(ingredient.productFamilyId),
+            quantity: Value(ingredient.quantity),
+          ),
+        );
+      }
+
+      return dishId;
+    });
+  }
+
+  @override
+  Future<void> deleteDish(int dishId) async {
+    await dao.db.transaction(() async {
+      await dao.deleteDishIngredientsByDishId(dishId);
+      await dao.deleteDishById(dishId);
+    });
+  }
+}

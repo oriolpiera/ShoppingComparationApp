@@ -1,0 +1,364 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:shopping_comparation_app/features/dishes/domain/entities/dish.dart';
+import 'package:shopping_comparation_app/features/dishes/domain/entities/dish_ingredient.dart';
+import 'package:shopping_comparation_app/features/dishes/domain/repositories/dish_repository.dart';
+import 'package:shopping_comparation_app/features/dishes/presentation/dishes_page.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/product_family.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/repositories/product_family_repository.dart';
+
+void main() {
+  testWidgets('lists dishes with base servings and ingredient summary', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Pasta',
+          baseServings: 2,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 0.5),
+            DishIngredient(productFamilyId: 2, quantity: 1),
+          ],
+        ),
+      ],
+    );
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(
+          id: 1,
+          name: 'Flour',
+          shoppingUnit: 'kilogram',
+        ),
+        ProductFamily(
+          id: 2,
+          name: 'Milk',
+          shoppingUnit: 'liter',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pasta'), findsOneWidget);
+    expect(find.textContaining('Base servings: 2'), findsOneWidget);
+    expect(find.textContaining('Flour 0.5 kg'), findsOneWidget);
+    expect(find.textContaining('Milk 1 L'), findsOneWidget);
+  });
+
+  testWidgets('creates a dish and a missing product family on the fly', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 10, name: 'Milk', shoppingUnit: 'liter'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No dishes yet'), findsOneWidget);
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Add dish'), findsOneWidget);
+
+    await tester.enterText(_textFieldWithLabel('Name'), 'Pancakes');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '3');
+
+    await tester.tap(find.text('Select product family'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select product family'), findsWidgets);
+    await tester.enterText(_textFieldWithLabel('New family name'), 'Flour');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Flour'), findsOneWidget);
+    expect(familyRepository.savedFamilies, hasLength(1));
+    expect(familyRepository.savedFamilies.single.name, 'Flour');
+    expect(familyRepository.savedFamilies.single.shoppingUnit, 'kilogram');
+
+    await tester.enterText(_textFieldWithLabel('Quantity'), '0.5');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    final saved = dishRepository.savedDishes.single;
+    expect(saved.name, 'Pancakes');
+    expect(saved.baseServings, 3);
+    expect(saved.ingredients, hasLength(1));
+    expect(saved.ingredients.single.productFamilyId, 11);
+    expect(saved.ingredients.single.quantity, 0.5);
+
+    expect(find.text('Pancakes'), findsOneWidget);
+    expect(find.textContaining('Base servings: 3'), findsOneWidget);
+  });
+
+  testWidgets('selects an existing product family from the picker', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+
+    await tester.tap(find.text('Select product family'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flour').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    expect(dishRepository.savedDishes.single.ingredients.single.productFamilyId,
+        1);
+    expect(dishRepository.savedDishes.single.ingredients.single.quantity, 2);
+    expect(familyRepository.savedFamilies, isEmpty);
+  });
+
+  testWidgets('blocks saving invalid dishes with clear validation feedback', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository();
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dish name is required.'), findsOneWidget);
+    expect(
+      find.text('Base servings must be a positive whole number.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Select a product family for every ingredient.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Ingredient quantity must be greater than zero.'),
+      findsOneWidget,
+    );
+    expect(dishRepository.savedDishes, isEmpty);
+    expect(find.text('Add dish'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove ingredient'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add at least one ingredient.'), findsOneWidget);
+    expect(dishRepository.savedDishes, isEmpty);
+  });
+
+  testWidgets('edits and deletes an existing dish', (tester) async {
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Toast',
+          baseServings: 1,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 1),
+          ],
+        ),
+      ],
+    );
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Bread', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Toast'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit dish'), findsOneWidget);
+    expect(find.text('Bread'), findsOneWidget);
+
+    await tester.enterText(_textFieldWithLabel('Name'), 'Cheese toast');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '2');
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2.5');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    final saved = dishRepository.savedDishes.single;
+    expect(saved.id, 1);
+    expect(saved.name, 'Cheese toast');
+    expect(saved.baseServings, 2);
+    expect(saved.ingredients.single.quantity, 2.5);
+
+    expect(find.text('Cheese toast'), findsOneWidget);
+
+    await tester.tap(find.text('Cheese toast'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete dish?'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Delete'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.dishes, isEmpty);
+    expect(find.text('No dishes yet'), findsOneWidget);
+  });
+}
+
+Widget _buildApp(
+  DishRepository dishRepository,
+  ProductFamilyRepository productFamilyRepository,
+) {
+  return MaterialApp(
+    home: DishesPage(
+      dishRepository: dishRepository,
+      productFamilyRepository: productFamilyRepository,
+    ),
+  );
+}
+
+Finder _textFieldWithLabel(String label) {
+  return find.ancestor(
+    of: find.text(label),
+    matching: find.byType(TextField),
+  );
+}
+
+class _FakeDishRepository implements DishRepository {
+  _FakeDishRepository({List<Dish>? dishes})
+      : dishes = List<Dish>.of(dishes ?? const []);
+
+  final List<Dish> dishes;
+  final List<Dish> savedDishes = [];
+  int _nextId = 1;
+
+  @override
+  Future<List<Dish>> getDishes() async {
+    final copy = List<Dish>.of(dishes)
+      ..sort((a, b) => a.name.compareTo(b.name));
+    return copy;
+  }
+
+  @override
+  Future<int> saveDish(Dish dish) async {
+    savedDishes.add(dish);
+    final id = dish.id ?? _nextId++;
+    final stored = Dish(
+      id: id,
+      name: dish.name,
+      baseServings: dish.baseServings,
+      ingredients: List<DishIngredient>.of(dish.ingredients),
+    );
+    final index = dishes.indexWhere((existing) => existing.id == id);
+    if (index >= 0) {
+      dishes[index] = stored;
+    } else {
+      dishes.add(stored);
+    }
+    return id;
+  }
+
+  @override
+  Future<void> deleteDish(int dishId) async {
+    dishes.removeWhere((dish) => dish.id == dishId);
+  }
+}
+
+class _FakeProductFamilyRepository implements ProductFamilyRepository {
+  _FakeProductFamilyRepository({List<ProductFamily>? families})
+      : families = List<ProductFamily>.of(families ?? const []) {
+    _nextId = this.families.fold<int>(1, (nextId, family) {
+      final id = family.id ?? 0;
+      return id >= nextId ? id + 1 : nextId;
+    });
+  }
+
+  final List<ProductFamily> families;
+  final List<ProductFamily> savedFamilies = [];
+  late int _nextId;
+
+  @override
+  Future<List<ProductFamily>> getProductFamilies({
+    bool onlyActive = true,
+  }) async {
+    if (!onlyActive) return List<ProductFamily>.of(families);
+    return families.where((family) => family.isActive).toList();
+  }
+
+  @override
+  Future<int> saveProductFamily(ProductFamily family) async {
+    final id = family.id ?? _nextId++;
+    final stored = ProductFamily(
+      id: id,
+      name: family.name,
+      isActive: family.isActive,
+      shoppingUnit: family.shoppingUnit,
+      purchaseMode: family.purchaseMode,
+    );
+    savedFamilies.add(stored);
+    final index = families.indexWhere((existing) => existing.id == id);
+    if (index >= 0) {
+      families[index] = stored;
+    } else {
+      families.add(stored);
+    }
+    return id;
+  }
+
+  @override
+  Future<int?> findProductFamilyIdByName(String familyName) async {
+    final target = familyName.trim().toLowerCase();
+    for (final family in families) {
+      if (family.isActive && family.name.trim().toLowerCase() == target) {
+        return family.id;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<int> resolveProductFamilyIdByName(String familyName) async {
+    final existing = await findProductFamilyIdByName(familyName);
+    if (existing != null) return existing;
+    return saveProductFamily(ProductFamily(name: familyName));
+  }
+
+  @override
+  Future<List<ProductFamily>> getActiveShoppingFamilies() =>
+      getProductFamilies();
+}

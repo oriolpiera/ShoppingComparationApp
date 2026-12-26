@@ -142,6 +142,26 @@ class ShoppingListTable extends Table {
       integer().nullable().references(ProductItemTable, #id)();
 }
 
+class DishTable extends Table {
+  @override
+  String get tableName => 'dish';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nom => text()();
+  IntColumn get baseServings => integer()();
+}
+
+class DishIngredientTable extends Table {
+  @override
+  String get tableName => 'dish_ingredient';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get dishId => integer().references(DishTable, #id)();
+  IntColumn get productFamilyId =>
+      integer().references(ProductFamilyTable, #id)();
+  RealColumn get quantity => real()();
+}
+
 @DriftDatabase(
   tables: [
     SupermarketTable,
@@ -152,6 +172,8 @@ class ShoppingListTable extends Table {
     ShoppingListTable,
     ExternalStoreMappingTable,
     ExternalPriceObservationTable,
+    DishTable,
+    DishIngredientTable,
   ],
 )
 class AppDriftDatabase extends _$AppDriftDatabase {
@@ -159,7 +181,7 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   AppDriftDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -437,6 +459,23 @@ class AppDriftDatabase extends _$AppDriftDatabase {
                 [priceRecordId, row.read<int>('id')],
               );
             }
+          }
+          if (from < 7) {
+            await customStatement('''
+              CREATE TABLE IF NOT EXISTS dish (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                nom TEXT NOT NULL,
+                base_servings INTEGER NOT NULL
+              );
+            ''');
+            await customStatement('''
+              CREATE TABLE IF NOT EXISTS dish_ingredient (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                dish_id INTEGER NOT NULL REFERENCES dish (id),
+                product_family_id INTEGER NOT NULL REFERENCES product_family (id),
+                quantity REAL NOT NULL
+              );
+            ''');
           }
         },
       );

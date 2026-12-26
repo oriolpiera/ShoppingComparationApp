@@ -12,6 +12,18 @@ _Avoid_: shopping run, session
 A canonical category of Catalog Products that are substitutable for the same shopping need across supermarkets.
 _Avoid_: broad category, group, type, non-substitutable products in one family
 
+**Dish**:
+A reusable catalog entry for menu planning with a name, a positive whole number of base servings, and one or more Dish Ingredients.
+_Avoid_: menu item pinned to a concrete Catalog Product, recipe without servings
+
+**Dish Ingredient**:
+A line in a Dish that references one Product Family and stores a positive quantity expressed in that family's Shopping Unit.
+_Avoid_: ingredient pinned to a Catalog Product, free-text unit quantity, package-count quantity
+
+**Base Servings**:
+The positive whole number of servings a Dish yields before scaling.
+_Avoid_: fractional servings, servings stored as free text
+
 **Catalog Product**:
 A concrete product identity shared across supermarkets, resolved by barcode when available or otherwise by Product Family plus normalized name, package quantity, and unit.
 _Avoid_: store product, supermarket-specific product, price row
@@ -179,6 +191,10 @@ _Avoid_: category-driven automatic family creation, unreviewed external taxonomy
 - Scanned barcode lookup uses exact match after trimming surrounding whitespace
 - **Scanned Price Registration** compares `price + quantity + unitType` in the selected supermarket to decide no-op vs new **Price Record** for the matched **Catalog Product**
 - If scanned registration is a no-op, UI feedback is explicit: "Price already current in this supermarket. No new price record created."
+- A **Dish** requires a non-empty name, positive whole-number **Base Servings**, and at least one **Dish Ingredient**
+- A **Dish Ingredient** references exactly one **Product Family** and requires a positive quantity in that family's **Shopping Unit**
+- A missing **Product Family** may be created on the fly from the **Dish Ingredient** picker, following **Reuse-first Family Matching**
+- Deleting a **Dish** also deletes its **Dish Ingredients**; a **Dish** is listed in the Home `Dishes` entry
 
 ## Example dialogue
 
