@@ -214,6 +214,10 @@ _Avoid_: category-driven automatic family creation, unreviewed external taxonomy
 - **Planned Meal** ingredient requirements scale by `plan household servings / dish base servings`
 - Deleting a **Meal Plan** deletes its **Meal Slots** and **Planned Meals**; deleting a **Dish** removes its **Planned Meal** assignments
 - Meal plans are listed in the Home `Meal plans` entry
+- Generating a shopping list from a **Meal Plan** is append-only: existing **Shopping Need Entries** are never cleared, replaced, or removed, and the generated batch is saved atomically so a failed save leaves the list unchanged
+- Generated meal-plan requirements aggregate scaled ingredients per active **Product Family**; same-family entries increment using the regular merge rule, and repeated generation adds the quantities again
+- Fractional generated meal-plan requirements are rounded up to whole shopping units in the generation preview before appending
+- Missing or inactive dishes and **Product Families** referenced by a **Meal Plan** are skipped and shown in the generation preview
 
 ## Example dialogue
 

@@ -99,6 +99,21 @@ class DriftShoppingListRepository implements ShoppingListRepository {
         quantity: quantity,
       );
 
+  @override
+  Future<void> addOrIncrementShoppingNeedEntries({
+    required List<ShoppingNeedIncrement> increments,
+  }) async {
+    if (increments.isEmpty) return;
+    await dao.db.transaction(() async {
+      for (final increment in increments) {
+        await addOrIncrementShoppingListEntry(
+          productFamilyId: increment.productFamilyId,
+          quantity: increment.quantity,
+        );
+      }
+    });
+  }
+
   Future<void> deleteShoppingListEntries(List<int> entryIds) {
     return dao.deleteShoppingListEntriesByIds(entryIds);
   }

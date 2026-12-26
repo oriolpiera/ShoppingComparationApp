@@ -3,6 +3,8 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 
 import '../../dishes/domain/repositories/dish_repository.dart';
+import '../../persistence/domain/repositories/product_family_repository.dart';
+import '../../persistence/domain/repositories/shopping_list_repository.dart';
 import '../domain/entities/meal_plan.dart';
 import '../domain/repositories/meal_plan_repository.dart';
 import 'meal_plan_actions.dart';
@@ -15,10 +17,14 @@ class MealPlansPage extends StatefulWidget {
     super.key,
     required this.mealPlanRepository,
     required this.dishRepository,
+    required this.productFamilyRepository,
+    required this.shoppingListRepository,
   });
 
   final MealPlanRepository mealPlanRepository;
   final DishRepository dishRepository;
+  final ProductFamilyRepository productFamilyRepository;
+  final ShoppingListRepository shoppingListRepository;
 
   @override
   State<MealPlansPage> createState() => _MealPlansPageState();
@@ -126,6 +132,8 @@ class _MealPlansPageState extends State<MealPlansPage> {
           mealPlanId: planId,
           mealPlanRepository: widget.mealPlanRepository,
           dishRepository: widget.dishRepository,
+          productFamilyRepository: widget.productFamilyRepository,
+          shoppingListRepository: widget.shoppingListRepository,
         ),
       ),
     );

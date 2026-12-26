@@ -6,6 +6,17 @@ String formatMealPlanDate(DateTime? date) {
   return '$year-$month-$day';
 }
 
+String formatMealPlanQuantity(double quantity) {
+  final normalized = (quantity * 1000000).round() / 1000000;
+  if (normalized == normalized.truncateToDouble()) {
+    return normalized.toInt().toString();
+  }
+  return normalized
+      .toStringAsFixed(6)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
+}
+
 String formatScaleFactor(double scale) {
   if (scale == scale.truncateToDouble()) {
     return scale.toInt().toString();
