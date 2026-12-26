@@ -1359,6 +1359,18 @@ class _FakeShoppingListRepository implements ShoppingListRepository {
       throw UnimplementedError();
 
   @override
+  Future<void> addOrIncrementShoppingNeedEntries({
+    required List<ShoppingNeedIncrement> increments,
+  }) async {
+    for (final increment in increments) {
+      await addOrIncrementShoppingNeedEntry(
+        productFamilyId: increment.productFamilyId,
+        quantity: increment.quantity,
+      );
+    }
+  }
+
+  @override
   Future<void> deleteShoppingNeedEntries(List<int> entryIds) async =>
       throw UnimplementedError();
 

@@ -1,5 +1,6 @@
 import '../../../dishes/domain/entities/dish.dart';
 import '../../../persistence/domain/entities/product_family.dart';
+import '../../../persistence/domain/entities/shopping_list_entry.dart';
 import '../../../persistence/domain/repositories/shopping_list_repository.dart';
 import '../entities/meal_plan.dart';
 import '../scaling/meal_plan_scaling.dart';
@@ -138,19 +139,24 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
   return MealPlanShoppingPreview(items: items, warnings: warnings.toList());
 }
 
-/// Appends every generated requirement to the existing shopping list through
-/// the regular add-or-increment path, so existing entries are preserved,
-/// same-family needs merge into one line, and repeated generation adds again.
+/// Appends every generated requirement to the existing shopping list in one
+/// atomic batch through the regular add-or-increment path, so existing entries
+/// are preserved, same-family needs merge into one line, repeated generation
+/// adds again, and a failed save leaves the shopping list unchanged.
 Future<void> appendMealPlanShoppingNeeds({
   required MealPlanShoppingPreview preview,
   required ShoppingListRepository shoppingListRepository,
 }) async {
-  for (final item in preview.items) {
-    final quantity = item.shoppingListQuantity;
-    if (quantity <= 0) continue;
-    await shoppingListRepository.addOrIncrementShoppingNeedEntry(
-      productFamilyId: item.productFamilyId,
-      quantity: quantity,
-    );
-  }
+  final increments = <ShoppingNeedIncrement>[
+    for (final item in preview.items)
+      if (item.shoppingListQuantity > 0)
+        ShoppingNeedIncrement(
+          productFamilyId: item.productFamilyId,
+          quantity: item.shoppingListQuantity,
+        ),
+  ];
+  if (increments.isEmpty) return;
+  await shoppingListRepository.addOrIncrementShoppingNeedEntries(
+    increments: increments,
+  );
 }

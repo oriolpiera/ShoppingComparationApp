@@ -287,15 +287,54 @@ void main() {
       expect(repository.entries, hasLength(1));
       expect(repository.quantityForFamily(1), 6);
     });
+
+    test('rolls back earlier increments when a later save fails', () async {
+      final repository = _FakeShoppingListRepository(
+        initialEntries: const [
+          ShoppingListEntry(id: 1, productFamilyId: 1, quantity: 2),
+        ],
+        failOnFamilyId: 2,
+      );
+      const preview = MealPlanShoppingPreview(
+        items: [
+          MealPlanShoppingItem(
+            productFamilyId: 1,
+            productFamilyName: 'Flour',
+            requiredQuantity: 1,
+            shoppingUnit: 'kilogram',
+          ),
+          MealPlanShoppingItem(
+            productFamilyId: 2,
+            productFamilyName: 'Milk',
+            requiredQuantity: 1,
+            shoppingUnit: 'liter',
+          ),
+        ],
+        warnings: [],
+      );
+
+      await expectLater(
+        appendMealPlanShoppingNeeds(
+          preview: preview,
+          shoppingListRepository: repository,
+        ),
+        throwsStateError,
+      );
+
+      expect(repository.entries, hasLength(1));
+      expect(repository.quantityForFamily(1), 2);
+    });
   });
 }
 
 class _FakeShoppingListRepository implements ShoppingListRepository {
   _FakeShoppingListRepository({
     List<ShoppingListEntry> initialEntries = const [],
+    this.failOnFamilyId,
   }) : entries = List<ShoppingListEntry>.of(initialEntries);
 
   final List<ShoppingListEntry> entries;
+  final int? failOnFamilyId;
   int _nextId = 100;
 
   int quantityForFamily(int familyId) {
@@ -309,6 +348,9 @@ class _FakeShoppingListRepository implements ShoppingListRepository {
     required int productFamilyId,
     int quantity = 1,
   }) async {
+    if (failOnFamilyId == productFamilyId) {
+      throw StateError('disk full');
+    }
     final index = entries.indexWhere(
       (entry) => entry.productFamilyId == productFamilyId,
     );
@@ -330,6 +372,26 @@ class _FakeShoppingListRepository implements ShoppingListRepository {
       ),
     );
     return id;
+  }
+
+  @override
+  Future<void> addOrIncrementShoppingNeedEntries({
+    required List<ShoppingNeedIncrement> increments,
+  }) async {
+    final snapshot = List<ShoppingListEntry>.of(entries);
+    try {
+      for (final increment in increments) {
+        await addOrIncrementShoppingNeedEntry(
+          productFamilyId: increment.productFamilyId,
+          quantity: increment.quantity,
+        );
+      }
+    } catch (_) {
+      entries
+        ..clear()
+        ..addAll(snapshot);
+      rethrow;
+    }
   }
 
   @override

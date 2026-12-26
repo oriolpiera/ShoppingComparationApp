@@ -120,4 +120,78 @@ void main() {
       5,
     );
   });
+
+  test('rolls back earlier increments when a later save fails', () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = DriftPersistenceRepository.fromDatabase(db);
+
+    final flourId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final milkId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Milk', shoppingUnit: 'liter'),
+    );
+    await repository.shoppingListRepository.addOrIncrementShoppingNeedEntry(
+      productFamilyId: flourId,
+      quantity: 2,
+    );
+    await db.customStatement('''
+      CREATE TRIGGER fail_second_family_insert
+      BEFORE INSERT ON shopping_list
+      WHEN NEW.product_family_id = $milkId
+      BEGIN
+        SELECT RAISE(ABORT, 'simulated save failure');
+      END;
+    ''');
+    final failingPreview = MealPlanShoppingPreview(
+      items: [
+        MealPlanShoppingItem(
+          productFamilyId: flourId,
+          productFamilyName: 'Flour',
+          requiredQuantity: 1,
+          shoppingUnit: 'kilogram',
+        ),
+        MealPlanShoppingItem(
+          productFamilyId: milkId,
+          productFamilyName: 'Milk',
+          requiredQuantity: 1,
+          shoppingUnit: 'liter',
+        ),
+      ],
+      warnings: const [],
+    );
+
+    await expectLater(
+      appendMealPlanShoppingNeeds(
+        preview: failingPreview,
+        shoppingListRepository: repository.shoppingListRepository,
+      ),
+      throwsA(anything),
+    );
+
+    var entries =
+        await repository.shoppingListRepository.getShoppingNeedEntries();
+    expect(entries, hasLength(1));
+    expect(
+      entries.singleWhere((e) => e.productFamilyId == flourId).quantity,
+      2,
+    );
+
+    await db.customStatement('DROP TRIGGER fail_second_family_insert;');
+    await appendMealPlanShoppingNeeds(
+      preview: failingPreview,
+      shoppingListRepository: repository.shoppingListRepository,
+    );
+    entries = await repository.shoppingListRepository.getShoppingNeedEntries();
+    expect(entries, hasLength(2));
+    expect(
+      entries.singleWhere((e) => e.productFamilyId == flourId).quantity,
+      3,
+    );
+    expect(
+      entries.singleWhere((e) => e.productFamilyId == milkId).quantity,
+      1,
+    );
+  });
 }

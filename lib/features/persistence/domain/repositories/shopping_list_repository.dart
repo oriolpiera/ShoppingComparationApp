@@ -11,6 +11,10 @@ abstract class ShoppingListRepository {
     int quantity = 1,
   });
 
+  Future<void> addOrIncrementShoppingNeedEntries({
+    required List<ShoppingNeedIncrement> increments,
+  });
+
   Future<void> deleteShoppingNeedEntries(List<int> entryIds);
 
   Future<ShoppingOptimizationResult> getOptimizedShoppingNeedEntries();

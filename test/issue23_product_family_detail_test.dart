@@ -357,6 +357,11 @@ class _FakeRepository
       1;
 
   @override
+  Future<void> addOrIncrementShoppingNeedEntries({
+    required List<ShoppingNeedIncrement> increments,
+  }) async {}
+
+  @override
   Future<void> deleteShoppingNeedEntries(List<int> entryIds) async {}
 
   @override

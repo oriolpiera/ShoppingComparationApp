@@ -9,3 +9,13 @@ class ShoppingListEntry {
     required this.quantity,
   });
 }
+
+class ShoppingNeedIncrement {
+  const ShoppingNeedIncrement({
+    required this.productFamilyId,
+    required this.quantity,
+  });
+
+  final int productFamilyId;
+  final int quantity;
+}

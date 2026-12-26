@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -259,7 +261,7 @@ void main() {
       initialEntries: const [
         ShoppingListEntry(id: 1, productFamilyId: 1, quantity: 2),
       ],
-      addError: StateError('disk full'),
+      failOnFamilyId: 2,
     );
 
     await tester.pumpWidget(
@@ -271,13 +273,17 @@ void main() {
               id: 1,
               name: 'Pasta',
               baseServings: 2,
-              ingredients: [DishIngredient(productFamilyId: 1, quantity: 1)],
+              ingredients: [
+                DishIngredient(productFamilyId: 1, quantity: 1),
+                DishIngredient(productFamilyId: 2, quantity: 1),
+              ],
             ),
           ],
         ),
         productFamilyRepository: _FakeProductFamilyRepository(
           families: const [
             ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+            ProductFamily(id: 2, name: 'Milk', shoppingUnit: 'liter'),
           ],
         ),
         shoppingListRepository: shoppingListRepository,
@@ -295,7 +301,108 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('disk full'), findsNothing);
+    expect(shoppingListRepository.entries, hasLength(1));
     expect(shoppingListRepository.quantityForFamily(1), 2);
+  });
+
+  testWidgets('blocks repeated generate taps while the preview is loading', (
+    tester,
+  ) async {
+    final familyCompleter = Completer<List<ProductFamily>>();
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+      getProductFamiliesFuture: familyCompleter.future,
+    );
+    final shoppingListRepository = _FakeShoppingListRepository();
+
+    await tester.pumpWidget(
+      _buildDetailPage(
+        mealPlanRepository: _FakeMealPlanRepository(plans: [_planWithMeals()]),
+        dishRepository: _FakeDishRepository(
+          dishes: const [
+            Dish(
+              id: 1,
+              name: 'Pasta',
+              baseServings: 2,
+              ingredients: [DishIngredient(productFamilyId: 1, quantity: 1)],
+            ),
+          ],
+        ),
+        productFamilyRepository: familyRepository,
+        shoppingListRepository: shoppingListRepository,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final buttonFinder = find.widgetWithText(
+      FilledButton,
+      'Generate shopping list',
+    );
+    await tester.tap(buttonFinder);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(buttonFinder).onPressed, isNull);
+
+    await tester.tap(buttonFinder, warnIfMissed: false);
+    await tester.pump();
+    expect(familyRepository.getProductFamiliesCallCount, 1);
+
+    familyCompleter.complete(const [
+      ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(familyRepository.getProductFamiliesCallCount, 1);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.widget<FilledButton>(buttonFinder).onPressed, isNotNull);
+  });
+
+  testWidgets('re-enables generate after a preview load failure', (
+    tester,
+  ) async {
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+      getProductFamiliesError: StateError('read failed'),
+    );
+
+    await tester.pumpWidget(
+      _buildDetailPage(
+        mealPlanRepository: _FakeMealPlanRepository(plans: [_planWithMeals()]),
+        dishRepository: _FakeDishRepository(
+          dishes: const [
+            Dish(
+              id: 1,
+              name: 'Pasta',
+              baseServings: 2,
+              ingredients: [DishIngredient(productFamilyId: 1, quantity: 1)],
+            ),
+          ],
+        ),
+        productFamilyRepository: familyRepository,
+        shoppingListRepository: _FakeShoppingListRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Generate shopping list'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not generate shopping list. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('read failed'), findsNothing);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Generate shopping list'),
+    );
+    expect(button.onPressed, isNotNull);
   });
 }
 
@@ -392,15 +499,27 @@ class _FakeDishRepository implements DishRepository {
 }
 
 class _FakeProductFamilyRepository implements ProductFamilyRepository {
-  _FakeProductFamilyRepository({List<ProductFamily>? families})
-      : families = List<ProductFamily>.of(families ?? const []);
+  _FakeProductFamilyRepository({
+    List<ProductFamily>? families,
+    this.getProductFamiliesFuture,
+    this.getProductFamiliesError,
+  }) : families = List<ProductFamily>.of(families ?? const []);
 
   final List<ProductFamily> families;
+  final Future<List<ProductFamily>>? getProductFamiliesFuture;
+  Object? getProductFamiliesError;
+  int getProductFamiliesCallCount = 0;
 
   @override
   Future<List<ProductFamily>> getProductFamilies({
     bool onlyActive = true,
   }) async {
+    getProductFamiliesCallCount++;
+    if (getProductFamiliesError != null) {
+      throw getProductFamiliesError!;
+    }
+    final pending = getProductFamiliesFuture;
+    if (pending != null) return pending;
     if (!onlyActive) return List<ProductFamily>.of(families);
     return families.where((family) => family.isActive).toList();
   }
@@ -425,11 +544,11 @@ class _FakeProductFamilyRepository implements ProductFamilyRepository {
 class _FakeShoppingListRepository implements ShoppingListRepository {
   _FakeShoppingListRepository({
     List<ShoppingListEntry> initialEntries = const [],
-    this.addError,
+    this.failOnFamilyId,
   }) : entries = List<ShoppingListEntry>.of(initialEntries);
 
   final List<ShoppingListEntry> entries;
-  final Object? addError;
+  final int? failOnFamilyId;
   final List<({int productFamilyId, int quantity})> addCalls = [];
   int _nextId = 100;
 
@@ -445,7 +564,9 @@ class _FakeShoppingListRepository implements ShoppingListRepository {
     int quantity = 1,
   }) async {
     addCalls.add((productFamilyId: productFamilyId, quantity: quantity));
-    if (addError != null) throw addError!;
+    if (failOnFamilyId == productFamilyId) {
+      throw StateError('disk full');
+    }
     final index = entries.indexWhere(
       (entry) => entry.productFamilyId == productFamilyId,
     );
@@ -467,6 +588,26 @@ class _FakeShoppingListRepository implements ShoppingListRepository {
       ),
     );
     return id;
+  }
+
+  @override
+  Future<void> addOrIncrementShoppingNeedEntries({
+    required List<ShoppingNeedIncrement> increments,
+  }) async {
+    final snapshot = List<ShoppingListEntry>.of(entries);
+    try {
+      for (final increment in increments) {
+        await addOrIncrementShoppingNeedEntry(
+          productFamilyId: increment.productFamilyId,
+          quantity: increment.quantity,
+        );
+      }
+    } catch (_) {
+      entries
+        ..clear()
+        ..addAll(snapshot);
+      rethrow;
+    }
   }
 
   @override
