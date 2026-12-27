@@ -32,6 +32,12 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   bool get _selectionMode => _selectedEntryIds.isNotEmpty;
   bool get _uncheckMode => _uncheckSupermarketId != null;
 
+  void _clearUncheckTarget() {
+    _uncheckSupermarketId = null;
+    _uncheckSupermarketName = null;
+    _uncheckGroupEntryIds.clear();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -91,11 +97,15 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
   void _refresh() {
     setState(() {
+      _clearUncheckTarget();
       _future = _load();
     });
   }
 
   Future<void> _updateQuantity(_ShoppingRow row, int delta) async {
+    if (_uncheckMode) {
+      setState(_clearUncheckTarget);
+    }
     final nextUnits = (row.quantity + delta).clamp(0, 9999);
     await widget.shoppingListRepository.saveShoppingNeedEntry(
       ShoppingListEntry(
@@ -227,9 +237,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     if (confirmed == true && mounted) {
       setState(() {
         _boughtEntries.removeAll(entryIds);
-        _uncheckSupermarketId = null;
-        _uncheckSupermarketName = null;
-        _uncheckGroupEntryIds.clear();
+        _clearUncheckTarget();
       });
     }
   }
@@ -247,9 +255,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
   void _onLongPressRow(_ShoppingRow row) {
     setState(() {
-      _uncheckSupermarketId = null;
-      _uncheckSupermarketName = null;
-      _uncheckGroupEntryIds.clear();
+      _clearUncheckTarget();
       _selectedEntryIds.add(row.entryId);
     });
   }

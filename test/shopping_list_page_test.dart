@@ -299,6 +299,53 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, true);
   });
 
+  testWidgets('changing quantity clears supermarket uncheck target', (
+    tester,
+  ) async {
+    final repository = _FakeShoppingListRepository(
+      optimization: ShoppingOptimizationResult(
+        groups: [
+          _group(
+            supermarketId: 1,
+            supermarketName: 'Alpha Market',
+            entryId: 10,
+            familyId: 1,
+            familyName: 'Milk',
+            bestItem: _item(
+              id: 100,
+              familyId: 1,
+              supermarketId: 1,
+              name: 'Whole Milk',
+              pricePerQuantity: 1.50,
+              price: 1.50,
+            ),
+          ),
+        ],
+        pendingEntries: const [],
+      ),
+    );
+
+    final productFamilyFake = _FakeProductFamilyRepository(
+      activeFamilies: const [ProductFamily(id: 1, name: 'Milk')],
+    );
+
+    await tester.pumpWidget(_buildApp(repository, productFamilyFake));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Alpha Market'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextButton, 'Uncheck'), findsOneWidget);
+
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.add).first);
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextButton, 'Uncheck'), findsNothing);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, true);
+  });
+
   testWidgets(
     'same-named supermarkets highlight only the long-pressed branch',
     (tester) async {
