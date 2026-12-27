@@ -182,6 +182,12 @@ void main() {
       find.widgetWithText(FilledButton, 'Create family'),
     );
     expect(createButton.onPressed, isNull);
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Select product family'))
+          .enabled,
+      isFalse,
+    );
 
     gate.complete();
     await tester.pumpAndSettle();

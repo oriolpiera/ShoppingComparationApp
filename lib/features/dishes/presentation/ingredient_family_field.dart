@@ -73,6 +73,7 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
   }
 
   void _handleTextChanged(String value) {
+    if (_isCreating) return;
     widget.familyController.text = value;
     final match = _exactMatch(value);
     setState(() {
@@ -85,6 +86,7 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
   }
 
   void _handleOptionSelected(_FamilyOption option) {
+    if (_isCreating) return;
     final family = option.family;
     if (family == null) {
       setState(() {
@@ -120,7 +122,7 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
     try {
       final existingId =
           await widget.productFamilyRepository.findProductFamilyIdByName(name);
-      if (!mounted) return;
+      if (!mounted || !_matchesRequestedName(name)) return;
 
       if (existingId != null) {
         final existing = _familyById(existingId);
@@ -147,7 +149,7 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
           purchaseMode: _purchaseModeFor(_shoppingUnit),
         ),
       );
-      if (!mounted) return;
+      if (!mounted || !_matchesRequestedName(name)) return;
 
       final created = ProductFamily(
         id: familyId,
@@ -179,6 +181,11 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
         });
       }
     }
+  }
+
+  bool _matchesRequestedName(String requested) {
+    return normalizeFamilyKey(widget.familyController.text.trim()) ==
+        normalizeFamilyKey(requested);
   }
 
   ProductFamily? _familyById(int id) {
@@ -271,6 +278,7 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
             return TextField(
               controller: textController,
               focusNode: focusNode,
+              enabled: !_isCreating,
               onChanged: _handleTextChanged,
               decoration: InputDecoration(
                 labelText: l10n.selectProductFamily,
