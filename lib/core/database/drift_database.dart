@@ -549,12 +549,20 @@ class AppDriftDatabase extends _$AppDriftDatabase {
           }
 
           if (from < 9) {
-            await customStatement(
-              'ALTER TABLE dish ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
-            );
-            await customStatement(
-              'ALTER TABLE meal_plan ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
-            );
+            try {
+              await customStatement(
+                'ALTER TABLE dish ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
+              );
+            } catch (_) {
+              // Column may already exist from a prior partial migration.
+            }
+            try {
+              await customStatement(
+                'ALTER TABLE meal_plan ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
+              );
+            } catch (_) {
+              // Column may already exist from a prior partial migration.
+            }
           }
         },
       );
