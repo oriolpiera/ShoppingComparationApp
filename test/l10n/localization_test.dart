@@ -16,6 +16,17 @@ void main() {
     expect(languageCodes, containsAll(['en', 'ca']));
   });
 
+  test('includes diagnostic code and args in toString', () {
+    const message = AppMessage(
+      AppMessageCode.shoppingPreviewMissingDish,
+      {'dishId': 99, 'count': 2},
+    );
+
+    expect(message.toString(), contains('shoppingPreviewMissingDish'));
+    expect(message.toString(), contains('dishId'));
+    expect(message.toString(), contains('99'));
+  });
+
   test('localizes domain messages to Catalan', () {
     final l10n = lookupAppLocalizations(const Locale('ca'));
 

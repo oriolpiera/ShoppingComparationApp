@@ -60,4 +60,9 @@ class AppMessage {
           args.entries.map((entry) => Object.hash(entry.key, entry.value)),
         ),
       );
+
+  @override
+  String toString() => args.isEmpty
+      ? 'AppMessage(${code.name})'
+      : 'AppMessage(${code.name}, $args)';
 }
