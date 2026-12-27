@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -126,7 +128,13 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
           }
           return;
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to save OpenPrices price for product item',
+        name: 'products',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (!mounted) return;
       setState(() => _isFetchingPrice = false);
       _showMessage(context.l10n.couldNotSaveOpenPricesPrice);
