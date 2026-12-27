@@ -549,23 +549,24 @@ class AppDriftDatabase extends _$AppDriftDatabase {
           }
 
           if (from < 9) {
-            try {
+            if (!await _tableHasColumn('dish', 'actiu')) {
               await customStatement(
                 'ALTER TABLE dish ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
               );
-            } catch (_) {
-              // Column may already exist from a prior partial migration.
             }
-            try {
+            if (!await _tableHasColumn('meal_plan', 'actiu')) {
               await customStatement(
                 'ALTER TABLE meal_plan ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
               );
-            } catch (_) {
-              // Column may already exist from a prior partial migration.
             }
           }
         },
       );
+
+  Future<bool> _tableHasColumn(String table, String column) async {
+    final columns = await customSelect('PRAGMA table_info($table);').get();
+    return columns.any((row) => row.read<String>('name') == column);
+  }
 }
 
 QueryExecutor _openConnection() {
