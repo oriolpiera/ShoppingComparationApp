@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/normalization/family_normalization.dart';
+import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
 
 void showValidationSnackBar(BuildContext context, String message) {
@@ -30,6 +31,7 @@ Widget buildFamilyAutocompleteField({
       familyController.text = selection;
     },
     fieldViewBuilder: (context, textController, focusNode, onFieldSubmitted) {
+      final l10n = context.l10n;
       if (textController.text != familyController.text) {
         textController.value = TextEditingValue(
           text: familyController.text,
@@ -43,8 +45,11 @@ Widget buildFamilyAutocompleteField({
         focusNode: focusNode,
         onChanged: (value) => familyController.text = value,
         decoration: InputDecoration(
-          labelText: 'Family',
-          helperText: _buildFamilyFieldHelperText(extraContext: helperText),
+          labelText: l10n.family,
+          helperText: _buildFamilyFieldHelperText(
+            l10n,
+            extraContext: helperText,
+          ),
           helperMaxLines: 2,
         ),
       );
@@ -52,8 +57,11 @@ Widget buildFamilyAutocompleteField({
   );
 }
 
-String? _buildFamilyFieldHelperText({String? extraContext}) {
-  const suggestionHint = 'Suggestions from 3 chars';
+String? _buildFamilyFieldHelperText(
+  AppLocalizations l10n, {
+  String? extraContext,
+}) {
+  final suggestionHint = l10n.suggestionsFrom3Chars;
   if (extraContext == null || extraContext.isEmpty) {
     return suggestionHint;
   }

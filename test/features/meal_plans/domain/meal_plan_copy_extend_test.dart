@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_plan.dart';
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_slot.dart';
@@ -89,7 +90,7 @@ void main() {
     );
 
     expect(validateMealPlanCopy(source: validSource, newStartDate: null), [
-      'Start date is required.',
+      const AppMessage(AppMessageCode.mealPlanStartDateRequired),
     ]);
     expect(
       validateMealPlanCopy(
@@ -114,12 +115,10 @@ void main() {
       newStartDate: DateTime(2026, 2, 1),
     );
 
-    expect(errors, contains('Duration must be 7, 14, or 30 days.'));
-    expect(
-      errors,
-      contains('Household servings must be a positive whole number.'),
-    );
-    expect(errors, contains('Meal slot names must be unique.'));
+    final codes = errors.map((error) => error.code);
+    expect(codes, contains(AppMessageCode.mealPlanDurationInvalid));
+    expect(codes, contains(AppMessageCode.mealPlanHouseholdServingsPositive));
+    expect(codes, contains(AppMessageCode.mealPlanSlotNamesUnique));
   });
 
   test('lists valid extension targets in supported durations', () {
@@ -186,13 +185,13 @@ void main() {
     expect(
       validateMealPlanExtension(source: weekPlan, extensionDays: 3),
       containsAll([
-        'Extend a meal plan by at least 7 days.',
-        'Duration must be 7, 14, or 30 days.',
+        const AppMessage(AppMessageCode.mealPlanExtensionMinimumDays),
+        const AppMessage(AppMessageCode.mealPlanDurationInvalid),
       ]),
     );
     expect(
       validateMealPlanExtension(source: weekPlan, extensionDays: 0),
-      contains('Extend a meal plan by at least 7 days.'),
+      contains(const AppMessage(AppMessageCode.mealPlanExtensionMinimumDays)),
     );
 
     final twoWeekPlan = MealPlan(
@@ -204,7 +203,7 @@ void main() {
     );
     expect(
       validateMealPlanExtension(source: twoWeekPlan, extensionDays: 7),
-      contains('Duration must be 7, 14, or 30 days.'),
+      contains(const AppMessage(AppMessageCode.mealPlanDurationInvalid)),
     );
     expect(
       validateMealPlanExtension(source: twoWeekPlan, extensionDays: 16),
@@ -218,7 +217,7 @@ void main() {
     );
     expect(
       validateMealPlanExtension(source: unsupportedPlan, extensionDays: 7),
-      contains('Start date is required.'),
+      contains(const AppMessage(AppMessageCode.mealPlanStartDateRequired)),
     );
   });
 }

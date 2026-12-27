@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/normalization/unit_normalization.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../core/validation/family_semantics.dart';
 import '../../../persistence/domain/entities/product_family.dart';
 import '../../../persistence/domain/entities/product_item.dart';
@@ -91,6 +92,7 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
 
   Future<void> _addSelectedFamiliesToShoppingList() async {
     if (_selectedFamilyIds.isEmpty) return;
+    final l10n = context.l10n;
 
     final freshEntries =
         await widget.shoppingListRepository.getShoppingNeedEntries();
@@ -115,14 +117,13 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
 
     if (!mounted) return;
 
-    String message;
+    final String message;
     if (addedCount > 0 && skippedCount == 0) {
-      message = '$addedCount families added to shopping list.';
+      message = l10n.familiesAddedToShoppingList(addedCount);
     } else if (addedCount == 0 && skippedCount > 0) {
-      message = '$skippedCount families already on shopping list and skipped.';
+      message = l10n.familiesAlreadyOnShoppingList(skippedCount);
     } else {
-      message =
-          '$addedCount families added, $skippedCount families already on list.';
+      message = l10n.familiesAddedAndSkipped(addedCount, skippedCount);
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -135,12 +136,13 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
         title: Text(
           _selectionMode
-              ? '${_selectedFamilyIds.length} selected'
-              : 'Product families',
+              ? l10n.selectedCount(_selectedFamilyIds.length)
+              : l10n.productFamilies,
         ),
         leading: _selectionMode
             ? IconButton(
@@ -163,10 +165,10 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
             child: TextField(
               controller: _queryController,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Search',
-                prefixIcon: Icon(Icons.search),
+                labelText: l10n.search,
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
           ),
@@ -178,7 +180,9 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
+                  return Center(
+                    child: Text(l10n.errorWithMessage('${snapshot.error}')),
+                  );
                 }
 
                 final data = snapshot.data!;
@@ -189,7 +193,7 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                 }).toList();
 
                 if (families.isEmpty) {
-                  return const Center(child: Text('No product families'));
+                  return Center(child: Text(l10n.noProductFamilies));
                 }
 
                 return ListView.separated(
@@ -255,8 +259,8 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                           );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Product family deleted'),
+                            SnackBar(
+                              content: Text(l10n.productFamilyDeleted),
                             ),
                           );
                         } else if (action ==
@@ -299,9 +303,9 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                           );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
-                                'Product family and active Product Items deleted',
+                                l10n.productFamilyAndItemsDeleted,
                               ),
                             ),
                           );
@@ -327,6 +331,7 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
   }
 
   Future<void> _openForm(ProductFamily? family) async {
+    final l10n = context.l10n;
     final nameController = TextEditingController(text: family?.name ?? '');
     var shoppingUnit = normalizeShoppingUnitForStorage(family?.shoppingUnit);
     var purchaseMode = normalizePurchaseModeForStorage(family?.purchaseMode);
@@ -336,26 +341,26 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(
-            family == null ? 'Add product family' : 'Edit product family',
+            family == null ? l10n.addProductFamily : l10n.editProductFamily,
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameController,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: l10n.name),
                 autofocus: true,
               ),
               DropdownButtonFormField<String>(
                 initialValue: shoppingUnit,
-                decoration: const InputDecoration(labelText: 'Shopping unit'),
-                items: const [
-                  DropdownMenuItem(
+                decoration: InputDecoration(labelText: l10n.shoppingUnit),
+                items: [
+                  const DropdownMenuItem(
                     value: 'kilogram',
                     child: Text('kg'),
                   ),
-                  DropdownMenuItem(value: 'liter', child: Text('L')),
-                  DropdownMenuItem(value: 'piece', child: Text('piece')),
+                  const DropdownMenuItem(value: 'liter', child: Text('L')),
+                  DropdownMenuItem(value: 'piece', child: Text(l10n.piece)),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -365,17 +370,17 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
               ),
               DropdownButtonFormField<String>(
                 initialValue: purchaseMode,
-                decoration: const InputDecoration(labelText: 'Purchase mode'),
-                items: const [
+                decoration: InputDecoration(labelText: l10n.purchaseMode),
+                items: [
                   DropdownMenuItem(
                     value: 'weighted',
-                    child: Text('weighted'),
+                    child: Text(l10n.weighted),
                   ),
                   DropdownMenuItem(
                     value: 'packaged',
-                    child: Text('packaged'),
+                    child: Text(l10n.packaged),
                   ),
-                  DropdownMenuItem(value: 'piece', child: Text('piece')),
+                  DropdownMenuItem(value: 'piece', child: Text(l10n.piece)),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -388,11 +393,11 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Save'),
+              child: Text(l10n.save),
             ),
           ],
         ),
@@ -407,7 +412,10 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
       );
       if (familyError != null) {
         if (mounted) {
-          showValidationSnackBar(context, familyError);
+          showValidationSnackBar(
+            context,
+            localizeAppMessage(context.l10n, familyError),
+          );
         }
         return;
       }

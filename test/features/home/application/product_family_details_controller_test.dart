@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 import 'package:shopping_comparation_app/features/home/application/product_family_details_controller.dart';
 import 'package:shopping_comparation_app/features/persistence/domain/entities/product_family.dart';
 import 'package:shopping_comparation_app/features/persistence/domain/entities/product_item.dart';
@@ -100,7 +101,10 @@ void main() {
       );
 
       expect(error, isNotNull);
-      expect(error, contains('incompatible'));
+      expect(
+        error?.code,
+        AppMessageCode.shoppingUnitIncompatibleWithPackageUnit,
+      );
       expect(repository.savedItems, isEmpty);
     });
 

@@ -656,7 +656,10 @@ class _FakeRepo
     required String unitType,
   }) async {
     registerScannedPriceCalls += 1;
-    return const ScannedPriceRegistrationResult(created: false);
+    return const ScannedPriceRegistrationResult(
+      created: false,
+      outcome: ScannedPriceRegistrationOutcome.barcodeRequired,
+    );
   }
 
   @override

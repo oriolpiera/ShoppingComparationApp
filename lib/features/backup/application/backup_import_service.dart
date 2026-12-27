@@ -1,3 +1,4 @@
+import '../../../core/localization/app_message.dart';
 import '../domain/ports/file_picker_port.dart';
 import '../domain/ports/file_reader_port.dart';
 
@@ -7,16 +8,16 @@ import '../domain/ports/file_reader_port.dart';
 /// [cause] for logging. Callers should not let raw [cause] reach the UI.
 /// Mirrors the [BackupShareException] pattern used by the share flow.
 class BackupImportException implements Exception {
-  BackupImportException(this.userMessage, {this.cause});
+  BackupImportException(this.message, {this.cause});
 
-  /// User-facing message safe to render in a snackbar.
-  final String userMessage;
+  /// Locale-independent message safe to localize for a snackbar.
+  final AppMessage message;
 
   /// Original error that triggered this exception, or `null` if synthesized.
   final Object? cause;
 
   @override
-  String toString() => 'BackupImportException: $userMessage';
+  String toString() => 'BackupImportException: $message';
 }
 
 /// Orchestrates the "import backup from file" flow.
@@ -62,7 +63,7 @@ class BackupImportService {
       return await fileReader.readAsString(picked.path);
     } catch (e) {
       throw BackupImportException(
-        'Could not read the selected backup file. Try again or paste the JSON manually.',
+        const AppMessage(AppMessageCode.backupImportReadFailed),
         cause: e,
       );
     } finally {

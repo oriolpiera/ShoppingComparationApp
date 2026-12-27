@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_plan.dart';
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_slot.dart';
@@ -37,13 +38,13 @@ void main() {
       ],
     );
 
-    final errors = validateMealPlan(plan);
+    final codes = validateMealPlan(plan).map((error) => error.code);
 
-    expect(errors, contains('Start date is required.'));
-    expect(errors, contains('Duration must be 7, 14, or 30 days.'));
+    expect(codes, contains(AppMessageCode.mealPlanStartDateRequired));
+    expect(codes, contains(AppMessageCode.mealPlanDurationInvalid));
     expect(
-      errors,
-      contains('Household servings must be a positive whole number.'),
+      codes,
+      contains(AppMessageCode.mealPlanHouseholdServingsPositive),
     );
     expect(isValidMealPlan(plan), isFalse);
   });
@@ -54,7 +55,9 @@ void main() {
       durationDays: 7,
       householdServings: 2,
     );
-    expect(validateMealPlan(noSlots), ['Add at least one meal slot.']);
+    expect(validateMealPlan(noSlots), [
+      const AppMessage(AppMessageCode.mealPlanAtLeastOneSlot),
+    ]);
 
     final blankSlot = MealPlan(
       startDate: DateTime(2026, 1, 1),
@@ -62,7 +65,9 @@ void main() {
       householdServings: 2,
       mealSlots: const [MealSlot(name: '   ')],
     );
-    expect(validateMealPlan(blankSlot), ['Meal slot name is required.']);
+    expect(validateMealPlan(blankSlot), [
+      const AppMessage(AppMessageCode.mealPlanSlotNameRequired),
+    ]);
 
     final duplicateSlots = MealPlan(
       startDate: DateTime(2026, 1, 1),
@@ -73,8 +78,9 @@ void main() {
         MealSlot(name: ' lunch '),
       ],
     );
-    expect(
-        validateMealPlan(duplicateSlots), ['Meal slot names must be unique.']);
+    expect(validateMealPlan(duplicateSlots), [
+      const AppMessage(AppMessageCode.mealPlanSlotNamesUnique),
+    ]);
   });
 
   test('computes dates for days in plan order', () {

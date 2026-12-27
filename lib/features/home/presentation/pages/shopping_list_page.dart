@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/entities/product_family.dart';
 import '../../../persistence/domain/entities/product_item.dart';
 import '../../../persistence/domain/entities/shopping_list_entry.dart';
@@ -103,6 +104,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
   Future<void> _openAddFamilyDialog(_ShoppingListViewData data) async {
     if (data.activeFamilyOptions.isEmpty) return;
+    final l10n = context.l10n;
 
     int selectedFamilyId = data.activeFamilyOptions.first.id!;
     final quantityController = TextEditingController(text: '1');
@@ -111,13 +113,13 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Add family to shopping list'),
+          title: Text(l10n.addFamilyToShoppingList),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<int>(
                 initialValue: selectedFamilyId,
-                decoration: const InputDecoration(labelText: 'Product family'),
+                decoration: InputDecoration(labelText: l10n.productFamily),
                 items: data.activeFamilyOptions
                     .map(
                       (f) => DropdownMenuItem(value: f.id, child: Text(f.name)),
@@ -132,18 +134,18 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               TextField(
                 controller: quantityController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Quantity'),
+                decoration: InputDecoration(labelText: l10n.quantity),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Add'),
+              child: Text(l10n.add),
             ),
           ],
         ),
@@ -167,16 +169,16 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete items?'),
-        content: Text('Delete $count items from shopping list?'),
+        title: Text(context.l10n.deleteItemsTitle),
+        content: Text(context.l10n.deleteItemsBody(count)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -221,7 +223,8 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     });
   }
 
-  Widget _buildRow(_ShoppingRow row) {
+  Widget _buildRow(BuildContext context, _ShoppingRow row) {
+    final l10n = context.l10n;
     final isSelected = _selectedEntryIds.contains(row.entryId);
     final isBought = _boughtEntries.contains(row.entryId);
     final textColor = row.isInactiveFamily ? Colors.grey.shade700 : null;
@@ -246,9 +249,13 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       subtitle: Text(
         row.bestItem == null
             ? (row.isInactiveFamily
-                ? 'Inactive family'
-                : 'Pending best product item')
-            : '${row.bestItem!.name} · €/u ${row.bestItem!.pricePerQuantity.toStringAsFixed(2)} · est. €${row.estimatedCost.toStringAsFixed(2)}',
+                ? l10n.inactiveFamily
+                : l10n.pendingBestProductItem)
+            : l10n.shoppingRowSubtitle(
+                row.bestItem!.name,
+                row.bestItem!.pricePerQuantity.toStringAsFixed(2),
+                row.estimatedCost.toStringAsFixed(2),
+              ),
         style: TextStyle(color: textColor),
       ),
       trailing: _selectionMode
@@ -275,6 +282,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return FutureBuilder<_ShoppingListViewData>(
       future: _future,
       builder: (context, snapshot) {
@@ -284,8 +292,8 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
           appBar: AppBar(
             title: Text(
               _selectionMode
-                  ? '${_selectedEntryIds.length} selected'
-                  : 'Shopping list',
+                  ? l10n.selectedCount(_selectedEntryIds.length)
+                  : l10n.shoppingList,
             ),
             actions: [
               if (_selectionMode)
@@ -307,16 +315,18 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Center(child: Text('Error: ${snapshot.error}'));
+                return Center(
+                  child: Text(l10n.errorWithMessage('${snapshot.error}')),
+                );
               }
               if (data == null) {
-                return const Center(child: Text('No shopping items yet'));
+                return Center(child: Text(l10n.noShoppingItemsYet));
               }
 
               final grouped = data.groupedRows;
               final pending = data.pendingRows;
               if (grouped.isEmpty && pending.isEmpty) {
-                return const Center(child: Text('No shopping items yet'));
+                return Center(child: Text(l10n.noShoppingItemsYet));
               }
 
               return ListView(
@@ -331,19 +341,23 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                       initiallyExpanded: true,
                       title: Text(group.key),
                       subtitle: Text(
-                        'Estimated total: €${groupTotal.toStringAsFixed(2)}',
+                        l10n.estimatedTotal(
+                          groupTotal.toStringAsFixed(2),
+                        ),
                       ),
-                      children: group.value.map(_buildRow).toList(),
+                      children: group.value
+                          .map((row) => _buildRow(context, row))
+                          .toList(),
                     );
                   }),
                   if (pending.isNotEmpty)
-                    const ListTile(
+                    ListTile(
                       title: Text(
-                        'Pending / inactive',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                        l10n.pendingInactive,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
-                  ...pending.map(_buildRow),
+                  ...pending.map((row) => _buildRow(context, row)),
                 ],
               );
             },

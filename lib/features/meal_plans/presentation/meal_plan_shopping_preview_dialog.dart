@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../dishes/presentation/dish_presentation_helpers.dart';
 import '../domain/shopping_generation/meal_plan_shopping_generator.dart';
 import 'meal_plan_presentation_helpers.dart';
@@ -11,9 +12,10 @@ class MealPlanShoppingPreviewDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final items = preview.items;
     return AlertDialog(
-      title: const Text('Generate shopping list'),
+      title: Text(l10n.generateShoppingList),
       content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(
@@ -22,16 +24,11 @@ class MealPlanShoppingPreviewDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (items.isEmpty)
-                const Text(
-                  'No shopping needs could be generated from this meal plan.',
-                )
+                Text(l10n.noShoppingNeedsGenerated)
               else ...[
-                const Text(
-                  'These quantities will be added to your existing shopping '
-                  'list:',
-                ),
+                Text(l10n.quantitiesWillBeAdded),
                 const SizedBox(height: 8),
-                for (final item in items) _buildItemRow(item),
+                for (final item in items) _buildItemRow(l10n, item),
               ],
               if (preview.warnings.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -43,7 +40,9 @@ class MealPlanShoppingPreviewDialog extends StatelessWidget {
                       children: [
                         const Icon(Icons.warning_amber_outlined, size: 18),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(warning)),
+                        Expanded(
+                          child: Text(localizeAppMessage(l10n, warning)),
+                        ),
                       ],
                     ),
                   ),
@@ -55,18 +54,18 @@ class MealPlanShoppingPreviewDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: items.isEmpty ? null : () => Navigator.pop(context, true),
-          child: const Text('Add to shopping list'),
+          child: Text(l10n.addToShoppingList),
         ),
       ],
     );
   }
 
-  Widget _buildItemRow(MealPlanShoppingItem item) {
-    final unit = formatShoppingUnitLabel(item.shoppingUnit);
+  Widget _buildItemRow(AppLocalizations l10n, MealPlanShoppingItem item) {
+    final unit = formatShoppingUnitLabel(item.shoppingUnit, l10n);
     final requiredLabel =
         '${formatMealPlanQuantity(item.requiredQuantity)} $unit';
     final roundedUp = item.shoppingListQuantity != item.requiredQuantity;
@@ -74,8 +73,9 @@ class MealPlanShoppingPreviewDialog extends StatelessWidget {
       dense: true,
       contentPadding: EdgeInsets.zero,
       title: Text(item.productFamilyName),
-      subtitle:
-          roundedUp ? Text('Adds ${item.shoppingListQuantity} $unit') : null,
+      subtitle: roundedUp
+          ? Text(l10n.addsShoppingQuantity(item.shoppingListQuantity, unit))
+          : null,
       trailing: Text(requiredLabel),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/scanned_price_registration_result.dart';
 import 'package:flutter/services.dart';
 
 import 'package:shopping_comparation_app/core/database/drift_database.dart';
@@ -159,7 +160,7 @@ void main() {
     expect(result.created, false);
     expect(result.catalogProduct, isNull);
     expect(result.priceRecord, isNull);
-    expect(result.message, 'Barcode is required.');
+    expect(result.outcome, ScannedPriceRegistrationOutcome.barcodeRequired);
   });
 
   test('registerScannedPrice rolls over previous current item on change',

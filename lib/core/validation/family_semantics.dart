@@ -1,3 +1,4 @@
+import '../localization/app_message.dart';
 import '../normalization/unit_normalization.dart';
 
 bool areShoppingUnitAndUnitTypeCompatible({
@@ -15,7 +16,7 @@ bool areShoppingUnitAndUnitTypeCompatible({
   };
 }
 
-String? validateFamilySemantics({
+AppMessage? validateFamilySemantics({
   required String shoppingUnit,
   required String purchaseMode,
 }) {
@@ -23,17 +24,19 @@ String? validateFamilySemantics({
   final canonicalPurchaseMode = normalizePurchaseModeForStorage(purchaseMode);
 
   if (canonicalPurchaseMode == 'weighted' && canonicalShoppingUnit == 'piece') {
-    return 'Weighted mode is incompatible with piece shopping unit.';
+    return const AppMessage(
+      AppMessageCode.weightedModeIncompatibleWithPieceUnit,
+    );
   }
 
   if (canonicalPurchaseMode == 'piece' && canonicalShoppingUnit != 'piece') {
-    return 'Piece mode requires piece shopping unit.';
+    return const AppMessage(AppMessageCode.pieceModeRequiresPieceUnit);
   }
 
   return null;
 }
 
-String? validateItemSemantics({
+AppMessage? validateItemSemantics({
   required String shoppingUnit,
   required String purchaseMode,
   required double packageQuantityAmount,
@@ -46,14 +49,16 @@ String? validateItemSemantics({
   if (familyError != null) return familyError;
 
   if (packageQuantityAmount <= 0) {
-    return 'Package quantity must be greater than zero.';
+    return const AppMessage(AppMessageCode.packageQuantityPositive);
   }
 
   if (!areShoppingUnitAndUnitTypeCompatible(
     shoppingUnit: shoppingUnit,
     unitType: packageQuantityUnit,
   )) {
-    return 'Shopping unit and package measurement unit are incompatible.';
+    return const AppMessage(
+      AppMessageCode.shoppingUnitIncompatibleWithPackageUnit,
+    );
   }
 
   return null;

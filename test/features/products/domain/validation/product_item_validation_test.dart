@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 import 'package:shopping_comparation_app/features/persistence/domain/entities/product_family.dart';
 import 'package:shopping_comparation_app/features/products/domain/validation/product_item_validation.dart';
 
@@ -93,7 +94,7 @@ void main() {
         unitType: 'kg',
       );
 
-      expect(result, contains('greater than zero'));
+      expect(result?.code, AppMessageCode.packageQuantityPositive);
     });
 
     test('rejects negative quantity', () {
@@ -109,7 +110,7 @@ void main() {
         unitType: 'kg',
       );
 
-      expect(result, contains('greater than zero'));
+      expect(result?.code, AppMessageCode.packageQuantityPositive);
     });
 
     test('rejects incompatible shopping unit and unit type', () {
@@ -125,7 +126,10 @@ void main() {
         unitType: 'kg',
       );
 
-      expect(result, contains('incompatible'));
+      expect(
+        result?.code,
+        AppMessageCode.shoppingUnitIncompatibleWithPackageUnit,
+      );
     });
 
     test('rejects weighted mode with piece shopping unit', () {
@@ -141,7 +145,10 @@ void main() {
         unitType: 'unit',
       );
 
-      expect(result, contains('incompatible'));
+      expect(
+        result?.code,
+        AppMessageCode.weightedModeIncompatibleWithPieceUnit,
+      );
     });
 
     test('rejects piece mode without piece shopping unit', () {

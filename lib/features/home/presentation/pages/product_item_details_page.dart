@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/entities/product_item.dart';
 import '../product_family_details_action.dart';
 import '../product_family_presentation_helpers.dart';
@@ -49,13 +50,15 @@ class ProductItemDetailsPage extends StatelessWidget {
   final String supermarketName;
   final String formattedDateAdded;
 
-  String _yesNo(bool value) => value ? 'Yes' : 'No';
+  String _yesNo(AppLocalizations l10n, bool value) =>
+      value ? l10n.yes : l10n.no;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Product details'),
+        title: Text(l10n.productDetails),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
@@ -67,24 +70,27 @@ class ProductItemDetailsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          DetailRow(label: 'Name', value: item.name),
-          DetailRow(label: 'Family', value: familyName),
-          DetailRow(label: 'Supermarket', value: supermarketName),
+          DetailRow(label: l10n.name, value: item.name),
+          DetailRow(label: l10n.family, value: familyName),
+          DetailRow(label: l10n.supermarket, value: supermarketName),
           DetailRow(
-            label: 'Price',
+            label: l10n.price,
             value: '€${item.price.toStringAsFixed(2)}',
           ),
-          DetailRow(label: 'Quantity', value: item.quantity.toString()),
-          DetailRow(label: 'Unit type', value: item.unitType),
+          DetailRow(label: l10n.quantity, value: item.quantity.toString()),
+          DetailRow(label: l10n.unitType, value: item.unitType),
           DetailRow(
-            label: 'Price per quantity',
+            label: l10n.pricePerQuantity,
             value: item.pricePerQuantity.toStringAsFixed(2),
           ),
-          DetailRow(label: 'Date added', value: formattedDateAdded),
-          DetailRow(label: 'Active', value: _yesNo(item.isActive)),
+          DetailRow(label: l10n.dateAdded, value: formattedDateAdded),
           DetailRow(
-            label: 'Current price',
-            value: _yesNo(item.isCurrentPrice),
+            label: l10n.active,
+            value: _yesNo(l10n, item.isActive),
+          ),
+          DetailRow(
+            label: l10n.currentPrice,
+            value: _yesNo(l10n, item.isCurrentPrice),
           ),
           _barcodeRow(context),
           const SizedBox(height: 24),
@@ -93,18 +99,16 @@ class ProductItemDetailsPage extends StatelessWidget {
               final shouldDelete = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('Delete product?'),
-                  content: const Text(
-                    'This will mark the product as inactive.',
-                  ),
+                  title: Text(context.l10n.deleteProductTitle),
+                  content: Text(context.l10n.deleteProductBody),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel'),
+                      child: Text(context.l10n.cancel),
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Delete'),
+                      child: Text(context.l10n.delete),
                     ),
                   ],
                 ),
@@ -115,7 +119,7 @@ class ProductItemDetailsPage extends StatelessWidget {
               }
             },
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Delete'),
+            label: Text(l10n.delete),
           ),
         ],
       ),
@@ -124,9 +128,10 @@ class ProductItemDetailsPage extends StatelessWidget {
 
   Widget _barcodeRow(BuildContext context) {
     final barcode = item.barcode;
+    final l10n = context.l10n;
 
     if (barcode == null || barcode.trim().isEmpty) {
-      return const DetailRow(label: 'Barcode', value: '—');
+      return DetailRow(label: l10n.barcode, value: '—');
     }
 
     final locale = Localizations.localeOf(context);
@@ -137,7 +142,7 @@ class ProductItemDetailsPage extends StatelessWidget {
     final theme = Theme.of(context);
 
     return DetailRow(
-      label: 'Barcode',
+      label: l10n.barcode,
       value: barcode,
       widgetValue: GestureDetector(
         onTap: () async {
@@ -148,16 +153,16 @@ class ProductItemDetailsPage extends StatelessWidget {
             );
             if (!launched && context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Could not open Open Food Facts page'),
+                SnackBar(
+                  content: Text(context.l10n.couldNotOpenOffPage),
                 ),
               );
             }
           } catch (_) {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Could not open Open Food Facts page'),
+                SnackBar(
+                  content: Text(context.l10n.couldNotOpenOffPage),
                 ),
               );
             }

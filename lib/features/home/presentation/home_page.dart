@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../core/database/drift_database_provider.dart';
 import '../../backup/application/backup_import_service.dart';
 import '../../backup/application/backup_share_service.dart';
@@ -69,19 +70,20 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final shareService = widget.shareService;
     final importService = widget.importService;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Shopping Comparator')),
+      appBar: AppBar(title: Text(l10n.shoppingComparator)),
       body: ListView(
         children: [
           ListTile(
             leading: const Icon(Icons.store_outlined),
-            title: const Text('Supermarkets'),
+            title: Text(l10n.supermarkets),
             onTap: () => _open(context,
                 SupermarketsPage(repository: repository.supermarketRepository)),
           ),
           ListTile(
             leading: const Icon(Icons.category_outlined),
-            title: const Text('Product families'),
+            title: Text(l10n.productFamilies),
             onTap: () => _open(
               context,
               ProductFamiliesPage(
@@ -94,7 +96,7 @@ class _HomePageState extends State<HomePage> {
           ),
           ListTile(
             leading: const Icon(Icons.restaurant_menu_outlined),
-            title: const Text('Dishes'),
+            title: Text(l10n.dishes),
             onTap: () => _open(
               context,
               DishesPage(
@@ -105,7 +107,7 @@ class _HomePageState extends State<HomePage> {
           ),
           ListTile(
             leading: const Icon(Icons.calendar_month_outlined),
-            title: const Text('Meal plans'),
+            title: Text(l10n.mealPlans),
             onTap: () => _open(
               context,
               MealPlansPage(
@@ -118,7 +120,7 @@ class _HomePageState extends State<HomePage> {
           ),
           ListTile(
             leading: const Icon(Icons.list_alt_outlined),
-            title: const Text('Shopping list'),
+            title: Text(l10n.shoppingList),
             onTap: () => _open(
               context,
               ShoppingListPage(
@@ -129,7 +131,7 @@ class _HomePageState extends State<HomePage> {
           ),
           ListTile(
             leading: const Icon(Icons.shopping_bag_outlined),
-            title: const Text('Product items'),
+            title: Text(l10n.productItems),
             onTap: () => _open(
                 context,
                 ProductItemsPage(
@@ -141,7 +143,7 @@ class _HomePageState extends State<HomePage> {
           ),
           ListTile(
             leading: const Icon(Icons.backup_outlined),
-            title: const Text('Data backup'),
+            title: Text(l10n.dataBackup),
             onTap: () => _open(
               context,
               DataBackupPage(

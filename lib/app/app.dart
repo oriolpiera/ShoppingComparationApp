@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../features/backup/application/backup_import_service.dart';
 import '../features/backup/application/backup_share_service.dart';
 import '../features/backup/data/file_picker_port_impl.dart';
@@ -32,8 +33,10 @@ class PriceComparatorApp extends StatelessWidget {
     final resolvedShare = shareService ?? _defaultShareService();
     final resolvedImport = importService ?? _defaultImportService();
     return MaterialApp(
-      title: 'Price Comparator',
+      onGenerateTitle: (context) => context.l10n.appTitle,
       theme: ThemeData(useMaterial3: true),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: HomePage(
         shareService: resolvedShare,
         importService: resolvedImport,

@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../dishes/domain/entities/dish.dart';
 import '../../dishes/domain/repositories/dish_repository.dart';
 import '../../persistence/domain/repositories/product_family_repository.dart';
@@ -116,9 +117,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not update meal plan. Please try again.'),
-        ),
+        SnackBar(content: Text(context.l10n.couldNotUpdateMealPlan)),
       );
     }
   }
@@ -161,9 +160,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not copy meal plan. Please try again.'),
-        ),
+        SnackBar(content: Text(context.l10n.couldNotCopyMealPlan)),
       );
     } finally {
       if (mounted) {
@@ -201,9 +198,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not extend meal plan. Please try again.'),
-        ),
+        SnackBar(content: Text(context.l10n.couldNotExtendMealPlan)),
       );
     } finally {
       if (mounted) {
@@ -244,7 +239,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Added to shopping list')),
+        SnackBar(content: Text(context.l10n.addedToShoppingList)),
       );
     } catch (error, stackTrace) {
       developer.log(
@@ -255,9 +250,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not generate shopping list. Please try again.'),
-        ),
+        SnackBar(content: Text(context.l10n.couldNotGenerateShoppingList)),
       );
     } finally {
       if (mounted) {
@@ -277,7 +270,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     if (_isMutating || _isPlanActionInProgress || _isGenerating) return;
     if (dishes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No dishes yet. Add a dish first.')),
+        SnackBar(content: Text(context.l10n.noDishesYetAddFirst)),
       );
       return;
     }
@@ -289,7 +282,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     final selected = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Assign dish'),
+        title: Text(context.l10n.assignDish),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView(
@@ -308,7 +301,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
         ],
       ),
@@ -357,9 +350,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not update meal plan. Please try again.'),
-        ),
+        SnackBar(content: Text(context.l10n.couldNotUpdateMealPlan)),
       );
     } finally {
       if (mounted) {
@@ -372,26 +363,27 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Meal plan'),
+        title: Text(l10n.mealPlan),
         actions: [
           IconButton(
-            tooltip: 'Copy meal plan',
+            tooltip: l10n.copyMealPlan,
             onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
                 ? null
                 : _copyPlan,
             icon: const Icon(Icons.copy_outlined),
           ),
           IconButton(
-            tooltip: 'Extend meal plan',
+            tooltip: l10n.extendMealPlan,
             onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
                 ? null
                 : _extendPlan,
             icon: const Icon(Icons.add_circle_outline),
           ),
           IconButton(
-            tooltip: 'Edit meal plan',
+            tooltip: l10n.editMealPlan,
             onPressed: _isMutating || _isPlanActionInProgress || _isGenerating
                 ? null
                 : _editPlan,
@@ -410,11 +402,11 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Could not load meal plan. Please try again.'),
+                  Text(l10n.couldNotLoadMealPlan),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _refresh,
-                    child: const Text('Retry'),
+                    child: Text(l10n.retry),
                   ),
                 ],
               ),
@@ -423,7 +415,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
           final data = snapshot.data!;
           final plan = data.plan;
           if (plan == null) {
-            return const Center(child: Text('Meal plan not found'));
+            return Center(child: Text(l10n.mealPlanNotFound));
           }
 
           final dishesById = {
@@ -442,16 +434,22 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        mealPlanListTitle(plan.durationDays),
+                        mealPlanListTitle(plan.durationDays, l10n),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
-                      Text('Starts ${formatMealPlanDate(plan.startDate)}'),
                       Text(
-                        'Household servings: ${plan.householdServings}',
+                        l10n.startsDate(
+                          formatMealPlanDate(plan.startDate, l10n),
+                        ),
                       ),
                       Text(
-                        'Meal slots: ${mealPlanSlotsSummary(slotNames)}',
+                        l10n.householdServingsLabel(plan.householdServings),
+                      ),
+                      Text(
+                        l10n.mealSlotsLabel(
+                          mealPlanSlotsSummary(slotNames, l10n),
+                        ),
                       ),
                     ],
                   ),
@@ -464,7 +462,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                         ? null
                         : _generateShoppingList,
                 icon: const Icon(Icons.shopping_cart_outlined),
-                label: const Text('Generate shopping list'),
+                label: Text(l10n.generateShoppingList),
               ),
               const SizedBox(height: 8),
               for (var dayIndex = 0; dayIndex < plan.durationDays; dayIndex++)
@@ -507,6 +505,7 @@ class _DayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final dayDate = plan.dateForDay(dayIndex);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -518,36 +517,40 @@ class _DayCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: Text(
-                'Day ${dayIndex + 1} · ${formatMealPlanDate(dayDate)}',
+                l10n.dayLabel(
+                  dayIndex + 1,
+                  formatMealPlanDate(dayDate, l10n),
+                ),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-            for (final slot in plan.mealSlots) _buildSlotRow(slot),
+            for (final slot in plan.mealSlots) _buildSlotRow(context, slot),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSlotRow(MealSlot slot) {
+  Widget _buildSlotRow(BuildContext context, MealSlot slot) {
     final slotId = slot.id;
     if (slotId == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
     final plannedMeal = plan.plannedMealFor(
       dayIndex: dayIndex,
       mealSlotId: slotId,
     );
     final dish = plannedMeal == null ? null : dishesById[plannedMeal.dishId];
-    String dishLabel;
+    final String dishLabel;
     if (plannedMeal == null) {
-      dishLabel = 'No meal';
+      dishLabel = l10n.noMeal;
     } else if (dish == null) {
-      dishLabel = 'Unknown dish';
+      dishLabel = l10n.unknownDish;
     } else {
       final scale = calculateMealPlanScaleFactor(
         householdServings: plan.householdServings,
         dishBaseServings: dish.baseServings,
       );
-      dishLabel = '${dish.name} · ×${formatScaleFactor(scale)}';
+      dishLabel = l10n.dishLabelWithScale(dish.name, formatScaleFactor(scale));
     }
 
     return ListTile(
@@ -558,7 +561,7 @@ class _DayCard extends StatelessWidget {
       trailing: plannedMeal == null
           ? const Icon(Icons.add)
           : IconButton(
-              tooltip: 'Remove dish',
+              tooltip: l10n.removeDish,
               onPressed: enabled ? () => onRemoveSlot(slot) : null,
               icon: const Icon(Icons.remove_circle_outline),
             ),

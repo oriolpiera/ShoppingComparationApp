@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish.dart';
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish_ingredient.dart';
@@ -30,8 +31,9 @@ void main() {
 
     final errors = validateDish(dish);
 
-    expect(errors, contains('Dish name is required.'));
-    expect(errors, contains('Base servings must be a positive whole number.'));
+    final codes = errors.map((error) => error.code);
+    expect(codes, contains(AppMessageCode.dishNameRequired));
+    expect(codes, contains(AppMessageCode.dishBaseServingsPositive));
     expect(isValidDish(dish), isFalse);
   });
 
@@ -41,7 +43,10 @@ void main() {
       baseServings: 4,
     );
 
-    expect(validateDish(dish), contains('Add at least one ingredient.'));
+    expect(
+      validateDish(dish).map((error) => error.code),
+      contains(AppMessageCode.dishAtLeastOneIngredient),
+    );
   });
 
   test('rejects missing product family and invalid quantities', () {
@@ -56,8 +61,9 @@ void main() {
 
     final errors = validateDish(dish);
 
-    expect(errors, contains('Select a product family for every ingredient.'));
-    expect(errors, contains('Ingredient quantity must be greater than zero.'));
+    final codes = errors.map((error) => error.code);
+    expect(codes, contains(AppMessageCode.dishSelectFamilyForEveryIngredient));
+    expect(codes, contains(AppMessageCode.dishIngredientQuantityPositive));
   });
 
   test('rejects negative quantities', () {
@@ -69,8 +75,9 @@ void main() {
       ],
     );
 
-    expect(
-        validateDish(dish), ['Ingredient quantity must be greater than zero.']);
+    expect(validateDish(dish).map((error) => error.code), [
+      AppMessageCode.dishIngredientQuantityPositive,
+    ]);
   });
 
   test('requires a confirmed Shopping Unit for ingredient families', () {
@@ -81,8 +88,9 @@ void main() {
         DishIngredient(productFamilyId: 1, quantity: 1),
       ],
     );
-    const unitError =
-        'Select a product family with a Shopping Unit for every ingredient.';
+    const unitError = AppMessage(
+      AppMessageCode.dishSelectFamilyWithShoppingUnit,
+    );
 
     expect(
       validateDishIngredientShoppingUnits(

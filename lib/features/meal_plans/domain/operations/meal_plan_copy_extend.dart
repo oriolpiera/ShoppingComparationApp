@@ -1,3 +1,4 @@
+import '../../../../core/localization/app_message.dart';
 import '../entities/meal_plan.dart';
 import '../entities/meal_slot.dart';
 import '../validation/meal_plan_validation.dart';
@@ -37,7 +38,7 @@ DateTime defaultCopyStartDate(MealPlan source) {
   return DateTime(start.year, start.month, start.day + source.durationDays);
 }
 
-List<String> validateMealPlanCopy({
+List<AppMessage> validateMealPlanCopy({
   required MealPlan source,
   required DateTime? newStartDate,
 }) {
@@ -91,13 +92,15 @@ CopiedMealPlan buildCopiedMealPlan({
   );
 }
 
-List<String> validateMealPlanExtension({
+List<AppMessage> validateMealPlanExtension({
   required MealPlan source,
   required int extensionDays,
 }) {
-  final errors = <String>[];
+  final errors = <AppMessage>[];
   if (extensionDays < 7) {
-    errors.add('Extend a meal plan by at least 7 days.');
+    errors.add(
+      const AppMessage(AppMessageCode.mealPlanExtensionMinimumDays),
+    );
   }
   final extendedPlan = MealPlan(
     startDate: source.startDate,

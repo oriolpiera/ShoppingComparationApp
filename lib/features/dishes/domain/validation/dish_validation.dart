@@ -1,34 +1,39 @@
+import '../../../../core/localization/app_message.dart';
 import '../entities/dish.dart';
 
-List<String> validateDish(Dish dish) {
-  final errors = <String>[];
+List<AppMessage> validateDish(Dish dish) {
+  final errors = <AppMessage>[];
 
   if (dish.name.trim().isEmpty) {
-    errors.add('Dish name is required.');
+    errors.add(const AppMessage(AppMessageCode.dishNameRequired));
   }
 
   if (dish.baseServings <= 0) {
-    errors.add('Base servings must be a positive whole number.');
+    errors.add(const AppMessage(AppMessageCode.dishBaseServingsPositive));
   }
 
   if (dish.ingredients.isEmpty) {
-    errors.add('Add at least one ingredient.');
+    errors.add(const AppMessage(AppMessageCode.dishAtLeastOneIngredient));
   }
 
   if (dish.ingredients.any((ingredient) => ingredient.productFamilyId <= 0)) {
-    errors.add('Select a product family for every ingredient.');
+    errors.add(
+      const AppMessage(AppMessageCode.dishSelectFamilyForEveryIngredient),
+    );
   }
 
   if (dish.ingredients.any(
     (ingredient) => !ingredient.quantity.isFinite || ingredient.quantity <= 0,
   )) {
-    errors.add('Ingredient quantity must be greater than zero.');
+    errors.add(
+      const AppMessage(AppMessageCode.dishIngredientQuantityPositive),
+    );
   }
 
   return errors;
 }
 
-List<String> validateDishIngredientShoppingUnits(
+List<AppMessage> validateDishIngredientShoppingUnits(
   Dish dish, {
   required Map<int, String?> shoppingUnitByFamilyId,
 }) {
@@ -37,7 +42,7 @@ List<String> validateDishIngredientShoppingUnits(
     final unit = shoppingUnitByFamilyId[ingredient.productFamilyId];
     if (unit == null || unit.trim().isEmpty) {
       return const [
-        'Select a product family with a Shopping Unit for every ingredient.',
+        AppMessage(AppMessageCode.dishSelectFamilyWithShoppingUnit),
       ];
     }
   }
