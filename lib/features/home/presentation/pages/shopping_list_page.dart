@@ -25,11 +25,12 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   late Future<_ShoppingListViewData> _future;
   final Set<int> _selectedEntryIds = {};
   final Set<int> _boughtEntries = {};
+  int? _uncheckSupermarketId;
   String? _uncheckSupermarketName;
   final Set<int> _uncheckGroupEntryIds = {};
 
   bool get _selectionMode => _selectedEntryIds.isNotEmpty;
-  bool get _uncheckMode => _uncheckSupermarketName != null;
+  bool get _uncheckMode => _uncheckSupermarketId != null;
 
   @override
   void initState() {
@@ -45,9 +46,10 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
     final sortedGroups = optimization.groups
         .map(
-          (group) => MapEntry(
-            group.supermarketName,
-            group.entries
+          (group) => _ShoppingGroup(
+            supermarketId: group.supermarketId,
+            supermarketName: group.supermarketName,
+            rows: group.entries
                 .map(
                   (entry) => _ShoppingRow(
                     entryId: entry.shoppingListEntryId,
@@ -225,24 +227,27 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     if (confirmed == true && mounted) {
       setState(() {
         _boughtEntries.removeAll(entryIds);
+        _uncheckSupermarketId = null;
         _uncheckSupermarketName = null;
         _uncheckGroupEntryIds.clear();
       });
     }
   }
 
-  void _onLongPressSupermarket(MapEntry<String, List<_ShoppingRow>> group) {
+  void _onLongPressSupermarket(_ShoppingGroup group) {
     setState(() {
       _selectedEntryIds.clear();
-      _uncheckSupermarketName = group.key;
+      _uncheckSupermarketId = group.supermarketId;
+      _uncheckSupermarketName = group.supermarketName;
       _uncheckGroupEntryIds
         ..clear()
-        ..addAll(group.value.map((row) => row.entryId));
+        ..addAll(group.rows.map((row) => row.entryId));
     });
   }
 
   void _onLongPressRow(_ShoppingRow row) {
     setState(() {
+      _uncheckSupermarketId = null;
       _uncheckSupermarketName = null;
       _uncheckGroupEntryIds.clear();
       _selectedEntryIds.add(row.entryId);
@@ -387,13 +392,13 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               return ListView(
                 children: [
                   ...grouped.map((group) {
-                    final groupTotal = group.value.fold<double>(
+                    final groupTotal = group.rows.fold<double>(
                       0,
                       (sum, row) =>
                           sum + (row.bestItem == null ? 0 : row.estimatedCost),
                     );
                     final isUncheckTarget =
-                        _uncheckSupermarketName == group.key;
+                        _uncheckSupermarketId == group.supermarketId;
                     return ExpansionTile(
                       initiallyExpanded: true,
                       backgroundColor:
@@ -403,7 +408,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                       title: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onLongPress: () => _onLongPressSupermarket(group),
-                        child: Text(group.key),
+                        child: Text(group.supermarketName),
                       ),
                       subtitle: GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -414,7 +419,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                           ),
                         ),
                       ),
-                      children: group.value
+                      children: group.rows
                           .map((row) => _buildRow(context, row))
                           .toList(),
                     );
@@ -435,6 +440,18 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       },
     );
   }
+}
+
+class _ShoppingGroup {
+  const _ShoppingGroup({
+    required this.supermarketId,
+    required this.supermarketName,
+    required this.rows,
+  });
+
+  final int supermarketId;
+  final String supermarketName;
+  final List<_ShoppingRow> rows;
 }
 
 class _ShoppingRow {
@@ -464,7 +481,7 @@ class _ShoppingListViewData {
     required this.activeFamilyOptions,
   });
 
-  final List<MapEntry<String, List<_ShoppingRow>>> groupedRows;
+  final List<_ShoppingGroup> groupedRows;
   final List<_ShoppingRow> pendingRows;
   final List<ProductFamily> activeFamilyOptions;
 }

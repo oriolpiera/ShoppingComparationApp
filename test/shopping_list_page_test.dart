@@ -298,6 +298,80 @@ void main() {
 
     expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, true);
   });
+
+  testWidgets(
+    'same-named supermarkets highlight only the long-pressed branch',
+    (tester) async {
+      final repository = _FakeShoppingListRepository(
+        optimization: ShoppingOptimizationResult(
+          groups: [
+            _group(
+              supermarketId: 1,
+              supermarketName: 'Same Market',
+              entryId: 10,
+              familyId: 1,
+              familyName: 'Milk',
+              bestItem: _item(
+                id: 100,
+                familyId: 1,
+                supermarketId: 1,
+                name: 'Whole Milk',
+                pricePerQuantity: 1.50,
+                price: 1.50,
+              ),
+            ),
+            _group(
+              supermarketId: 2,
+              supermarketName: 'Same Market',
+              entryId: 11,
+              familyId: 2,
+              familyName: 'Bread',
+              bestItem: _item(
+                id: 101,
+                familyId: 2,
+                supermarketId: 2,
+                name: 'Whole Bread',
+                pricePerQuantity: 2.00,
+                price: 2.00,
+              ),
+            ),
+          ],
+          pendingEntries: const [],
+        ),
+      );
+
+      final productFamilyFake = _FakeProductFamilyRepository(
+        activeFamilies: const [
+          ProductFamily(id: 1, name: 'Milk'),
+          ProductFamily(id: 2, name: 'Bread'),
+        ],
+      );
+
+      await tester.pumpWidget(_buildApp(repository, productFamilyFake));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Checkbox).at(0));
+      await tester.tap(find.byType(Checkbox).at(1));
+      await tester.pumpAndSettle();
+
+      await tester.longPress(find.text('Same Market').first);
+      await tester.pumpAndSettle();
+
+      final tiles =
+          tester.widgetList<ExpansionTile>(find.byType(ExpansionTile)).toList();
+      expect(tiles, hasLength(2));
+      expect(tiles[0].collapsedBackgroundColor, isNotNull);
+      expect(tiles[1].collapsedBackgroundColor, isNull);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Uncheck'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Uncheck'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(0)).value, false);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(1)).value, true);
+    },
+  );
 }
 
 ShoppingOptimizationGroup _group({
