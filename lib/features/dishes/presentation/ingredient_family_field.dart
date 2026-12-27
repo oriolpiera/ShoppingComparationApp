@@ -292,6 +292,7 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
               focusNode: focusNode,
               enabled: !_isCreating,
               onChanged: _handleTextChanged,
+              onSubmitted: (_) => onFieldSubmitted(),
               decoration: InputDecoration(
                 labelText: l10n.selectProductFamily,
                 helperText: l10n.suggestionsFrom3Chars,

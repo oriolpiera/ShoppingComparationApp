@@ -286,6 +286,48 @@ void main() {
     expect(familyRepository.savedFamilies, isEmpty);
   });
 
+  testWidgets('commits a highlighted family suggestion on keyboard submit', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'flo',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Select product family'))
+          .controller!
+          .text,
+      'Flour',
+    );
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    expect(dishRepository.savedDishes.single.ingredients.single.productFamilyId,
+        1);
+  });
+
   testWidgets('blocks saving invalid dishes with clear validation feedback', (
     tester,
   ) async {
