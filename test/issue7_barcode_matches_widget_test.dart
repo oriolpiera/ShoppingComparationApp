@@ -247,6 +247,94 @@ void main() {
     expect(find.text('0.99'), findsOneWidget);
   });
 
+  testWidgets('creation sheet button fetches price from Open Prices on demand',
+      (
+    tester,
+  ) async {
+    final repository = _FakeRepo();
+    var priceCalls = 0;
+    final prefillService = OpenFoodFactsNamePrefillService(
+      getRequest: (_) async => '{"status":0}',
+    );
+    final pricePrefillService = OpenPricesPricePrefillService(
+      getRequest: (_) async {
+        priceCalls += 1;
+        if (priceCalls == 1) return '{"items":[]}';
+        return '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona"}}]}';
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+          namePrefillService: prefillService,
+          pricePrefillService: pricePrefillService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Barcode'), 'X-NEW');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2.49'), findsNothing);
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2.49'), findsOneWidget);
+  });
+
+  testWidgets('creation sheet button reports missing Open Prices price', (
+    tester,
+  ) async {
+    final repository = _FakeRepo();
+    final prefillService = OpenFoodFactsNamePrefillService(
+      getRequest: (_) async => '{"status":0}',
+    );
+    final pricePrefillService = OpenPricesPricePrefillService(
+      getRequest: (_) async => '{"items":[]}',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+          namePrefillService: prefillService,
+          pricePrefillService: pricePrefillService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Barcode'), 'X-NEW');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No OpenPrices price found.'), findsOneWidget);
+  });
+
   testWidgets(
     'scan flow does not pre-fill price from different country',
     (tester) async {

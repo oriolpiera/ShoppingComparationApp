@@ -7,6 +7,7 @@ import '../../persistence/domain/entities/product_item.dart';
 import '../../persistence/domain/repositories/product_item_repository.dart';
 import '../../persistence/domain/repositories/shopping_list_repository.dart';
 import '../../persistence/domain/repositories/supermarket_repository.dart';
+import '../../products/data/open_prices_price_prefill_service.dart';
 import '../../products/presentation/product_item_capture_form_support.dart';
 import '../application/product_family_comparison_module.dart';
 import '../application/product_family_details_controller.dart';
@@ -22,12 +23,14 @@ class ProductFamilyDetailsPage extends StatefulWidget {
     required this.productItemRepository,
     required this.supermarketRepository,
     required this.shoppingListRepository,
+    this.pricePrefillService,
   });
 
   final ProductFamily item;
   final ProductItemRepository productItemRepository;
   final SupermarketRepository supermarketRepository;
   final ShoppingListRepository shoppingListRepository;
+  final OpenPricesPricePrefillService? pricePrefillService;
 
   @override
   State<ProductFamilyDetailsPage> createState() =>
@@ -37,10 +40,13 @@ class ProductFamilyDetailsPage extends StatefulWidget {
 class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
   late Future<ProductFamilyDetailsData> _future;
   late ProductFamilyDetailsController _controller;
+  late final OpenPricesPricePrefillService _pricePrefillService;
 
   @override
   void initState() {
     super.initState();
+    _pricePrefillService =
+        widget.pricePrefillService ?? OpenPricesPricePrefillService();
     _controller = ProductFamilyDetailsController(
       productItemRepository: widget.productItemRepository,
       supermarketRepository: widget.supermarketRepository,
@@ -61,6 +67,8 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
           familyName: familyName,
           supermarketName: supermarketName,
           formattedDateAdded: _formatDateAdded(context, item.dateAdded),
+          productItemRepository: widget.productItemRepository,
+          pricePrefillService: _pricePrefillService,
         ),
       ),
     );
@@ -71,7 +79,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
       await _editProductItem(item);
     } else if (action == ProductItemDetailsAction.delete) {
       await _controller.inactivateItem(item);
-    } else {
+    } else if (action != ProductItemDetailsAction.priceUpdated) {
       return;
     }
 

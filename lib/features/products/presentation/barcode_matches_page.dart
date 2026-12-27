@@ -12,6 +12,7 @@ import '../../persistence/domain/entities/supermarket.dart';
 import '../data/open_food_facts_name_prefill_service.dart';
 import '../data/open_prices_price_prefill_service.dart';
 import '../application/family_lookup.dart';
+import '../domain/open_prices_price_validation.dart';
 import '../domain/validation/product_item_validation.dart';
 import 'product_item_capture_form_support.dart';
 
@@ -102,40 +103,22 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
     required String? priceCountryCode,
     required List<Supermarket> supermarkets,
   }) {
-    if (priceCountryCode == null && priceStoreName == null) return null;
-
     final locale = WidgetsBinding.instance.platformDispatcher.locale;
-    final userCountry = locale.countryCode;
+    final failure = validateOpenPricesPrice(
+      priceStoreName: priceStoreName,
+      priceCountryCode: priceCountryCode,
+      userCountryCode: locale.countryCode,
+      expectedSupermarketNames: supermarkets.map((s) => s.name),
+    );
+    if (failure == null) return null;
+
     final l10n = context.l10n;
-
-    // Country check: only when both price and user locale have country data
-    if (priceCountryCode != null && userCountry != null) {
-      if (priceCountryCode.toUpperCase() != userCountry.toUpperCase()) {
-        return l10n.priceDifferentCountry(priceCountryCode);
-      }
-    }
-
-    // Store check: the OpenPrices store name must exist in local DB
-    if (priceStoreName != null &&
-        !_matchesAnySupermarket(priceStoreName, supermarkets)) {
-      return l10n.priceUnknownSupermarket(priceStoreName);
-    }
-
-    return null;
-  }
-
-  /// Whether [storeName] matches any known [supermarkets] using bidirectional
-  /// partial case-insensitive contains (e.g. "Mercadona" matches
-  /// "Mercadona Olot" and vice versa).
-  bool _matchesAnySupermarket(
-    String storeName,
-    List<Supermarket> supermarkets,
-  ) {
-    final lowerStore = storeName.toLowerCase();
-    return supermarkets.any((s) {
-      final lowerSuper = s.name.toLowerCase();
-      return lowerStore.contains(lowerSuper) || lowerSuper.contains(lowerStore);
-    });
+    return switch (failure.issue) {
+      OpenPricesPriceValidationIssue.differentCountry =>
+        l10n.priceDifferentCountry(failure.value),
+      OpenPricesPriceValidationIssue.storeMismatch =>
+        l10n.priceUnknownSupermarket(failure.value),
+    };
   }
 
   Future<void> _createProductItem(_BarcodeLookupData lookupData) async {
@@ -173,6 +156,7 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
         priceRecordRepository: widget.priceRecordRepository,
         productFamilyRepository: widget.productFamilyRepository,
         supermarketRepository: widget.supermarketRepository,
+        pricePrefillService: widget.pricePrefillService,
         barcode: widget.barcode,
         families: data.families,
         supermarkets: data.supermarkets,
@@ -413,6 +397,7 @@ class _RegisterScannedPriceSheet extends StatefulWidget {
     required this.priceRecordRepository,
     required this.productFamilyRepository,
     required this.supermarketRepository,
+    required this.pricePrefillService,
     required this.barcode,
     required this.families,
     required this.supermarkets,
@@ -429,6 +414,7 @@ class _RegisterScannedPriceSheet extends StatefulWidget {
   final PriceRecordRepository priceRecordRepository;
   final ProductFamilyRepository productFamilyRepository;
   final SupermarketRepository supermarketRepository;
+  final OpenPricesPricePrefillService pricePrefillService;
   final String barcode;
   final List<ProductFamily> families;
   final List<Supermarket> supermarkets;
@@ -454,6 +440,7 @@ class _RegisterScannedPriceSheetState
   late final TextEditingController _quantityController;
   String _unitType = 'kg';
   late int _supermarketId;
+  bool _isFetchingPrice = false;
 
   @override
   void initState() {
@@ -504,6 +491,44 @@ class _RegisterScannedPriceSheetState
     _priceController.dispose();
     _quantityController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchPriceFromOpenPrices() async {
+    setState(() => _isFetchingPrice = true);
+    final prefill = await widget.pricePrefillService
+        .tryGetPricePrefillByBarcode(widget.barcode);
+    if (!mounted) return;
+    setState(() => _isFetchingPrice = false);
+
+    final l10n = context.l10n;
+    if (prefill == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.noOpenPricesPriceFound)),
+      );
+      return;
+    }
+
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
+    final failure = validateOpenPricesPrice(
+      priceStoreName: prefill.storeName,
+      priceCountryCode: prefill.countryCode,
+      userCountryCode: locale.countryCode,
+      expectedSupermarketNames: widget.supermarkets.map((s) => s.name),
+    );
+    if (failure != null) {
+      final message = switch (failure.issue) {
+        OpenPricesPriceValidationIssue.differentCountry =>
+          l10n.priceDifferentCountry(failure.value),
+        OpenPricesPriceValidationIssue.storeMismatch =>
+          l10n.priceUnknownSupermarket(failure.value),
+      };
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+      return;
+    }
+
+    _priceController.text = prefill.price.toStringAsFixed(2);
   }
 
   Future<void> _save() async {
@@ -613,6 +638,21 @@ class _RegisterScannedPriceSheetState
                 controller: _priceController,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(labelText: l10n.price),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed:
+                      _isFetchingPrice ? null : _fetchPriceFromOpenPrices,
+                  icon: _isFetchingPrice
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cloud_download_outlined),
+                  label: Text(l10n.fetchPriceOpenPrices),
+                ),
               ),
               TextField(
                 controller: _quantityController,

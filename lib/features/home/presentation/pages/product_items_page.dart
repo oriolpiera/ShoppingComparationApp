@@ -316,6 +316,9 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                                 context,
                                 item.dateAdded,
                               ),
+                              productItemRepository:
+                                  widget.productItemRepository,
+                              pricePrefillService: widget.pricePrefillService,
                             ),
                           ),
                         );

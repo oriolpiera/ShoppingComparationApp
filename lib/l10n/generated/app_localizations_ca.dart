@@ -397,6 +397,21 @@ class AppLocalizationsCa extends AppLocalizations {
   String get priceOpenPrices => 'Preu (OpenPrices)';
 
   @override
+  String get fetchPriceOpenPrices => 'Obtén el preu d\'OpenPrices';
+
+  @override
+  String get noOpenPricesPriceFound => 'No s\'ha trobat cap preu a OpenPrices.';
+
+  @override
+  String priceDifferentSupermarket(String store) {
+    return 'El preu és d\'un altre supermercat ($store). No es farà servir.';
+  }
+
+  @override
+  String get couldNotSaveOpenPricesPrice =>
+      'No s\'ha pogut desar el preu d\'OpenPrices.';
+
+  @override
   String barcodeMatches(String barcode) {
     return 'Coincidències del codi de barres: $barcode';
   }

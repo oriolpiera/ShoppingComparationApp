@@ -747,6 +747,30 @@ abstract class AppLocalizations {
   /// **'Price (OpenPrices)'**
   String get priceOpenPrices;
 
+  /// No description provided for @fetchPriceOpenPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Get price from OpenPrices'**
+  String get fetchPriceOpenPrices;
+
+  /// No description provided for @noOpenPricesPriceFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No OpenPrices price found.'**
+  String get noOpenPricesPriceFound;
+
+  /// No description provided for @priceDifferentSupermarket.
+  ///
+  /// In en, this message translates to:
+  /// **'Price is from another supermarket ({store}). Not using it.'**
+  String priceDifferentSupermarket(String store);
+
+  /// No description provided for @couldNotSaveOpenPricesPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the OpenPrices price.'**
+  String get couldNotSaveOpenPricesPrice;
+
   /// No description provided for @barcodeMatches.
   ///
   /// In en, this message translates to:

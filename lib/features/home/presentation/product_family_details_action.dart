@@ -4,4 +4,4 @@ enum ProductFamilyDetailsAction {
   deleteAndInactivateItems,
 }
 
-enum ProductItemDetailsAction { edit, delete }
+enum ProductItemDetailsAction { edit, delete, priceUpdated }
