@@ -177,6 +177,151 @@ void main() {
 
     expect(repository.deletedEntryIds, containsAll(<int>[10]));
   });
+
+  testWidgets(
+    'long press supermarket unchecks only that supermarket after confirmation',
+    (tester) async {
+      final repository = _FakeShoppingListRepository(
+        optimization: ShoppingOptimizationResult(
+          groups: [
+            _group(
+              supermarketId: 1,
+              supermarketName: 'Alpha Market',
+              entryId: 10,
+              familyId: 1,
+              familyName: 'Milk',
+              bestItem: _item(
+                id: 100,
+                familyId: 1,
+                supermarketId: 1,
+                name: 'Whole Milk',
+                pricePerQuantity: 1.50,
+                price: 1.50,
+              ),
+            ),
+            _group(
+              supermarketId: 2,
+              supermarketName: 'Beta Market',
+              entryId: 11,
+              familyId: 2,
+              familyName: 'Bread',
+              bestItem: _item(
+                id: 101,
+                familyId: 2,
+                supermarketId: 2,
+                name: 'Whole Bread',
+                pricePerQuantity: 2.00,
+                price: 2.00,
+              ),
+            ),
+          ],
+          pendingEntries: const [],
+        ),
+      );
+
+      final productFamilyFake = _FakeProductFamilyRepository(
+        activeFamilies: const [
+          ProductFamily(id: 1, name: 'Milk'),
+          ProductFamily(id: 2, name: 'Bread'),
+        ],
+      );
+
+      await tester.pumpWidget(_buildApp(repository, productFamilyFake));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Checkbox).at(0));
+      await tester.tap(find.byType(Checkbox).at(1));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(0)).value, true);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(1)).value, true);
+
+      await tester.longPress(find.text('Alpha Market'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(TextButton, 'Uncheck'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Uncheck'));
+      await tester.pumpAndSettle();
+      expect(find.text('Uncheck items?'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Uncheck'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(0)).value, false);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(1)).value, true);
+      expect(find.widgetWithText(TextButton, 'Uncheck'), findsNothing);
+    },
+  );
+
+  testWidgets('canceling supermarket uncheck keeps bought status', (
+    tester,
+  ) async {
+    final repository = _FakeShoppingListRepository(
+      optimization: ShoppingOptimizationResult(
+        groups: [
+          _group(
+            supermarketId: 1,
+            supermarketName: 'Alpha Market',
+            entryId: 10,
+            familyId: 1,
+            familyName: 'Milk',
+            bestItem: _item(
+              id: 100,
+              familyId: 1,
+              supermarketId: 1,
+              name: 'Whole Milk',
+              pricePerQuantity: 1.50,
+              price: 1.50,
+            ),
+          ),
+        ],
+        pendingEntries: const [],
+      ),
+    );
+
+    final productFamilyFake = _FakeProductFamilyRepository(
+      activeFamilies: const [ProductFamily(id: 1, name: 'Milk')],
+    );
+
+    await tester.pumpWidget(_buildApp(repository, productFamilyFake));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Alpha Market'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Uncheck'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, true);
+  });
+}
+
+ShoppingOptimizationGroup _group({
+  required int supermarketId,
+  required String supermarketName,
+  required int entryId,
+  required int familyId,
+  required String familyName,
+  required ProductItem bestItem,
+}) {
+  return ShoppingOptimizationGroup(
+    supermarketId: supermarketId,
+    supermarketName: supermarketName,
+    entries: [
+      ShoppingOptimizationResolvedEntry(
+        shoppingListEntryId: entryId,
+        productFamilyId: familyId,
+        productFamilyName: familyName,
+        quantity: 1,
+        bestItem: bestItem,
+        estimatedCost: bestItem.price,
+      ),
+    ],
+  );
 }
 
 MaterialApp _buildApp(

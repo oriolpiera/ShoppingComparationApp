@@ -231,6 +231,17 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
+  String get uncheck => 'Desmarca';
+
+  @override
+  String get uncheckItemsTitle => 'Desmarcar els elements?';
+
+  @override
+  String uncheckItemsBody(String supermarket) {
+    return 'Restablir l\'estat de comprat dels elements de $supermarket?';
+  }
+
+  @override
   String get inactiveFamily => 'Família inactiva';
 
   @override

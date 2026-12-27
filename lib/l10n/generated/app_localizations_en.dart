@@ -230,6 +230,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get uncheck => 'Uncheck';
+
+  @override
+  String get uncheckItemsTitle => 'Uncheck items?';
+
+  @override
+  String uncheckItemsBody(String supermarket) {
+    return 'Reset bought status for items in $supermarket?';
+  }
+
+  @override
   String get inactiveFamily => 'Inactive family';
 
   @override

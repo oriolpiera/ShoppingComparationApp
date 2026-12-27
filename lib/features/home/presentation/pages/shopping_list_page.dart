@@ -25,8 +25,11 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   late Future<_ShoppingListViewData> _future;
   final Set<int> _selectedEntryIds = {};
   final Set<int> _boughtEntries = {};
+  String? _uncheckSupermarketName;
+  final Set<int> _uncheckGroupEntryIds = {};
 
   bool get _selectionMode => _selectedEntryIds.isNotEmpty;
+  bool get _uncheckMode => _uncheckSupermarketName != null;
 
   @override
   void initState() {
@@ -196,8 +199,52 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     }
   }
 
+  Future<void> _uncheckSelectedGroup() async {
+    final supermarketName = _uncheckSupermarketName;
+    if (supermarketName == null) return;
+    final entryIds = Set<int>.from(_uncheckGroupEntryIds);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.uncheckItemsTitle),
+        content: Text(context.l10n.uncheckItemsBody(supermarketName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l10n.uncheck),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      setState(() {
+        _boughtEntries.removeAll(entryIds);
+        _uncheckSupermarketName = null;
+        _uncheckGroupEntryIds.clear();
+      });
+    }
+  }
+
+  void _onLongPressSupermarket(MapEntry<String, List<_ShoppingRow>> group) {
+    setState(() {
+      _selectedEntryIds.clear();
+      _uncheckSupermarketName = group.key;
+      _uncheckGroupEntryIds
+        ..clear()
+        ..addAll(group.value.map((row) => row.entryId));
+    });
+  }
+
   void _onLongPressRow(_ShoppingRow row) {
     setState(() {
+      _uncheckSupermarketName = null;
+      _uncheckGroupEntryIds.clear();
       _selectedEntryIds.add(row.entryId);
     });
   }
@@ -301,6 +348,11 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _deleteSelected,
                 ),
+              if (_uncheckMode)
+                TextButton(
+                  onPressed: _uncheckSelectedGroup,
+                  child: Text(l10n.uncheck),
+                ),
             ],
           ),
           floatingActionButton: data == null
@@ -329,6 +381,9 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                 return Center(child: Text(l10n.noShoppingItemsYet));
               }
 
+              final uncheckBackgroundColor = _uncheckMode
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                  : null;
               return ListView(
                 children: [
                   ...grouped.map((group) {
@@ -337,12 +392,26 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                       (sum, row) =>
                           sum + (row.bestItem == null ? 0 : row.estimatedCost),
                     );
+                    final isUncheckTarget =
+                        _uncheckSupermarketName == group.key;
                     return ExpansionTile(
                       initiallyExpanded: true,
-                      title: Text(group.key),
-                      subtitle: Text(
-                        l10n.estimatedTotal(
-                          groupTotal.toStringAsFixed(2),
+                      backgroundColor:
+                          isUncheckTarget ? uncheckBackgroundColor : null,
+                      collapsedBackgroundColor:
+                          isUncheckTarget ? uncheckBackgroundColor : null,
+                      title: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPress: () => _onLongPressSupermarket(group),
+                        child: Text(group.key),
+                      ),
+                      subtitle: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPress: () => _onLongPressSupermarket(group),
+                        child: Text(
+                          l10n.estimatedTotal(
+                            groupTotal.toStringAsFixed(2),
+                          ),
                         ),
                       ),
                       children: group.value
