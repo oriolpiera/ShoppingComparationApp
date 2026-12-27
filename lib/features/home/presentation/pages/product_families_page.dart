@@ -10,6 +10,7 @@ import '../../../persistence/domain/repositories/product_family_repository.dart'
 import '../../../persistence/domain/repositories/product_item_repository.dart';
 import '../../../persistence/domain/repositories/shopping_list_repository.dart';
 import '../../../persistence/domain/repositories/supermarket_repository.dart';
+import '../../../products/data/open_prices_price_prefill_service.dart';
 import '../../../products/presentation/product_item_capture_form_support.dart';
 import '../product_family_details_action.dart';
 import '../product_family_details_module.dart';
@@ -21,12 +22,14 @@ class ProductFamiliesPage extends StatefulWidget {
     required this.productItemRepository,
     required this.supermarketRepository,
     required this.shoppingListRepository,
+    this.pricePrefillService,
   });
 
   final ProductFamilyRepository productFamilyRepository;
   final ProductItemRepository productItemRepository;
   final SupermarketRepository supermarketRepository;
   final ShoppingListRepository shoppingListRepository;
+  final OpenPricesPricePrefillService? pricePrefillService;
 
   @override
   State<ProductFamiliesPage> createState() => _ProductFamiliesPageState();
@@ -237,6 +240,7 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                                   widget.supermarketRepository,
                               shoppingListRepository:
                                   widget.shoppingListRepository,
+                              pricePrefillService: widget.pricePrefillService,
                             ),
                           ),
                         );

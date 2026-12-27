@@ -182,6 +182,15 @@
   "offFound": "Open Food Facts found:",
   "suggestedFamily": "Suggested family",
   "priceOpenPrices": "Price (OpenPrices)",
+  "fetchPriceOpenPrices": "Get price from OpenPrices",
+  "noOpenPricesPriceFound": "No OpenPrices price found.",
+  "priceDifferentSupermarket": "Price is from another supermarket ({store}). Not using it.",
+  "@priceDifferentSupermarket": {
+    "placeholders": {
+      "store": {"type": "String"}
+    }
+  },
+  "couldNotSaveOpenPricesPrice": "Could not save the OpenPrices price.",
   "barcodeMatches": "Barcode matches: {barcode}",
   "@barcodeMatches": {
     "placeholders": {

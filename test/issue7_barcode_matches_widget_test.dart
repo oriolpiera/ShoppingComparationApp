@@ -247,6 +247,203 @@ void main() {
     expect(find.text('0.99'), findsOneWidget);
   });
 
+  testWidgets('creation sheet button fetches price from Open Prices on demand',
+      (
+    tester,
+  ) async {
+    final repository = _FakeRepo();
+    var priceCalls = 0;
+    final prefillService = OpenFoodFactsNamePrefillService(
+      getRequest: (_) async => '{"status":0}',
+    );
+    final pricePrefillService = OpenPricesPricePrefillService(
+      getRequest: (_) async {
+        priceCalls += 1;
+        if (priceCalls == 1) return '{"items":[]}';
+        return '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona"}}]}';
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+          namePrefillService: prefillService,
+          pricePrefillService: pricePrefillService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Barcode'), 'X-NEW');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2.49'), findsNothing);
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2.49'), findsOneWidget);
+  });
+
+  testWidgets('creation sheet button reports missing Open Prices price', (
+    tester,
+  ) async {
+    final repository = _FakeRepo();
+    final prefillService = OpenFoodFactsNamePrefillService(
+      getRequest: (_) async => '{"status":0}',
+    );
+    final pricePrefillService = OpenPricesPricePrefillService(
+      getRequest: (_) async => '{"items":[]}',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+          namePrefillService: prefillService,
+          pricePrefillService: pricePrefillService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Barcode'), 'X-NEW');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No OpenPrices price found.'), findsOneWidget);
+  });
+
+  testWidgets('creation sheet rejects price from non-selected supermarket', (
+    tester,
+  ) async {
+    final repository = _FakeRepo(
+      supermarkets: const [
+        Supermarket(id: 1, name: 'Mercadona'),
+        Supermarket(id: 2, name: 'Lidl'),
+      ],
+      lastUsedSupermarketId: 2,
+    );
+    var priceCalls = 0;
+    final prefillService = OpenFoodFactsNamePrefillService(
+      getRequest: (_) async => '{"status":0}',
+    );
+    final pricePrefillService = OpenPricesPricePrefillService(
+      getRequest: (_) async {
+        priceCalls += 1;
+        if (priceCalls == 1) return '{"items":[]}';
+        return '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona"}}]}';
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+          namePrefillService: prefillService,
+          pricePrefillService: pricePrefillService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Barcode'), 'X-NEW');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2.49'), findsNothing);
+    expect(find.textContaining('another supermarket'), findsOneWidget);
+  });
+
+  testWidgets('creation sheet clears fetched price when supermarket changes', (
+    tester,
+  ) async {
+    final repository = _FakeRepo(
+      supermarkets: const [
+        Supermarket(id: 1, name: 'Mercadona'),
+        Supermarket(id: 2, name: 'Lidl'),
+      ],
+      lastUsedSupermarketId: 1,
+    );
+    var priceCalls = 0;
+    final prefillService = OpenFoodFactsNamePrefillService(
+      getRequest: (_) async => '{"status":0}',
+    );
+    final pricePrefillService = OpenPricesPricePrefillService(
+      getRequest: (_) async {
+        priceCalls += 1;
+        if (priceCalls == 1) return '{"items":[]}';
+        return '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona"}}]}';
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+          namePrefillService: prefillService,
+          pricePrefillService: pricePrefillService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Barcode'), 'X-NEW');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Product Item'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pumpAndSettle();
+    expect(find.text('2.49'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lidl').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('2.49'), findsNothing);
+  });
+
   testWidgets(
     'scan flow does not pre-fill price from different country',
     (tester) async {
@@ -610,10 +807,14 @@ class _FakeRepo
   _FakeRepo({
     this.matchesByBarcode = const {},
     this.families = const [ProductFamily(id: 1, name: 'Milk')],
+    this.supermarkets = const [Supermarket(id: 1, name: 'Mercadona')],
+    this.lastUsedSupermarketId = 1,
   });
 
   final Map<String, List<BarcodeMatchResult>> matchesByBarcode;
   final List<ProductFamily> families;
+  final List<Supermarket> supermarkets;
+  final int? lastUsedSupermarketId;
   int resolveCalls = 0;
   int registerScannedPriceCalls = 0;
 
@@ -624,7 +825,7 @@ class _FakeRepo
       matchesByBarcode[barcode] ?? [];
 
   @override
-  Future<int?> getLastUsedSupermarketId() async => 1;
+  Future<int?> getLastUsedSupermarketId() async => lastUsedSupermarketId;
 
   @override
   Future<List<ProductFamily>> getProductFamilies({
@@ -641,9 +842,8 @@ class _FakeRepo
       [];
 
   @override
-  Future<List<Supermarket>> getSupermarkets({bool onlyActive = true}) async => [
-        Supermarket(id: 1, name: 'Mercadona'),
-      ];
+  Future<List<Supermarket>> getSupermarkets({bool onlyActive = true}) async =>
+      supermarkets;
 
   @override
   Future<ScannedPriceRegistrationResult> registerScannedPrice({

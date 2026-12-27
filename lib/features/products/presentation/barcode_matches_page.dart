@@ -12,8 +12,31 @@ import '../../persistence/domain/entities/supermarket.dart';
 import '../data/open_food_facts_name_prefill_service.dart';
 import '../data/open_prices_price_prefill_service.dart';
 import '../application/family_lookup.dart';
+import '../domain/open_prices_price_validation.dart';
 import '../domain/validation/product_item_validation.dart';
 import 'product_item_capture_form_support.dart';
+
+String _priceValidationMessage(
+  AppLocalizations l10n,
+  OpenPricesPriceValidationFailure failure,
+  Iterable<Supermarket> supermarkets,
+) {
+  switch (failure.issue) {
+    case OpenPricesPriceValidationIssue.differentCountry:
+      return l10n.priceDifferentCountry(failure.value);
+    case OpenPricesPriceValidationIssue.storeMismatch:
+      final matchesKnownSupermarket = validateOpenPricesPrice(
+            priceStoreName: failure.value,
+            priceCountryCode: null,
+            userCountryCode: null,
+            expectedSupermarketNames: supermarkets.map((s) => s.name),
+          ) ==
+          null;
+      return matchesKnownSupermarket
+          ? l10n.priceDifferentSupermarket(failure.value)
+          : l10n.priceUnknownSupermarket(failure.value);
+  }
+}
 
 class BarcodeMatchesPage extends StatefulWidget {
   const BarcodeMatchesPage({
@@ -100,42 +123,36 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
   String? _validatePrice({
     required String? priceStoreName,
     required String? priceCountryCode,
+    required String selectedSupermarketName,
     required List<Supermarket> supermarkets,
   }) {
-    if (priceCountryCode == null && priceStoreName == null) return null;
-
     final locale = WidgetsBinding.instance.platformDispatcher.locale;
-    final userCountry = locale.countryCode;
-    final l10n = context.l10n;
+    final failure = validateOpenPricesPrice(
+      priceStoreName: priceStoreName,
+      priceCountryCode: priceCountryCode,
+      userCountryCode: locale.countryCode,
+      expectedSupermarketNames: [selectedSupermarketName],
+    );
+    if (failure == null) return null;
 
-    // Country check: only when both price and user locale have country data
-    if (priceCountryCode != null && userCountry != null) {
-      if (priceCountryCode.toUpperCase() != userCountry.toUpperCase()) {
-        return l10n.priceDifferentCountry(priceCountryCode);
-      }
-    }
-
-    // Store check: the OpenPrices store name must exist in local DB
-    if (priceStoreName != null &&
-        !_matchesAnySupermarket(priceStoreName, supermarkets)) {
-      return l10n.priceUnknownSupermarket(priceStoreName);
-    }
-
-    return null;
+    return _priceValidationMessage(context.l10n, failure, supermarkets);
   }
 
-  /// Whether [storeName] matches any known [supermarkets] using bidirectional
-  /// partial case-insensitive contains (e.g. "Mercadona" matches
-  /// "Mercadona Olot" and vice versa).
-  bool _matchesAnySupermarket(
-    String storeName,
+  Supermarket _defaultSupermarket(
     List<Supermarket> supermarkets,
+    int? lastUsedSupermarketId,
   ) {
-    final lowerStore = storeName.toLowerCase();
-    return supermarkets.any((s) {
-      final lowerSuper = s.name.toLowerCase();
-      return lowerStore.contains(lowerSuper) || lowerSuper.contains(lowerStore);
-    });
+    final allowedIds = supermarkets
+        .where((supermarket) => supermarket.id != null)
+        .map((supermarket) => supermarket.id!)
+        .toSet();
+    if (lastUsedSupermarketId != null &&
+        allowedIds.contains(lastUsedSupermarketId)) {
+      return supermarkets.firstWhere(
+        (supermarket) => supermarket.id == lastUsedSupermarketId,
+      );
+    }
+    return supermarkets.first;
   }
 
   Future<void> _createProductItem(_BarcodeLookupData lookupData) async {
@@ -152,13 +169,18 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
       return;
     }
 
-    // Validate price against user country and known supermarkets
+    // Validate price against user country and the default selected supermarket
+    final selectedSupermarket = _defaultSupermarket(
+      data.supermarkets,
+      data.lastUsedSupermarketId,
+    );
     String? priceWarning;
     double? effectivePrice = lookupData.prefilledPrice;
     if (effectivePrice != null) {
       priceWarning = _validatePrice(
         priceStoreName: lookupData.prefilledPriceStoreName,
         priceCountryCode: lookupData.prefilledPriceCountryCode,
+        selectedSupermarketName: selectedSupermarket.name,
         supermarkets: data.supermarkets,
       );
       if (priceWarning != null) {
@@ -173,6 +195,7 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
         priceRecordRepository: widget.priceRecordRepository,
         productFamilyRepository: widget.productFamilyRepository,
         supermarketRepository: widget.supermarketRepository,
+        pricePrefillService: widget.pricePrefillService,
         barcode: widget.barcode,
         families: data.families,
         supermarkets: data.supermarkets,
@@ -413,6 +436,7 @@ class _RegisterScannedPriceSheet extends StatefulWidget {
     required this.priceRecordRepository,
     required this.productFamilyRepository,
     required this.supermarketRepository,
+    required this.pricePrefillService,
     required this.barcode,
     required this.families,
     required this.supermarkets,
@@ -429,6 +453,7 @@ class _RegisterScannedPriceSheet extends StatefulWidget {
   final PriceRecordRepository priceRecordRepository;
   final ProductFamilyRepository productFamilyRepository;
   final SupermarketRepository supermarketRepository;
+  final OpenPricesPricePrefillService pricePrefillService;
   final String barcode;
   final List<ProductFamily> families;
   final List<Supermarket> supermarkets;
@@ -454,10 +479,13 @@ class _RegisterScannedPriceSheetState
   late final TextEditingController _quantityController;
   String _unitType = 'kg';
   late int _supermarketId;
+  bool _isFetchingPrice = false;
+  bool _priceFetchedFromOpenPrices = false;
 
   @override
   void initState() {
     super.initState();
+    _priceFetchedFromOpenPrices = widget.prefilledPrice != null;
     _nameController = TextEditingController(text: widget.prefilledName ?? '');
     _familyController = TextEditingController(
       text: widget.prefilledFamily ?? '',
@@ -504,6 +532,53 @@ class _RegisterScannedPriceSheetState
     _priceController.dispose();
     _quantityController.dispose();
     super.dispose();
+  }
+
+  String? _selectedSupermarketName() {
+    for (final supermarket in widget.supermarkets) {
+      if (supermarket.id == _supermarketId) return supermarket.name;
+    }
+    return null;
+  }
+
+  Future<void> _fetchPriceFromOpenPrices() async {
+    setState(() => _isFetchingPrice = true);
+    final prefill = await widget.pricePrefillService
+        .tryGetPricePrefillByBarcode(widget.barcode);
+    if (!mounted) return;
+    setState(() => _isFetchingPrice = false);
+
+    final l10n = context.l10n;
+    if (prefill == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.noOpenPricesPriceFound)),
+      );
+      return;
+    }
+
+    final selectedSupermarketName = _selectedSupermarketName();
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
+    final failure = validateOpenPricesPrice(
+      priceStoreName: prefill.storeName,
+      priceCountryCode: prefill.countryCode,
+      userCountryCode: locale.countryCode,
+      expectedSupermarketNames: selectedSupermarketName == null
+          ? const []
+          : [selectedSupermarketName],
+    );
+    if (failure != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _priceValidationMessage(l10n, failure, widget.supermarkets),
+          ),
+        ),
+      );
+      return;
+    }
+
+    _priceController.text = prefill.price.toStringAsFixed(2);
+    _priceFetchedFromOpenPrices = true;
   }
 
   Future<void> _save() async {
@@ -604,15 +679,36 @@ class _RegisterScannedPriceSheetState
                     )
                     .toList(),
                 onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _supermarketId = value);
-                  }
+                  if (value == null || value == _supermarketId) return;
+                  setState(() {
+                    _supermarketId = value;
+                    if (_priceFetchedFromOpenPrices) {
+                      _priceController.clear();
+                      _priceFetchedFromOpenPrices = false;
+                    }
+                  });
                 },
               ),
               TextField(
                 controller: _priceController,
                 keyboardType: TextInputType.number,
+                onChanged: (_) => _priceFetchedFromOpenPrices = false,
                 decoration: InputDecoration(labelText: l10n.price),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed:
+                      _isFetchingPrice ? null : _fetchPriceFromOpenPrices,
+                  icon: _isFetchingPrice
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cloud_download_outlined),
+                  label: Text(l10n.fetchPriceOpenPrices),
+                ),
               ),
               TextField(
                 controller: _quantityController,

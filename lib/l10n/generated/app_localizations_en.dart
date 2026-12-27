@@ -410,6 +410,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get priceOpenPrices => 'Price (OpenPrices)';
 
   @override
+  String get fetchPriceOpenPrices => 'Get price from OpenPrices';
+
+  @override
+  String get noOpenPricesPriceFound => 'No OpenPrices price found.';
+
+  @override
+  String priceDifferentSupermarket(String store) {
+    return 'Price is from another supermarket ($store). Not using it.';
+  }
+
+  @override
+  String get couldNotSaveOpenPricesPrice =>
+      'Could not save the OpenPrices price.';
+
+  @override
   String barcodeMatches(String barcode) {
     return 'Barcode matches: $barcode';
   }
