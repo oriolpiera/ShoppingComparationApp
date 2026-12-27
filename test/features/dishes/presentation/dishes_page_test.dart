@@ -73,11 +73,13 @@ void main() {
     await tester.enterText(_textFieldWithLabel('Name'), 'Pancakes');
     await tester.enterText(_textFieldWithLabel('Base servings'), '3');
 
-    await tester.tap(find.text('Select product family'));
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Flour',
+    );
     await tester.pumpAndSettle();
-
-    expect(find.text('Select product family'), findsWidgets);
-    await tester.enterText(_textFieldWithLabel('New family name'), 'Flour');
+    await tester.tap(find.text('Create new family'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
     await tester.pumpAndSettle();
 
@@ -125,15 +127,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
     await tester.enterText(_textFieldWithLabel('Base servings'), '1');
-
-    await tester.tap(find.text('Select product family'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Flour').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
-    await tester.pumpAndSettle();
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Flour',
+    );
     await tester.enterText(_textFieldWithLabel('Quantity'), '2');
 
     await tester.tap(find.text('Save'));
@@ -165,9 +162,13 @@ void main() {
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select product family'));
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Flour',
+    );
     await tester.pumpAndSettle();
-    await tester.enterText(_textFieldWithLabel('New family name'), 'Flour');
+    await tester.tap(find.text('Create new family'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
     await tester.tap(
@@ -181,13 +182,74 @@ void main() {
       find.widgetWithText(FilledButton, 'Create family'),
     );
     expect(createButton.onPressed, isNull);
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Select product family'))
+          .enabled,
+      isFalse,
+    );
 
     gate.complete();
     await tester.pumpAndSettle();
     expect(familyRepository.families, hasLength(1));
   });
 
-  testWidgets('selects an existing product family from the picker', (
+  testWidgets(
+    'keeps later ingredient family creation when an earlier row is removed',
+    (tester) async {
+      final gate = Completer<void>();
+      final dishRepository = _FakeDishRepository();
+      final familyRepository = _FakeProductFamilyRepository(
+        onSaveProductFamily: (_) => gate.future,
+      );
+
+      await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(_textFieldWithLabel('Name'), 'Pancakes');
+      await tester.enterText(_textFieldWithLabel('Base servings'), '2');
+      await tester.tap(find.text('Add ingredient'));
+      await tester.pumpAndSettle();
+
+      final familyFields = find.ancestor(
+        of: find.text('Select product family'),
+        matching: find.byType(TextField),
+      );
+      expect(familyFields, findsNWidgets(2));
+      await tester.enterText(familyFields.last, 'Flour');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create new family'));
+      await tester.pumpAndSettle();
+      final createButton = find.widgetWithText(FilledButton, 'Create family');
+      await tester.ensureVisible(createButton);
+      await tester.pumpAndSettle();
+      await tester.tap(createButton);
+      await tester.pump();
+
+      final removeFirst = find.byTooltip('Remove ingredient').first;
+      await tester.ensureVisible(removeFirst);
+      await tester.pumpAndSettle();
+      await tester.tap(removeFirst);
+      await tester.pump();
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_textFieldWithLabel('Quantity'), '0.5');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(dishRepository.savedDishes, hasLength(1));
+      final saved = dishRepository.savedDishes.single;
+      expect(saved.ingredients, hasLength(1));
+      expect(saved.ingredients.single.productFamilyId, 1);
+      expect(saved.ingredients.single.quantity, 0.5);
+    },
+  );
+
+  testWidgets('selects an existing family from normalized suggestions', (
     tester,
   ) async {
     final dishRepository = _FakeDishRepository();
@@ -205,14 +267,12 @@ void main() {
     await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
     await tester.enterText(_textFieldWithLabel('Base servings'), '1');
 
-    await tester.tap(find.text('Select product family'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'flo',
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Flour').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
     await tester.pumpAndSettle();
 
     await tester.enterText(_textFieldWithLabel('Quantity'), '2');
@@ -224,6 +284,48 @@ void main() {
         1);
     expect(dishRepository.savedDishes.single.ingredients.single.quantity, 2);
     expect(familyRepository.savedFamilies, isEmpty);
+  });
+
+  testWidgets('commits a highlighted family suggestion on keyboard submit', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'flo',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Select product family'))
+          .controller!
+          .text,
+      'Flour',
+    );
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    expect(dishRepository.savedDishes.single.ingredients.single.productFamilyId,
+        1);
   });
 
   testWidgets('blocks saving invalid dishes with clear validation feedback', (
@@ -284,15 +386,10 @@ void main() {
     await tester.enterText(_textFieldWithLabel('Name'), 'Stew');
     await tester.enterText(_textFieldWithLabel('Base servings'), '2');
 
-    await tester.tap(find.text('Select product family'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mystery (missing Shopping Unit)').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
-    await tester.pumpAndSettle();
-
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Mystery',
+    );
     await tester.enterText(_textFieldWithLabel('Quantity'), '1');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -326,14 +423,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
     await tester.enterText(_textFieldWithLabel('Base servings'), '1');
-    await tester.tap(find.text('Select product family'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Flour').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Select'));
-    await tester.pumpAndSettle();
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Flour',
+    );
     await tester.enterText(_textFieldWithLabel('Quantity'), '2');
 
     await tester.tap(find.text('Save'));
@@ -408,7 +501,7 @@ void main() {
     expect(dishRepository.dishes, hasLength(1));
   });
 
-  testWidgets('shows retry error in picker when family creation fails', (
+  testWidgets('shows retry error inline when family creation fails', (
     tester,
   ) async {
     final dishRepository = _FakeDishRepository();
@@ -421,9 +514,13 @@ void main() {
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select product family'));
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Flour',
+    );
     await tester.pumpAndSettle();
-    await tester.enterText(_textFieldWithLabel('New family name'), 'Flour');
+    await tester.tap(find.text('Create new family'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
     await tester.pumpAndSettle();
 
@@ -435,11 +532,129 @@ void main() {
     expect(familyRepository.families, isEmpty);
     expect(
       tester
-          .widget<TextField>(_textFieldWithLabel('New family name'))
+          .widget<TextField>(_textFieldWithLabel('Select product family'))
           .controller!
           .text,
       'Flour',
     );
+  });
+
+  testWidgets('creates a new family with the selected shopping unit', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository();
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Eggs',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create new family'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('piece').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
+    await tester.pumpAndSettle();
+
+    expect(familyRepository.savedFamilies, hasLength(1));
+    expect(familyRepository.savedFamilies.single.shoppingUnit, 'piece');
+    expect(familyRepository.savedFamilies.single.purchaseMode, 'piece');
+    expect(find.text('Eggs'), findsOneWidget);
+  });
+
+  testWidgets('reloads existing family units when duplicate creates are found',
+      (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository();
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    familyRepository.families.add(
+      const ProductFamily(
+        id: 42,
+        name: 'Eggs',
+        shoppingUnit: 'piece',
+        purchaseMode: 'piece',
+      ),
+    );
+
+    await tester.enterText(_textFieldWithLabel('Name'), 'Omelette');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Eggs',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create new family'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
+    await tester.pumpAndSettle();
+
+    expect(familyRepository.savedFamilies, isEmpty);
+    expect(find.text('Eggs'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Quantity'))
+          .decoration
+          ?.suffixText,
+      'piece',
+    );
+
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    final saved = dishRepository.savedDishes.single;
+    expect(saved.ingredients.single.productFamilyId, 42);
+    expect(saved.ingredients.single.quantity, 2);
+  });
+
+  testWidgets('does not offer creation when the family already exists', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(_textFieldWithLabel('Name'), 'Bread');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      '  flour ',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create new family'), findsNothing);
+
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(familyRepository.savedFamilies, isEmpty);
+    expect(dishRepository.savedDishes.single.ingredients.single.productFamilyId,
+        1);
   });
 
   testWidgets('edits and deletes an existing dish', (tester) async {
