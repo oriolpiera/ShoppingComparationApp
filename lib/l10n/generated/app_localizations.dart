@@ -452,6 +452,24 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Delete 1 item from shopping list?} other{Delete {count} items from shopping list?}}'**
   String deleteItemsBody(int count);
 
+  /// No description provided for @uncheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck'**
+  String get uncheck;
+
+  /// No description provided for @uncheckItemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck items?'**
+  String get uncheckItemsTitle;
+
+  /// No description provided for @uncheckItemsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset bought status for items in {supermarket}?'**
+  String uncheckItemsBody(String supermarket);
+
   /// No description provided for @inactiveFamily.
   ///
   /// In en, this message translates to:

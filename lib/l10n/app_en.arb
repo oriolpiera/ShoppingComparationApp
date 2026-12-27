@@ -92,6 +92,14 @@
       "count": {"type": "int"}
     }
   },
+  "uncheck": "Uncheck",
+  "uncheckItemsTitle": "Uncheck items?",
+  "uncheckItemsBody": "Reset bought status for items in {supermarket}?",
+  "@uncheckItemsBody": {
+    "placeholders": {
+      "supermarket": {"type": "String"}
+    }
+  },
   "inactiveFamily": "Inactive family",
   "pendingBestProductItem": "Pending best product item",
   "shoppingRowSubtitle": "{name} · €/u {unitPrice} · est. €{estimatedCost}",

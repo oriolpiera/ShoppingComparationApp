@@ -25,8 +25,18 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   late Future<_ShoppingListViewData> _future;
   final Set<int> _selectedEntryIds = {};
   final Set<int> _boughtEntries = {};
+  int? _uncheckSupermarketId;
+  String? _uncheckSupermarketName;
+  final Set<int> _uncheckGroupEntryIds = {};
 
   bool get _selectionMode => _selectedEntryIds.isNotEmpty;
+  bool get _uncheckMode => _uncheckSupermarketId != null;
+
+  void _clearUncheckTarget() {
+    _uncheckSupermarketId = null;
+    _uncheckSupermarketName = null;
+    _uncheckGroupEntryIds.clear();
+  }
 
   @override
   void initState() {
@@ -42,9 +52,10 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
     final sortedGroups = optimization.groups
         .map(
-          (group) => MapEntry(
-            group.supermarketName,
-            group.entries
+          (group) => _ShoppingGroup(
+            supermarketId: group.supermarketId,
+            supermarketName: group.supermarketName,
+            rows: group.entries
                 .map(
                   (entry) => _ShoppingRow(
                     entryId: entry.shoppingListEntryId,
@@ -86,11 +97,15 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
   void _refresh() {
     setState(() {
+      _clearUncheckTarget();
       _future = _load();
     });
   }
 
   Future<void> _updateQuantity(_ShoppingRow row, int delta) async {
+    if (_uncheckMode) {
+      setState(_clearUncheckTarget);
+    }
     final nextUnits = (row.quantity + delta).clamp(0, 9999);
     await widget.shoppingListRepository.saveShoppingNeedEntry(
       ShoppingListEntry(
@@ -196,8 +211,51 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     }
   }
 
+  Future<void> _uncheckSelectedGroup() async {
+    final supermarketName = _uncheckSupermarketName;
+    if (supermarketName == null) return;
+    final entryIds = Set<int>.from(_uncheckGroupEntryIds);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.uncheckItemsTitle),
+        content: Text(context.l10n.uncheckItemsBody(supermarketName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l10n.uncheck),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      setState(() {
+        _boughtEntries.removeAll(entryIds);
+        _clearUncheckTarget();
+      });
+    }
+  }
+
+  void _onLongPressSupermarket(_ShoppingGroup group) {
+    setState(() {
+      _selectedEntryIds.clear();
+      _uncheckSupermarketId = group.supermarketId;
+      _uncheckSupermarketName = group.supermarketName;
+      _uncheckGroupEntryIds
+        ..clear()
+        ..addAll(group.rows.map((row) => row.entryId));
+    });
+  }
+
   void _onLongPressRow(_ShoppingRow row) {
     setState(() {
+      _clearUncheckTarget();
       _selectedEntryIds.add(row.entryId);
     });
   }
@@ -301,6 +359,11 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _deleteSelected,
                 ),
+              if (_uncheckMode)
+                TextButton(
+                  onPressed: _uncheckSelectedGroup,
+                  child: Text(l10n.uncheck),
+                ),
             ],
           ),
           floatingActionButton: data == null
@@ -329,23 +392,40 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                 return Center(child: Text(l10n.noShoppingItemsYet));
               }
 
+              final uncheckBackgroundColor = _uncheckMode
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                  : null;
               return ListView(
                 children: [
                   ...grouped.map((group) {
-                    final groupTotal = group.value.fold<double>(
+                    final groupTotal = group.rows.fold<double>(
                       0,
                       (sum, row) =>
                           sum + (row.bestItem == null ? 0 : row.estimatedCost),
                     );
+                    final isUncheckTarget =
+                        _uncheckSupermarketId == group.supermarketId;
                     return ExpansionTile(
                       initiallyExpanded: true,
-                      title: Text(group.key),
-                      subtitle: Text(
-                        l10n.estimatedTotal(
-                          groupTotal.toStringAsFixed(2),
+                      backgroundColor:
+                          isUncheckTarget ? uncheckBackgroundColor : null,
+                      collapsedBackgroundColor:
+                          isUncheckTarget ? uncheckBackgroundColor : null,
+                      title: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPress: () => _onLongPressSupermarket(group),
+                        child: Text(group.supermarketName),
+                      ),
+                      subtitle: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPress: () => _onLongPressSupermarket(group),
+                        child: Text(
+                          l10n.estimatedTotal(
+                            groupTotal.toStringAsFixed(2),
+                          ),
                         ),
                       ),
-                      children: group.value
+                      children: group.rows
                           .map((row) => _buildRow(context, row))
                           .toList(),
                     );
@@ -366,6 +446,18 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       },
     );
   }
+}
+
+class _ShoppingGroup {
+  const _ShoppingGroup({
+    required this.supermarketId,
+    required this.supermarketName,
+    required this.rows,
+  });
+
+  final int supermarketId;
+  final String supermarketName;
+  final List<_ShoppingRow> rows;
 }
 
 class _ShoppingRow {
@@ -395,7 +487,7 @@ class _ShoppingListViewData {
     required this.activeFamilyOptions,
   });
 
-  final List<MapEntry<String, List<_ShoppingRow>>> groupedRows;
+  final List<_ShoppingGroup> groupedRows;
   final List<_ShoppingRow> pendingRows;
   final List<ProductFamily> activeFamilyOptions;
 }
