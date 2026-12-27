@@ -98,6 +98,7 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
         item: widget.item,
         supermarketName: widget.supermarketName,
         userCountryCode: locale.countryCode,
+        isCancelled: () => !mounted,
       );
       if (!mounted) return;
       setState(() => _isFetchingPrice = false);
@@ -126,6 +127,8 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
           if (route != null && route.isCurrent) {
             Navigator.pop(context, ProductItemDetailsAction.priceUpdated);
           }
+          return;
+        case ProductItemExternalPriceOutcome.cancelled:
           return;
       }
     } catch (error, stackTrace) {

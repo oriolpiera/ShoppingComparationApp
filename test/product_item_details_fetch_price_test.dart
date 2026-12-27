@@ -166,6 +166,59 @@ void main() {
     expect(find.text('Product details'), findsOneWidget);
   });
 
+  testWidgets('closing details page cancels pending price save', (
+    tester,
+  ) async {
+    final repository = _FakeProductItemRepository();
+    final response = Completer<String>();
+    final service = OpenPricesPricePrefillService(
+      getRequest: (_) => response.future,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ProductItemDetailsPage(
+                        item: _item(),
+                        familyName: 'Milk',
+                        supermarketName: 'Mercadona',
+                        formattedDateAdded: '01/01/2026 10:00',
+                        productItemRepository: repository,
+                        pricePrefillService: service,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open details'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open details'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    response.complete(
+      '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona"}}]}',
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.savedItem, isNull);
+    expect(find.text('Open details'), findsOneWidget);
+  });
+
   testWidgets('details actions are disabled while fetching a price', (
     tester,
   ) async {

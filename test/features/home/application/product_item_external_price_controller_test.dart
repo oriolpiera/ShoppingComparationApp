@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:shopping_comparation_app/features/home/application/product_item_external_price_controller.dart';
@@ -90,6 +92,33 @@ void main() {
     );
 
     expect(result.outcome, ProductItemExternalPriceOutcome.alreadyCurrent);
+    expect(repository.savedItem, isNull);
+  });
+
+  test('does not save when cancelled while fetching price', () async {
+    final repository = _FakeProductItemRepository();
+    final response = Completer<String>();
+    final controller = ProductItemExternalPriceController(
+      productItemRepository: repository,
+      pricePrefillService: OpenPricesPricePrefillService(
+        getRequest: (_) => response.future,
+      ),
+    );
+    var cancelled = false;
+
+    final resultFuture = controller.fetchAndCreateLocalPrice(
+      item: _item(),
+      supermarketName: 'Mercadona',
+      userCountryCode: 'ES',
+      isCancelled: () => cancelled,
+    );
+    cancelled = true;
+    response.complete(
+      '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona","osm_address_country_code":"ES"}}]}',
+    );
+    final result = await resultFuture;
+
+    expect(result.outcome, ProductItemExternalPriceOutcome.cancelled);
     expect(repository.savedItem, isNull);
   });
 

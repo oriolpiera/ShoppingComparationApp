@@ -8,6 +8,7 @@ enum ProductItemExternalPriceOutcome {
   alreadyCurrent,
   noPriceFound,
   rejected,
+  cancelled,
 }
 
 class ProductItemExternalPriceResult {
@@ -32,6 +33,9 @@ class ProductItemExternalPriceResult {
           validationFailure: failure,
         );
 
+  const ProductItemExternalPriceResult.cancelled()
+      : this._(ProductItemExternalPriceOutcome.cancelled);
+
   final ProductItemExternalPriceOutcome outcome;
   final OpenPricesPriceValidationFailure? validationFailure;
 }
@@ -50,6 +54,7 @@ class ProductItemExternalPriceController {
     required ProductItem item,
     required String supermarketName,
     required String? userCountryCode,
+    bool Function()? isCancelled,
   }) async {
     final barcode = item.barcode?.trim();
     if (barcode == null || barcode.isEmpty) {
@@ -58,6 +63,9 @@ class ProductItemExternalPriceController {
 
     final prefill =
         await _pricePrefillService.tryGetPricePrefillByBarcode(barcode);
+    if (isCancelled?.call() ?? false) {
+      return const ProductItemExternalPriceResult.cancelled();
+    }
     if (prefill == null || prefill.price <= 0) {
       return const ProductItemExternalPriceResult.noPriceFound();
     }
@@ -94,6 +102,9 @@ class ProductItemExternalPriceController {
       normalizedMeasurementUnit: item.normalizedMeasurementUnit,
     );
 
+    if (isCancelled?.call() ?? false) {
+      return const ProductItemExternalPriceResult.cancelled();
+    }
     await _productItemRepository.saveProductItem(updatedItem);
     return const ProductItemExternalPriceResult.created();
   }
