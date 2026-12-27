@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -129,6 +131,49 @@ void main() {
 
     expect(repository.savedItem, isNull);
     expect(find.textContaining('another supermarket'), findsOneWidget);
+  });
+
+  testWidgets('details actions are disabled while fetching a price', (
+    tester,
+  ) async {
+    final repository = _FakeProductItemRepository();
+    final response = Completer<String>();
+    final service = OpenPricesPricePrefillService(
+      getRequest: (_) => response.future,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemDetailsPage(
+          item: _item(),
+          familyName: 'Milk',
+          supermarketName: 'Mercadona',
+          formattedDateAdded: '01/01/2026 10:00',
+          productItemRepository: repository,
+          pricePrefillService: service,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Get price from OpenPrices'));
+    await tester.pump();
+
+    final editButton = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.edit_outlined),
+    );
+    final deleteButton = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Delete'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(editButton.onPressed, isNull);
+    expect(deleteButton.onPressed, isNull);
+
+    response.complete('{"items":[]}');
+    await tester.pumpAndSettle();
+
+    expect(find.text('No OpenPrices price found.'), findsOneWidget);
   });
 
   testWidgets('details button is hidden when item has no barcode', (

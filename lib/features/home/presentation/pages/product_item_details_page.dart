@@ -148,7 +148,10 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.scannedPriceNewCurrent)),
     );
-    Navigator.pop(context, ProductItemDetailsAction.priceUpdated);
+    final route = ModalRoute.of(context);
+    if (route != null && route.isCurrent) {
+      Navigator.pop(context, ProductItemDetailsAction.priceUpdated);
+    }
   }
 
   @override
@@ -164,8 +167,9 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
-            onPressed: () =>
-                Navigator.pop(context, ProductItemDetailsAction.edit),
+            onPressed: _isFetchingPrice
+                ? null
+                : () => Navigator.pop(context, ProductItemDetailsAction.edit),
           ),
         ],
       ),
@@ -217,29 +221,31 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
           ],
           const SizedBox(height: 24),
           FilledButton.tonalIcon(
-            onPressed: () async {
-              final shouldDelete = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: Text(context.l10n.deleteProductTitle),
-                  content: Text(context.l10n.deleteProductBody),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text(context.l10n.cancel),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text(context.l10n.delete),
-                    ),
-                  ],
-                ),
-              );
+            onPressed: _isFetchingPrice
+                ? null
+                : () async {
+                    final shouldDelete = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(context.l10n.deleteProductTitle),
+                        content: Text(context.l10n.deleteProductBody),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text(context.l10n.cancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(context.l10n.delete),
+                          ),
+                        ],
+                      ),
+                    );
 
-              if (shouldDelete == true && context.mounted) {
-                Navigator.pop(context, ProductItemDetailsAction.delete);
-              }
-            },
+                    if (shouldDelete == true && context.mounted) {
+                      Navigator.pop(context, ProductItemDetailsAction.delete);
+                    }
+                  },
             icon: const Icon(Icons.delete_outline),
             label: Text(l10n.delete),
           ),
