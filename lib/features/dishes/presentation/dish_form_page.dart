@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
 import '../../persistence/domain/repositories/product_family_repository.dart';
 import '../domain/entities/dish.dart';
@@ -136,6 +137,7 @@ class _DishFormPageState extends State<DishFormPage> {
       for (final family in _families)
         if (family.id != null) family.id!: family.shoppingUnit,
     };
+    final l10n = context.l10n;
     final errors = [
       ...validateDish(draft),
       ...validateDishIngredientShoppingUnits(
@@ -145,7 +147,8 @@ class _DishFormPageState extends State<DishFormPage> {
     ];
     if (errors.isNotEmpty) {
       setState(() {
-        _errors = errors;
+        _errors =
+            errors.map((error) => localizeAppMessage(l10n, error)).toList();
       });
       return;
     }
@@ -166,8 +169,8 @@ class _DishFormPageState extends State<DishFormPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not save dish. Please try again.'),
+        SnackBar(
+          content: Text(context.l10n.couldNotSaveDish),
         ),
       );
     } finally {
@@ -192,16 +195,16 @@ class _DishFormPageState extends State<DishFormPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Delete dish?'),
-          content: const Text('This will delete the dish and its ingredients.'),
+          title: Text(context.l10n.deleteDishTitle),
+          content: Text(context.l10n.deleteDishBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete'),
+              child: Text(context.l10n.delete),
             ),
           ],
         ),
@@ -220,8 +223,8 @@ class _DishFormPageState extends State<DishFormPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not delete dish. Please try again.'),
+        SnackBar(
+          content: Text(context.l10n.couldNotDeleteDish),
         ),
       );
     } finally {
@@ -243,14 +246,15 @@ class _DishFormPageState extends State<DishFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isEditing = widget.dish != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit dish' : 'Add dish'),
+        title: Text(isEditing ? l10n.editDish : l10n.addDish),
         actions: [
           TextButton(
             onPressed: _isSaving || _isDeleting ? null : _save,
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -276,24 +280,24 @@ class _DishFormPageState extends State<DishFormPage> {
             ),
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: InputDecoration(labelText: l10n.name),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _servingsController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Base servings'),
+            decoration: InputDecoration(labelText: l10n.baseServings),
           ),
           const SizedBox(height: 20),
           Text(
-            'Ingredients',
+            l10n.ingredients,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           if (_ingredients.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text('No ingredients yet. Add at least one ingredient.'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(l10n.noIngredientsYet),
             ),
           for (var index = 0; index < _ingredients.length; index++)
             _buildIngredientDraft(index),
@@ -302,7 +306,7 @@ class _DishFormPageState extends State<DishFormPage> {
             child: TextButton.icon(
               onPressed: _addIngredient,
               icon: const Icon(Icons.add),
-              label: const Text('Add ingredient'),
+              label: Text(l10n.addIngredient),
             ),
           ),
           if (isEditing) ...[
@@ -310,7 +314,7 @@ class _DishFormPageState extends State<DishFormPage> {
             FilledButton.tonalIcon(
               onPressed: _isSaving || _isDeleting ? null : _deleteDish,
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Delete'),
+              label: Text(l10n.delete),
             ),
           ],
         ],
@@ -319,16 +323,17 @@ class _DishFormPageState extends State<DishFormPage> {
   }
 
   Widget _buildIngredientDraft(int index) {
+    final l10n = context.l10n;
     final ingredient = _ingredients[index];
     final family = _familyById(ingredient.productFamilyId);
     final familyLabel = ingredient.productFamilyId == null
-        ? 'Select product family'
-        : (family?.name ?? 'Unknown family');
+        ? l10n.selectProductFamily
+        : (family?.name ?? l10n.unknownFamily);
     final confirmedUnit = family?.shoppingUnit;
     final hasConfirmedUnit =
         confirmedUnit != null && confirmedUnit.trim().isNotEmpty;
     final unitLabel =
-        hasConfirmedUnit ? formatShoppingUnitLabel(confirmedUnit) : null;
+        hasConfirmedUnit ? formatShoppingUnitLabel(confirmedUnit, l10n) : null;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -348,7 +353,7 @@ class _DishFormPageState extends State<DishFormPage> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Remove ingredient',
+                  tooltip: l10n.removeIngredient,
                   onPressed: () => _removeIngredient(index),
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
@@ -360,7 +365,7 @@ class _DishFormPageState extends State<DishFormPage> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                labelText: 'Quantity',
+                labelText: l10n.quantity,
                 suffixText:
                     ingredient.productFamilyId == null || unitLabel == null
                         ? null

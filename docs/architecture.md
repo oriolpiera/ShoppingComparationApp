@@ -388,3 +388,19 @@ Avoid:
 * Refactors without tests
 * Architectural changes without clear benefit
 
+---
+
+# Localization
+
+The app supports English and Catalan through Flutter `gen-l10n`:
+
+* ARB catalogs live in `lib/l10n/app_en.arb` (template) and `lib/l10n/app_ca.arb`
+* Generated bindings live in `lib/l10n/generated/` (do not edit manually; run `flutter gen-l10n`)
+* UI code reads strings through `context.l10n` from `lib/l10n/l10n.dart`
+* `MaterialApp` uses `supportedAppLocales` (English first) so unsupported languages fall back to English
+* Application and domain code must never format user-facing prose directly; return a
+  locale-independent `AppMessage` from `lib/core/localization/app_message.dart` and
+  translate it in presentation with `localizeAppMessage`
+
+When adding UI text, add the key to both ARB files before using it. Keep English copy
+stable unless the product explicitly requests a copy change.

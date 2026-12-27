@@ -1,3 +1,5 @@
+import '../../../l10n/l10n.dart';
+
 String formatDishQuantity(double quantity) {
   if (quantity == quantity.truncateToDouble()) {
     return quantity.toInt().toString();
@@ -5,7 +7,7 @@ String formatDishQuantity(double quantity) {
   return quantity.toString();
 }
 
-String formatShoppingUnitLabel(String? shoppingUnit) {
+String formatShoppingUnitLabel(String? shoppingUnit, AppLocalizations l10n) {
   switch (shoppingUnit?.trim().toLowerCase()) {
     case 'kg':
     case 'kilogram':
@@ -14,10 +16,11 @@ String formatShoppingUnitLabel(String? shoppingUnit) {
     case 'liter':
       return 'L';
     case 'piece':
+      return l10n.piece;
     case 'unit':
-      return 'piece';
+      return l10n.unit;
     default:
       final trimmed = shoppingUnit?.trim();
-      return trimmed == null || trimmed.isEmpty ? 'unit' : trimmed;
+      return trimmed == null || trimmed.isEmpty ? l10n.unit : trimmed;
   }
 }

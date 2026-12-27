@@ -9,7 +9,7 @@ class ProductFamilyComparisonItem {
   });
 
   final ProductItem productItem;
-  final String supermarketName;
+  final String? supermarketName;
   final bool hasInactiveSupermarket;
 }
 
@@ -32,7 +32,7 @@ ProductFamilyComparisonView buildProductFamilyComparisonView({
     final supermarket = supermarketById[item.supermarketId];
     return ProductFamilyComparisonItem(
       productItem: item,
-      supermarketName: supermarket?.name ?? 'Unknown supermarket',
+      supermarketName: supermarket?.name,
       hasInactiveSupermarket: supermarket == null || !supermarket.isActive,
     );
   }).toList()
@@ -44,9 +44,9 @@ ProductFamilyComparisonView buildProductFamilyComparisonView({
           final byPrice = a.productItem.price.compareTo(b.productItem.price);
           if (byPrice != 0) return byPrice;
 
-          return a.supermarketName
-              .toLowerCase()
-              .compareTo(b.supermarketName.toLowerCase());
+          return (a.supermarketName ?? '\u{10FFFF}').toLowerCase().compareTo(
+                (b.supermarketName ?? '\u{10FFFF}').toLowerCase(),
+              );
         });
 
   return ProductFamilyComparisonView(

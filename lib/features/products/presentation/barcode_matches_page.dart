@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/normalization/unit_normalization.dart';
+import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/barcode_match_result.dart';
 import '../../persistence/domain/entities/product_family.dart';
 import '../../persistence/domain/entities/scanned_price_registration_result.dart';
@@ -105,20 +106,19 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
 
     final locale = WidgetsBinding.instance.platformDispatcher.locale;
     final userCountry = locale.countryCode;
+    final l10n = context.l10n;
 
     // Country check: only when both price and user locale have country data
     if (priceCountryCode != null && userCountry != null) {
       if (priceCountryCode.toUpperCase() != userCountry.toUpperCase()) {
-        return 'Price is from a different country ($priceCountryCode). '
-            'Not pre-filling.';
+        return l10n.priceDifferentCountry(priceCountryCode);
       }
     }
 
     // Store check: the OpenPrices store name must exist in local DB
     if (priceStoreName != null &&
         !_matchesAnySupermarket(priceStoreName, supermarkets)) {
-      return 'Price is from an unknown supermarket ($priceStoreName). '
-          'Not pre-filling.';
+      return l10n.priceUnknownSupermarket(priceStoreName);
     }
 
     return null;
@@ -145,8 +145,8 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
 
     if (data.supermarkets.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Need at least one active supermarket first.'),
+        SnackBar(
+          content: Text(context.l10n.needAtLeastOneActiveSupermarket),
         ),
       );
       return;
@@ -190,9 +190,17 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
     );
 
     if (!mounted || result == null) return;
+    final l10n = context.l10n;
+    final message = switch (result.outcome) {
+      ScannedPriceRegistrationOutcome.barcodeRequired =>
+        l10n.scannedPriceBarcodeRequired,
+      ScannedPriceRegistrationOutcome.alreadyCurrent =>
+        l10n.scannedPriceAlreadyCurrent,
+      ScannedPriceRegistrationOutcome.newCurrent => l10n.scannedPriceNewCurrent,
+    };
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(result.message ?? 'Done')));
+    ).showSnackBar(SnackBar(content: Text(message)));
     if (result.created) {
       Navigator.of(context).pop(true);
     } else {
@@ -217,6 +225,7 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
   }
 
   Widget _buildOffCard(_BarcodeLookupData data) {
+    final l10n = context.l10n;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -224,28 +233,28 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Open Food Facts found:',
+              l10n.offFound,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
             if (data.prefilledName != null)
-              _infoTile('Product', data.prefilledName!),
+              _infoTile(l10n.product, data.prefilledName!),
             if (data.prefilledBrand != null)
-              _infoTile('Brand', data.prefilledBrand!),
+              _infoTile(l10n.brand, data.prefilledBrand!),
             if (data.prefilledQuantity != null)
               _infoTile(
-                'Quantity',
+                l10n.quantity,
                 '${data.prefilledQuantity!.toString()} ${data.prefilledUnitType ?? ''}',
               ),
             if (data.prefilledFamilySuggestion != null)
               _infoTile(
-                'Suggested family',
+                l10n.suggestedFamily,
                 data.prefilledFamilySuggestion!,
               ),
             if (data.prefilledPrice != null) ...[const Divider()],
             if (data.prefilledPrice != null)
               _infoTile(
-                'Price (OpenPrices)',
+                l10n.priceOpenPrices,
                 '\u20AC${data.prefilledPrice!.toStringAsFixed(2)}',
               ),
           ],
@@ -280,8 +289,9 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text('Barcode matches: ${widget.barcode}')),
+      appBar: AppBar(title: Text(l10n.barcodeMatches(widget.barcode))),
       body: FutureBuilder<_BarcodeLookupData>(
         future: _future,
         builder: (context, snapshot) {
@@ -290,7 +300,9 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(
+              child: Text(l10n.errorWithMessage('${snapshot.error}')),
+            );
           }
 
           final lookupData =
@@ -306,12 +318,12 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: () => _createProductItem(lookupData),
-                      child: const Text('Create Product Item'),
+                      child: Text(l10n.createProductItem),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Re-scan'),
+                      child: Text(l10n.rescan),
                     ),
                   ],
                 ),
@@ -324,18 +336,16 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'No current active Product Items for this barcode.',
-                    ),
+                    Text(l10n.noCurrentItemsForBarcode),
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => _createProductItem(lookupData),
-                      child: const Text('Create Product Item'),
+                      child: Text(l10n.createProductItem),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Re-scan'),
+                      child: Text(l10n.rescan),
                     ),
                   ],
                 ),
@@ -356,7 +366,12 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
                         '${match.supermarketName} · ${match.catalogProduct.name}',
                       ),
                       subtitle: Text(
-                        '\u20AC${match.priceRecord.price.toStringAsFixed(2)} · ${match.quantity} ${match.unitType} · ${match.pricePerQuantity.toStringAsFixed(2)} \u20AC/${match.unitType}',
+                        l10n.matchSubtitle(
+                          match.priceRecord.price.toStringAsFixed(2),
+                          '${match.quantity}',
+                          match.unitType,
+                          match.pricePerQuantity.toStringAsFixed(2),
+                        ),
                       ),
                     );
                   },
@@ -371,14 +386,14 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Re-scan'),
+                          child: Text(l10n.rescan),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton(
                           onPressed: () => _createProductItem(lookupData),
-                          child: const Text('Create Product Item'),
+                          child: Text(l10n.createProductItem),
                         ),
                       ),
                     ],
@@ -499,7 +514,7 @@ class _RegisterScannedPriceSheetState
 
     if (name.isEmpty || family.isEmpty || price == null || quantity == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all required fields.')),
+        SnackBar(content: Text(context.l10n.pleaseFillAllRequiredFields)),
       );
       return;
     }
@@ -520,7 +535,10 @@ class _RegisterScannedPriceSheetState
     );
     if (familyError != null) {
       if (mounted) {
-        showValidationSnackBar(context, familyError);
+        showValidationSnackBar(
+          context,
+          localizeAppMessage(context.l10n, familyError),
+        );
       }
       return;
     }
@@ -544,6 +562,7 @@ class _RegisterScannedPriceSheetState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -559,22 +578,22 @@ class _RegisterScannedPriceSheetState
               TextFormField(
                 readOnly: true,
                 initialValue: widget.barcode,
-                decoration: const InputDecoration(labelText: 'Barcode'),
+                decoration: InputDecoration(labelText: l10n.barcode),
               ),
               TextField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: l10n.name),
               ),
               buildFamilyAutocompleteField(
                 familyController: _familyController,
                 families: widget.families,
                 helperText: widget.isPrefilledFamilyFromOff
-                    ? 'Suggested from Open Food Facts. Please confirm or edit.'
+                    ? l10n.suggestedFromOffHelper
                     : null,
               ),
               DropdownButtonFormField<int>(
                 initialValue: _supermarketId,
-                decoration: const InputDecoration(labelText: 'Supermarket'),
+                decoration: InputDecoration(labelText: l10n.supermarket),
                 items: widget.supermarkets
                     .where((s) => s.id != null)
                     .map(
@@ -593,20 +612,20 @@ class _RegisterScannedPriceSheetState
               TextField(
                 controller: _priceController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Price'),
+                decoration: InputDecoration(labelText: l10n.price),
               ),
               TextField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Quantity'),
+                decoration: InputDecoration(labelText: l10n.quantity),
               ),
               DropdownButtonFormField<String>(
                 initialValue: _unitType,
-                decoration: const InputDecoration(labelText: 'Unit type'),
-                items: const [
-                  DropdownMenuItem(value: 'kg', child: Text('kg')),
-                  DropdownMenuItem(value: 'L', child: Text('L')),
-                  DropdownMenuItem(value: 'unit', child: Text('unit')),
+                decoration: InputDecoration(labelText: l10n.unitType),
+                items: [
+                  const DropdownMenuItem(value: 'kg', child: Text('kg')),
+                  const DropdownMenuItem(value: 'L', child: Text('L')),
+                  DropdownMenuItem(value: 'unit', child: Text(l10n.unit)),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -620,13 +639,13 @@ class _RegisterScannedPriceSheetState
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
+                      child: Text(l10n.cancel),
                     ),
                   ),
                   Expanded(
                     child: FilledButton(
                       onPressed: _save,
-                      child: const Text('Save'),
+                      child: Text(l10n.save),
                     ),
                   ),
                 ],

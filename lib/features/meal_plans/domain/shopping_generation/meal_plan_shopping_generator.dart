@@ -1,3 +1,4 @@
+import '../../../../core/localization/app_message.dart';
 import '../../../dishes/domain/entities/dish.dart';
 import '../../../persistence/domain/entities/product_family.dart';
 import '../../../persistence/domain/entities/shopping_list_entry.dart';
@@ -33,7 +34,7 @@ class MealPlanShoppingPreview {
   const MealPlanShoppingPreview({required this.items, required this.warnings});
 
   final List<MealPlanShoppingItem> items;
-  final List<String> warnings;
+  final List<AppMessage> warnings;
 
   bool get hasItems => items.isNotEmpty;
 }
@@ -46,7 +47,9 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
   if (plan.householdServings <= 0) {
     return const MealPlanShoppingPreview(
       items: [],
-      warnings: ['Meal plan household servings must be greater than zero.'],
+      warnings: [
+        AppMessage(AppMessageCode.shoppingPreviewHouseholdServingsPositive),
+      ],
     );
   }
 
@@ -58,7 +61,7 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
     for (final family in families)
       if (family.id != null) family.id!: family,
   };
-  final warnings = <String>{};
+  final warnings = <AppMessage>{};
   final missingDishMealCounts = <int, int>{};
   final invalidDishNames = <String>{};
   final totalsByFamilyId = <int, double>{};
@@ -93,13 +96,23 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
       final family = familiesById[requirement.productFamilyId];
       if (family == null) {
         warnings.add(
-          'Skipped missing product family #${requirement.productFamilyId} '
-          'used by ${dish.name}.',
+          AppMessage(
+            AppMessageCode.shoppingPreviewMissingFamily,
+            {
+              'familyId': requirement.productFamilyId,
+              'dishName': dish.name,
+            },
+          ),
         );
         continue;
       }
       if (!family.isActive) {
-        warnings.add('Skipped inactive product family "${family.name}".');
+        warnings.add(
+          AppMessage(
+            AppMessageCode.shoppingPreviewInactiveFamily,
+            {'name': family.name},
+          ),
+        );
         continue;
       }
       totalsByFamilyId[requirement.productFamilyId] =
@@ -111,12 +124,21 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
   final sortedMissingDishIds = missingDishMealCounts.keys.toList()..sort();
   for (final dishId in sortedMissingDishIds) {
     final mealCount = missingDishMealCounts[dishId]!;
-    final mealLabel = mealCount == 1 ? 'planned meal' : 'planned meals';
-    warnings.add('Skipped missing dish #$dishId for $mealCount $mealLabel.');
+    warnings.add(
+      AppMessage(
+        AppMessageCode.shoppingPreviewMissingDish,
+        {'dishId': dishId, 'count': mealCount},
+      ),
+    );
   }
   final sortedInvalidDishNames = invalidDishNames.toList()..sort();
   for (final dishName in sortedInvalidDishNames) {
-    warnings.add('Skipped dish "$dishName" with invalid base servings.');
+    warnings.add(
+      AppMessage(
+        AppMessageCode.shoppingPreviewInvalidDishServings,
+        {'name': dishName},
+      ),
+    );
   }
 
   final items = totalsByFamilyId.entries

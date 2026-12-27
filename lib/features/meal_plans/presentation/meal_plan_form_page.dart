@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../domain/entities/meal_plan.dart';
 import '../domain/entities/meal_slot.dart';
 import '../domain/repositories/meal_plan_repository.dart';
@@ -30,6 +31,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
   List<String> _errors = const [];
   bool _isSaving = false;
   bool _isDeleting = false;
+  bool _defaultSlotsInitialized = false;
 
   @override
   void initState() {
@@ -52,10 +54,19 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
           _MealSlotDraft(id: slot.id, initialName: slot.name),
         );
       }
-    } else {
-      for (final slotName in defaultMealSlotNames) {
-        _slots.add(_MealSlotDraft(initialName: slotName));
-      }
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_defaultSlotsInitialized) return;
+    _defaultSlotsInitialized = true;
+    final plan = widget.plan;
+    if (plan == null || plan.mealSlots.isEmpty) {
+      final l10n = context.l10n;
+      _slots.add(_MealSlotDraft(initialName: l10n.defaultLunchSlot));
+      _slots.add(_MealSlotDraft(initialName: l10n.defaultDinnerSlot));
     }
   }
 
@@ -114,10 +125,12 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
           ),
       ],
     );
+    final l10n = context.l10n;
     final errors = validateMealPlan(draft);
     if (errors.isNotEmpty) {
       setState(() {
-        _errors = errors;
+        _errors =
+            errors.map((error) => localizeAppMessage(l10n, error)).toList();
       });
       return;
     }
@@ -138,9 +151,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not save meal plan. Please try again.'),
-        ),
+        SnackBar(content: Text(context.l10n.couldNotSaveMealPlan)),
       );
     } finally {
       if (mounted) {
@@ -163,18 +174,16 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Delete meal plan?'),
-          content: const Text(
-            'This will delete the meal plan, its meal slots, and planned meals.',
-          ),
+          title: Text(context.l10n.deleteMealPlanTitle),
+          content: Text(context.l10n.deleteMealPlanBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete'),
+              child: Text(context.l10n.delete),
             ),
           ],
         ),
@@ -193,9 +202,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not delete meal plan. Please try again.'),
-        ),
+        SnackBar(content: Text(context.l10n.couldNotDeleteMealPlan)),
       );
     } finally {
       if (mounted) {
@@ -208,14 +215,15 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isEditing = widget.plan != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit meal plan' : 'Add meal plan'),
+        title: Text(isEditing ? l10n.editMealPlan : l10n.addMealPlan),
         actions: [
           TextButton(
             onPressed: _isSaving || _isDeleting ? null : _save,
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -246,20 +254,22 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
               icon: const Icon(Icons.calendar_today_outlined),
               label: Text(
                 _startDate == null
-                    ? 'Select start date'
-                    : 'Start date: ${formatMealPlanDate(_startDate)}',
+                    ? l10n.selectStartDate
+                    : l10n.startDateWithDate(
+                        formatMealPlanDate(_startDate, l10n),
+                      ),
               ),
             ),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             initialValue: _durationDays,
-            decoration: const InputDecoration(labelText: 'Duration'),
+            decoration: InputDecoration(labelText: l10n.duration),
             items: supportedMealPlanDurations
                 .map(
                   (days) => DropdownMenuItem(
                     value: days,
-                    child: Text('$days days'),
+                    child: Text(l10n.daysCount(days)),
                   ),
                 )
                 .toList(),
@@ -276,18 +286,18 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
           TextField(
             controller: _servingsController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Household servings'),
+            decoration: InputDecoration(labelText: l10n.householdServings),
           ),
           const SizedBox(height: 20),
           Text(
-            'Meal slots',
+            l10n.mealSlots,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           if (_slots.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text('No meal slots yet. Add at least one meal slot.'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(l10n.noMealSlotsYet),
             ),
           for (var index = 0; index < _slots.length; index++)
             _buildSlotDraft(index),
@@ -296,7 +306,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
             child: TextButton.icon(
               onPressed: _isSaving || _isDeleting ? null : _addSlot,
               icon: const Icon(Icons.add),
-              label: const Text('Add slot'),
+              label: Text(l10n.addSlot),
             ),
           ),
           if (isEditing) ...[
@@ -304,7 +314,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
             FilledButton.tonalIcon(
               onPressed: _isSaving || _isDeleting ? null : _deletePlan,
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Delete'),
+              label: Text(l10n.delete),
             ),
           ],
         ],
@@ -313,6 +323,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
   }
 
   Widget _buildSlotDraft(int index) {
+    final l10n = context.l10n;
     final slot = _slots[index];
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -322,11 +333,11 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
             child: TextField(
               key: ValueKey('meal-slot-name-$index'),
               controller: slot.nameController,
-              decoration: const InputDecoration(labelText: 'Meal slot name'),
+              decoration: InputDecoration(labelText: l10n.mealSlotName),
             ),
           ),
           IconButton(
-            tooltip: 'Remove meal slot',
+            tooltip: l10n.removeMealSlot,
             onPressed:
                 _isSaving || _isDeleting ? null : () => _removeSlot(index),
             icon: const Icon(Icons.remove_circle_outline),

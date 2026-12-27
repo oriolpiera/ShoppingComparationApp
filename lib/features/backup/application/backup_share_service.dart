@@ -1,3 +1,4 @@
+import '../../../core/localization/app_message.dart';
 import '../domain/ports/clock.dart';
 import '../domain/ports/file_writer_port.dart';
 import '../domain/ports/path_provider_port.dart';
@@ -8,16 +9,16 @@ import '../domain/ports/share_gateway.dart';
 /// Carries a [userMessage] safe to surface in a snackbar, plus the original
 /// [cause] for logging. Callers should not let raw [cause] reach the UI.
 class BackupShareException implements Exception {
-  BackupShareException(this.userMessage, {this.cause});
+  BackupShareException(this.message, {this.cause});
 
-  /// User-facing message safe to render in a snackbar.
-  final String userMessage;
+  /// Locale-independent message safe to localize for a snackbar.
+  final AppMessage message;
 
   /// Original error that triggered this exception, or `null` if synthesized.
   final Object? cause;
 
   @override
-  String toString() => 'BackupShareException: $userMessage';
+  String toString() => 'BackupShareException: $message';
 }
 
 /// Builds the default filename for a backup share.
@@ -90,7 +91,7 @@ class BackupShareService {
       );
     } catch (e) {
       throw BackupShareException(
-        'Could not share the backup file. Try again or use Copy JSON.',
+        const AppMessage(AppMessageCode.backupShareFailed),
         cause: e,
       );
     } finally {

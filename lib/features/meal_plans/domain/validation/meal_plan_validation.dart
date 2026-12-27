@@ -1,28 +1,31 @@
+import '../../../../core/localization/app_message.dart';
 import '../entities/meal_plan.dart';
 
 const supportedMealPlanDurations = [7, 14, 30];
 
-List<String> validateMealPlan(MealPlan plan) {
-  final errors = <String>[];
+List<AppMessage> validateMealPlan(MealPlan plan) {
+  final errors = <AppMessage>[];
 
   if (plan.startDate == null) {
-    errors.add('Start date is required.');
+    errors.add(const AppMessage(AppMessageCode.mealPlanStartDateRequired));
   }
 
   if (!supportedMealPlanDurations.contains(plan.durationDays)) {
-    errors.add('Duration must be 7, 14, or 30 days.');
+    errors.add(const AppMessage(AppMessageCode.mealPlanDurationInvalid));
   }
 
   if (plan.householdServings <= 0) {
-    errors.add('Household servings must be a positive whole number.');
+    errors.add(
+      const AppMessage(AppMessageCode.mealPlanHouseholdServingsPositive),
+    );
   }
 
   if (plan.mealSlots.isEmpty) {
-    errors.add('Add at least one meal slot.');
+    errors.add(const AppMessage(AppMessageCode.mealPlanAtLeastOneSlot));
   }
 
   if (plan.mealSlots.any((slot) => slot.name.trim().isEmpty)) {
-    errors.add('Meal slot name is required.');
+    errors.add(const AppMessage(AppMessageCode.mealPlanSlotNameRequired));
   }
 
   final normalizedSlotNames = plan.mealSlots
@@ -30,7 +33,7 @@ List<String> validateMealPlan(MealPlan plan) {
       .where((name) => name.isNotEmpty)
       .toList();
   if (normalizedSlotNames.toSet().length != normalizedSlotNames.length) {
-    errors.add('Meal slot names must be unique.');
+    errors.add(const AppMessage(AppMessageCode.mealPlanSlotNamesUnique));
   }
 
   return errors;

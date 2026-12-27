@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 
 import 'package:shopping_comparation_app/features/backup/application/backup_import_service.dart';
 import 'package:shopping_comparation_app/features/backup/domain/ports/file_picker_port.dart';
@@ -53,7 +54,7 @@ void main() {
         fail('expected BackupImportException');
       } on BackupImportException catch (e) {
         expect(e.cause, same(cause));
-        expect(e.userMessage, contains('backup file'));
+        expect(e.message.code, AppMessageCode.backupImportReadFailed);
       }
     });
 
@@ -66,7 +67,7 @@ void main() {
         fail('expected BackupImportException');
       } on BackupImportException catch (e) {
         expect(e.cause, same(cause));
-        expect(e.userMessage, contains('backup file'));
+        expect(e.message.code, AppMessageCode.backupImportReadFailed);
       }
     });
 

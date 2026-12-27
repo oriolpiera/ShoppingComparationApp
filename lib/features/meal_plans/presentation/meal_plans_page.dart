@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../dishes/domain/repositories/dish_repository.dart';
 import '../../persistence/domain/repositories/product_family_repository.dart';
 import '../../persistence/domain/repositories/shopping_list_repository.dart';
@@ -143,11 +144,12 @@ class _MealPlansPageState extends State<MealPlansPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Meal plans')),
+      appBar: AppBar(title: Text(l10n.mealPlans)),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(null),
-        tooltip: 'Add meal plan',
+        tooltip: l10n.addMealPlan,
         child: const Icon(Icons.add),
       ),
       body: FutureBuilder<List<MealPlan>>(
@@ -161,11 +163,11 @@ class _MealPlansPageState extends State<MealPlansPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Could not load meal plans. Please try again.'),
+                  Text(l10n.couldNotLoadMealPlans),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _refresh,
-                    child: const Text('Retry'),
+                    child: Text(l10n.retry),
                   ),
                 ],
               ),
@@ -174,7 +176,7 @@ class _MealPlansPageState extends State<MealPlansPage> {
 
           final plans = snapshot.data ?? const <MealPlan>[];
           if (plans.isEmpty) {
-            return const Center(child: Text('No meal plans yet'));
+            return Center(child: Text(l10n.noMealPlansYet));
           }
 
           return ListView.separated(
@@ -184,14 +186,16 @@ class _MealPlansPageState extends State<MealPlansPage> {
               final plan = plans[index];
               final slots = plan.mealSlots.map((slot) => slot.name).toList();
               return ListTile(
-                title: Text(mealPlanListTitle(plan.durationDays)),
+                title: Text(mealPlanListTitle(plan.durationDays, l10n)),
                 subtitle: Text(
-                  'Starts ${formatMealPlanDate(plan.startDate)} · '
-                  'Household servings: ${plan.householdServings} · '
-                  '${mealPlanSlotsSummary(slots)}',
+                  l10n.mealPlanListSubtitle(
+                    formatMealPlanDate(plan.startDate, l10n),
+                    plan.householdServings,
+                    mealPlanSlotsSummary(slots, l10n),
+                  ),
                 ),
                 trailing: PopupMenuButton<_MealPlanListAction>(
-                  tooltip: 'Meal plan actions',
+                  tooltip: l10n.mealPlanActions,
                   onSelected: (action) {
                     switch (action) {
                       case _MealPlanListAction.copy:
@@ -200,14 +204,14 @@ class _MealPlansPageState extends State<MealPlansPage> {
                         _extendPlan(plan);
                     }
                   },
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
                     PopupMenuItem(
                       value: _MealPlanListAction.copy,
-                      child: Text('Copy plan'),
+                      child: Text(l10n.copyPlan),
                     ),
                     PopupMenuItem(
                       value: _MealPlanListAction.extend,
-                      child: Text('Extend plan'),
+                      child: Text(l10n.extendPlan),
                     ),
                   ],
                 ),

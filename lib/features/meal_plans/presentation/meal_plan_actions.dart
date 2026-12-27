@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../domain/entities/meal_plan.dart';
 import '../domain/operations/meal_plan_copy_extend.dart';
 import '../domain/repositories/meal_plan_repository.dart';
@@ -35,14 +36,19 @@ Future<int?> promptAndCopyMealPlan({
   if (picked == null || !context.mounted) return null;
 
   final newStartDate = mealPlanDateOnly(picked);
+  final l10n = context.l10n;
   final errors = validateMealPlanCopy(
     source: source,
     newStartDate: newStartDate,
   );
   if (errors.isNotEmpty) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(errors.join(' '))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          errors.map((error) => localizeAppMessage(l10n, error)).join(' '),
+        ),
+      ),
+    );
     return null;
   }
 
@@ -55,7 +61,9 @@ Future<int?> promptAndCopyMealPlan({
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Meal plan copied to ${formatMealPlanDate(newStartDate)}.',
+          context.l10n.mealPlanCopiedTo(
+            formatMealPlanDate(newStartDate, context.l10n),
+          ),
         ),
       ),
     );
@@ -69,8 +77,8 @@ Future<int?> promptAndCopyMealPlan({
     );
     if (!context.mounted) return null;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not copy meal plan. Please try again.'),
+      SnackBar(
+        content: Text(context.l10n.couldNotCopyMealPlan),
       ),
     );
     return null;
@@ -85,12 +93,11 @@ Future<bool> promptAndExtendMealPlan({
   final planId = source.id;
   if (planId == null) return false;
 
+  final l10n = context.l10n;
   final targets = allowedMealPlanExtensionTargets(source);
   if (targets.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Meal plan is already at the maximum 30-day duration.'),
-      ),
+      SnackBar(content: Text(l10n.maxMealPlanDuration)),
     );
     return false;
   }
@@ -98,19 +105,18 @@ Future<bool> promptAndExtendMealPlan({
   final selectedTarget = await showDialog<int>(
     context: context,
     builder: (context) => SimpleDialog(
-      title: const Text('Extend meal plan'),
+      title: Text(context.l10n.extendMealPlan),
       children: [
         for (final target in targets)
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, target),
             child: Text(
-              'Extend to $target days '
-              '(+${target - source.durationDays} days)',
+              context.l10n.extendToDays(target, target - source.durationDays),
             ),
           ),
         SimpleDialogOption(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
       ],
     ),
@@ -123,9 +129,15 @@ Future<bool> promptAndExtendMealPlan({
     extensionDays: extensionDays,
   );
   if (errors.isNotEmpty) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(errors.join(' '))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          errors
+              .map((error) => localizeAppMessage(context.l10n, error))
+              .join(' '),
+        ),
+      ),
+    );
     return false;
   }
 
@@ -136,7 +148,9 @@ Future<bool> promptAndExtendMealPlan({
     );
     if (!context.mounted) return true;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Meal plan extended to $selectedTarget days.')),
+      SnackBar(
+        content: Text(context.l10n.mealPlanExtendedToDays(selectedTarget)),
+      ),
     );
     return true;
   } catch (error, stackTrace) {
@@ -148,8 +162,8 @@ Future<bool> promptAndExtendMealPlan({
     );
     if (!context.mounted) return false;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not extend meal plan. Please try again.'),
+      SnackBar(
+        content: Text(context.l10n.couldNotExtendMealPlan),
       ),
     );
     return false;

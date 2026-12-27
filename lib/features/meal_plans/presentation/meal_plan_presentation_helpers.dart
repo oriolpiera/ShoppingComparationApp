@@ -1,5 +1,7 @@
-String formatMealPlanDate(DateTime? date) {
-  if (date == null) return 'Not set';
+import '../../../l10n/l10n.dart';
+
+String formatMealPlanDate(DateTime? date, AppLocalizations l10n) {
+  if (date == null) return l10n.notSet;
   final year = date.year.toString().padLeft(4, '0');
   final month = date.month.toString().padLeft(2, '0');
   final day = date.day.toString().padLeft(2, '0');
@@ -27,9 +29,10 @@ String formatScaleFactor(double scale) {
       );
 }
 
-String mealPlanListTitle(int durationDays) => '$durationDays-day meal plan';
+String mealPlanListTitle(int durationDays, AppLocalizations l10n) =>
+    l10n.mealPlanListTitle(durationDays);
 
-String mealPlanSlotsSummary(List<String> slotNames) {
-  if (slotNames.isEmpty) return 'No meal slots';
+String mealPlanSlotsSummary(List<String> slotNames, AppLocalizations l10n) {
+  if (slotNames.isEmpty) return l10n.noMealSlotsSummary;
   return slotNames.join(', ');
 }

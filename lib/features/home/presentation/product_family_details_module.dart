@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/normalization/unit_normalization.dart';
+import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
 import '../../persistence/domain/entities/product_item.dart';
 import '../../persistence/domain/repositories/product_item_repository.dart';
@@ -80,6 +81,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
   }
 
   Future<void> _editProductItem(ProductItem item) async {
+    final l10n = context.l10n;
     final nameController = TextEditingController(text: item.name);
     final priceController = TextEditingController(text: item.price.toString());
     final quantityController = TextEditingController(
@@ -91,32 +93,32 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Edit Product Item'),
+          title: Text(l10n.editProductItem),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: l10n.name),
                 ),
                 TextField(
                   controller: priceController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Price'),
+                  decoration: InputDecoration(labelText: l10n.price),
                 ),
                 TextField(
                   controller: quantityController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Quantity'),
+                  decoration: InputDecoration(labelText: l10n.quantity),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: unitType,
-                  decoration: const InputDecoration(labelText: 'Unit type'),
-                  items: const [
-                    DropdownMenuItem(value: 'kg', child: Text('kg')),
-                    DropdownMenuItem(value: 'L', child: Text('L')),
-                    DropdownMenuItem(value: 'unit', child: Text('unit')),
+                  decoration: InputDecoration(labelText: l10n.unitType),
+                  items: [
+                    const DropdownMenuItem(value: 'kg', child: Text('kg')),
+                    const DropdownMenuItem(value: 'L', child: Text('L')),
+                    DropdownMenuItem(value: 'unit', child: Text(l10n.unit)),
                   ],
                   onChanged: (value) {
                     if (value != null) {
@@ -130,11 +132,11 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Save'),
+              child: Text(l10n.save),
             ),
           ],
         ),
@@ -160,7 +162,10 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
       );
 
       if (error != null && mounted) {
-        showValidationSnackBar(context, error);
+        showValidationSnackBar(
+          context,
+          localizeAppMessage(context.l10n, error),
+        );
         return;
       }
     }
@@ -170,24 +175,27 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
     final familyId = widget.item.id;
     if (familyId == null) return;
 
+    final l10n = context.l10n;
     final quantityController = TextEditingController(text: '1');
     final shouldSave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Add to shopping list'),
+        title: Text(context.l10n.addToShoppingList),
         content: TextField(
           controller: quantityController,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Quantity'),
+          decoration: InputDecoration(
+            labelText: context.l10n.quantity,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Add'),
+            child: Text(context.l10n.add),
           ),
         ],
       ),
@@ -208,17 +216,17 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
         if (!mounted) return;
         if (exists) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Added to shopping list')),
+            SnackBar(content: Text(l10n.addedToShoppingList)),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not add to shopping list')),
+            SnackBar(content: Text(l10n.couldNotAddToShoppingList)),
           );
         }
       } catch (_) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not add to shopping list')),
+          SnackBar(content: Text(l10n.couldNotAddToShoppingList)),
         );
       }
     }
@@ -236,9 +244,10 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Product family details'),
+        title: Text(l10n.productFamilyDetails),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
@@ -254,7 +263,9 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(
+              child: Text(l10n.errorWithMessage('${snapshot.error}')),
+            );
           }
 
           final data =
@@ -267,36 +278,37 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              DetailRow(label: 'Name', value: widget.item.name),
+              DetailRow(label: l10n.name, value: widget.item.name),
               DetailRow(
-                label: 'Active',
-                value: widget.item.isActive ? 'Yes' : 'No',
+                label: l10n.active,
+                value: widget.item.isActive ? l10n.yes : l10n.no,
               ),
               DetailRow(
-                label: 'Current active items count',
+                label: l10n.currentActiveItemsCount,
                 value: '${comparisonView.items.length}',
               ),
               DetailRow(
-                label: 'Best unit price',
+                label: l10n.bestUnitPrice,
                 value: comparisonView.bestUnitPrice == null
                     ? '—'
                     : comparisonView.bestUnitPrice!.toStringAsFixed(2),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Product Items comparison',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              Text(
+                l10n.productItemsComparison,
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               if (comparisonView.items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('No current active Product Items'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(l10n.noCurrentActiveProductItems),
                 )
               else
                 ...comparisonView.items.map((comparisonItem) {
                   final productItem = comparisonItem.productItem;
-                  final supermarketName = comparisonItem.supermarketName;
+                  final supermarketName =
+                      comparisonItem.supermarketName ?? l10n.unknownSupermarket;
                   final unitType = normalizeUnitTypeForDisplay(
                     productItem.unitType,
                   );
@@ -325,9 +337,9 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                                 context,
                               ).colorScheme.surfaceContainerHighest,
                             ),
-                            child: const Text(
-                              'inactive supermarket',
-                              style: TextStyle(fontSize: 11),
+                            child: Text(
+                              l10n.inactiveSupermarket,
+                              style: const TextStyle(fontSize: 11),
                             ),
                           ),
                       ],
@@ -338,7 +350,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                     onTap: () => _openItemDetails(
                       productItem,
                       widget.item.name,
-                      comparisonItem.supermarketName,
+                      supermarketName,
                     ),
                   );
                 }),
@@ -346,7 +358,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
               FilledButton.icon(
                 onPressed: _addFamilyToShoppingList,
                 icon: const Icon(Icons.playlist_add),
-                label: const Text('Add to shopping list'),
+                label: Text(l10n.addToShoppingList),
               ),
               const SizedBox(height: 12),
               FilledButton.tonalIcon(
@@ -356,18 +368,20 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                     final shouldDelete = await showDialog<bool>(
                       context: context,
                       builder: (context) => AlertDialog(
-                        title: const Text('Delete product family?'),
+                        title: Text(context.l10n.deleteProductFamilyTitle),
                         content: Text(
-                          'This family has $activeCount active Product Items. Inactivating it may hide it from active family lists.',
+                          context.l10n.deleteFamilyWithActiveItemsBody(
+                            activeCount,
+                          ),
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Cancel'),
+                            child: Text(context.l10n.cancel),
                           ),
                           FilledButton(
                             onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Delete'),
+                            child: Text(context.l10n.delete),
                           ),
                         ],
                       ),
@@ -378,21 +392,21 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                     final action = await showDialog<ProductFamilyDetailsAction>(
                       context: context,
                       builder: (context) => AlertDialog(
-                        title: const Text('Choose Product Items action'),
-                        content: const Text(
-                          'Choose what to do with active Product Items.',
+                        title: Text(context.l10n.chooseProductItemsAction),
+                        content: Text(
+                          context.l10n.chooseActiveItemsActionBody,
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context),
-                            child: const Text('Cancel'),
+                            child: Text(context.l10n.cancel),
                           ),
                           FilledButton.tonal(
                             onPressed: () => Navigator.pop(
                               context,
                               ProductFamilyDetailsAction.deleteKeepItems,
                             ),
-                            child: const Text('Keep active items'),
+                            child: Text(context.l10n.keepActiveItems),
                           ),
                           FilledButton(
                             onPressed: () => Navigator.pop(
@@ -400,7 +414,9 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                               ProductFamilyDetailsAction
                                   .deleteAndInactivateItems,
                             ),
-                            child: const Text('Inactivate all active items'),
+                            child: Text(
+                              context.l10n.inactivateAllActiveItems,
+                            ),
                           ),
                         ],
                       ),
@@ -414,18 +430,16 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                   final shouldDelete = await showDialog<bool>(
                     context: context,
                     builder: (context) => AlertDialog(
-                      title: const Text('Delete product family?'),
-                      content: const Text(
-                        'This will mark the product family as inactive.',
-                      ),
+                      title: Text(context.l10n.deleteProductFamilyTitle),
+                      content: Text(context.l10n.deleteFamilyBody),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Cancel'),
+                          child: Text(context.l10n.cancel),
                         ),
                         FilledButton(
                           onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Delete'),
+                          child: Text(context.l10n.delete),
                         ),
                       ],
                     ),
@@ -439,7 +453,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                   }
                 },
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Delete'),
+                label: Text(l10n.delete),
               ),
             ],
           );

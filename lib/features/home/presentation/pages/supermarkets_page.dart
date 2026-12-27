@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/repositories/supermarket_repository.dart';
 import '../../../persistence/domain/entities/supermarket.dart';
 
@@ -40,8 +41,9 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Supermarkets')),
+      appBar: AppBar(title: Text(l10n.supermarkets)),
       body: Column(
         children: [
           Padding(
@@ -49,10 +51,10 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
             child: TextField(
               controller: _queryController,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Search',
-                prefixIcon: Icon(Icons.search),
+                labelText: l10n.search,
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
           ),
@@ -64,7 +66,9 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
+                  return Center(
+                    child: Text(l10n.errorWithMessage('${snapshot.error}')),
+                  );
                 }
 
                 final query = _queryController.text.toLowerCase().trim();
@@ -75,7 +79,7 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
                 }).toList();
 
                 if (supermarkets.isEmpty) {
-                  return const Center(child: Text('No supermarkets'));
+                  return Center(child: Text(l10n.noSupermarkets));
                 }
 
                 return ListView.separated(
@@ -110,8 +114,8 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
                           );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Supermarket deleted'),
+                            SnackBar(
+                              content: Text(l10n.supermarketDeleted),
                             ),
                           );
                         }
@@ -134,6 +138,7 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
   }
 
   Future<void> _openForm(Supermarket? supermarket) async {
+    final l10n = context.l10n;
     final nameController = TextEditingController(text: supermarket?.name ?? '');
     final addressController =
         TextEditingController(text: supermarket?.address ?? '');
@@ -142,29 +147,29 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          supermarket == null ? 'Add supermarket' : 'Edit supermarket',
+          supermarket == null ? l10n.addSupermarket : l10n.editSupermarket,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: InputDecoration(labelText: l10n.name),
             ),
             TextField(
               controller: addressController,
-              decoration: const InputDecoration(labelText: 'Address'),
+              decoration: InputDecoration(labelText: l10n.address),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -195,9 +200,10 @@ class _SupermarketDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Supermarket details'),
+        title: Text(l10n.supermarketDetails),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
@@ -209,32 +215,33 @@ class _SupermarketDetailsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _DetailRow(label: 'Name', value: item.name),
+          _DetailRow(label: l10n.name, value: item.name),
           _DetailRow(
-            label: 'Address',
+            label: l10n.address,
             value: item.address?.trim().isEmpty == true
                 ? '—'
                 : (item.address ?? '—'),
           ),
-          _DetailRow(label: 'Active', value: item.isActive ? 'Yes' : 'No'),
+          _DetailRow(
+            label: l10n.active,
+            value: item.isActive ? l10n.yes : l10n.no,
+          ),
           const SizedBox(height: 24),
           FilledButton.tonalIcon(
             onPressed: () async {
               final shouldDelete = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('Delete supermarket?'),
-                  content: const Text(
-                    'This will mark the supermarket as inactive.',
-                  ),
+                  title: Text(context.l10n.deleteSupermarketTitle),
+                  content: Text(context.l10n.deleteSupermarketBody),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel'),
+                      child: Text(context.l10n.cancel),
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Delete'),
+                      child: Text(context.l10n.delete),
                     ),
                   ],
                 ),
@@ -244,7 +251,7 @@ class _SupermarketDetailsPage extends StatelessWidget {
               }
             },
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Delete'),
+            label: Text(l10n.delete),
           ),
         ],
       ),

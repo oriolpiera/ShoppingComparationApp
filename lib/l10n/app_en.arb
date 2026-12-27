@@ -1,0 +1,434 @@
+{
+  "appTitle": "Price Comparator",
+  "shoppingComparator": "Shopping Comparator",
+  "supermarkets": "Supermarkets",
+  "productFamilies": "Product families",
+  "dishes": "Dishes",
+  "mealPlans": "Meal plans",
+  "shoppingList": "Shopping list",
+  "productItems": "Product items",
+  "dataBackup": "Data backup",
+  "products": "Products",
+  "errorWithMessage": "Error: {error}",
+  "@errorWithMessage": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "cancel": "Cancel",
+  "save": "Save",
+  "delete": "Delete",
+  "add": "Add",
+  "search": "Search",
+  "name": "Name",
+  "address": "Address",
+  "quantity": "Quantity",
+  "price": "Price",
+  "supermarket": "Supermarket",
+  "barcode": "Barcode",
+  "unit": "unit",
+  "yes": "Yes",
+  "no": "No",
+  "select": "Select",
+  "family": "Family",
+  "productFamily": "Product family",
+  "unitType": "Unit type",
+  "unknownFamily": "Unknown family",
+  "unknownSupermarket": "Unknown supermarket",
+  "product": "Product",
+  "brand": "Brand",
+  "active": "Active",
+  "retry": "Retry",
+
+  "noSupermarkets": "No supermarkets",
+  "supermarketDeleted": "Supermarket deleted",
+  "addSupermarket": "Add supermarket",
+  "editSupermarket": "Edit supermarket",
+  "supermarketDetails": "Supermarket details",
+  "deleteSupermarketTitle": "Delete supermarket?",
+  "deleteSupermarketBody": "This will mark the supermarket as inactive.",
+
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noProductFamilies": "No product families",
+  "productFamilyDeleted": "Product family deleted",
+  "productFamilyAndItemsDeleted": "Product family and active Product Items deleted",
+  "addProductFamily": "Add product family",
+  "editProductFamily": "Edit product family",
+  "shoppingUnit": "Shopping unit",
+  "purchaseMode": "Purchase mode",
+  "weighted": "weighted",
+  "packaged": "packaged",
+  "piece": "piece",
+  "familiesAddedToShoppingList": "{count, plural, =1{1 family added to shopping list.} other{{count} families added to shopping list.}}",
+  "@familiesAddedToShoppingList": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "familiesAlreadyOnShoppingList": "{count, plural, =1{1 family already on shopping list and skipped.} other{{count} families already on shopping list and skipped.}}",
+  "@familiesAlreadyOnShoppingList": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "familiesAddedAndSkipped": "{addedCount, plural, =1{1 family added,} other{{addedCount} families added,}} {skippedCount, plural, =1{1 family already on list.} other{{skippedCount} families already on list.}}",
+  "@familiesAddedAndSkipped": {
+    "placeholders": {
+      "addedCount": {"type": "int"},
+      "skippedCount": {"type": "int"}
+    }
+  },
+
+  "addFamilyToShoppingList": "Add family to shopping list",
+  "deleteItemsTitle": "Delete items?",
+  "deleteItemsBody": "{count, plural, =1{Delete 1 item from shopping list?} other{Delete {count} items from shopping list?}}",
+  "@deleteItemsBody": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "inactiveFamily": "Inactive family",
+  "pendingBestProductItem": "Pending best product item",
+  "shoppingRowSubtitle": "{name} · €/u {unitPrice} · est. €{estimatedCost}",
+  "@shoppingRowSubtitle": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "unitPrice": {"type": "String"},
+      "estimatedCost": {"type": "String"}
+    }
+  },
+  "noShoppingItemsYet": "No shopping items yet",
+  "estimatedTotal": "Estimated total: €{total}",
+  "@estimatedTotal": {
+    "placeholders": {
+      "total": {"type": "String"}
+    }
+  },
+  "pendingInactive": "Pending / inactive",
+
+  "enterBarcode": "Enter barcode",
+  "scanBarcode": "Scan barcode",
+  "noData": "No data",
+  "noProducts": "No products",
+  "productDeleted": "Product deleted",
+  "fresh": "Fresh",
+  "addFreshProduct": "Add fresh product",
+  "addProduct": "Add product",
+  "editProduct": "Edit product",
+  "freshProduct": "Fresh product",
+  "freshProductSubtitle": "No barcode required. New kg/L families use weighted semantics.",
+  "needAtLeastOneSupermarketFirst": "Need at least one supermarket first",
+  "productDetails": "Product details",
+  "pricePerQuantity": "Price per quantity",
+  "dateAdded": "Date added",
+  "currentPrice": "Current price",
+  "deleteProductTitle": "Delete product?",
+  "deleteProductBody": "This will mark the product as inactive.",
+  "couldNotOpenOffPage": "Could not open Open Food Facts page",
+
+  "editProductItem": "Edit Product Item",
+  "addToShoppingList": "Add to shopping list",
+  "addedToShoppingList": "Added to shopping list",
+  "couldNotAddToShoppingList": "Could not add to shopping list",
+  "productFamilyDetails": "Product family details",
+  "currentActiveItemsCount": "Current active items count",
+  "bestUnitPrice": "Best unit price",
+  "productItemsComparison": "Product Items comparison",
+  "noCurrentActiveProductItems": "No current active Product Items",
+  "inactiveSupermarket": "inactive supermarket",
+  "deleteProductFamilyTitle": "Delete product family?",
+  "deleteFamilyWithActiveItemsBody": "This family has {count} active Product Items. Inactivating it may hide it from active family lists.",
+  "@deleteFamilyWithActiveItemsBody": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "chooseProductItemsAction": "Choose Product Items action",
+  "chooseActiveItemsActionBody": "Choose what to do with active Product Items.",
+  "keepActiveItems": "Keep active items",
+  "inactivateAllActiveItems": "Inactivate all active items",
+  "deleteFamilyBody": "This will mark the product family as inactive.",
+
+  "suggestionsFrom3Chars": "Suggestions from 3 chars",
+
+  "priceDifferentCountry": "Price is from a different country ({country}). Not pre-filling.",
+  "@priceDifferentCountry": {
+    "placeholders": {
+      "country": {"type": "String"}
+    }
+  },
+  "priceUnknownSupermarket": "Price is from an unknown supermarket ({store}). Not pre-filling.",
+  "@priceUnknownSupermarket": {
+    "placeholders": {
+      "store": {"type": "String"}
+    }
+  },
+  "needAtLeastOneActiveSupermarket": "Need at least one active supermarket first.",
+  "offFound": "Open Food Facts found:",
+  "suggestedFamily": "Suggested family",
+  "priceOpenPrices": "Price (OpenPrices)",
+  "barcodeMatches": "Barcode matches: {barcode}",
+  "@barcodeMatches": {
+    "placeholders": {
+      "barcode": {"type": "String"}
+    }
+  },
+  "createProductItem": "Create Product Item",
+  "rescan": "Re-scan",
+  "noCurrentItemsForBarcode": "No current active Product Items for this barcode.",
+  "matchSubtitle": "€{price} · {quantity} {unit} · {unitPrice} €/{unit}",
+  "@matchSubtitle": {
+    "placeholders": {
+      "price": {"type": "String"},
+      "quantity": {"type": "String"},
+      "unit": {"type": "String"},
+      "unitPrice": {"type": "String"}
+    }
+  },
+  "pleaseFillAllRequiredFields": "Please fill in all required fields.",
+  "suggestedFromOffHelper": "Suggested from Open Food Facts. Please confirm or edit.",
+
+  "noIngredients": "No ingredients",
+  "addDish": "Add dish",
+  "editDish": "Edit dish",
+  "noDishesYet": "No dishes yet",
+  "dishSubtitle": "Base servings: {servings} · {ingredients}",
+  "@dishSubtitle": {
+    "placeholders": {
+      "servings": {"type": "int"},
+      "ingredients": {"type": "String"}
+    }
+  },
+  "deleteDishTitle": "Delete dish?",
+  "deleteDishBody": "This will delete the dish and its ingredients.",
+  "couldNotSaveDish": "Could not save dish. Please try again.",
+  "couldNotDeleteDish": "Could not delete dish. Please try again.",
+  "baseServings": "Base servings",
+  "ingredients": "Ingredients",
+  "noIngredientsYet": "No ingredients yet. Add at least one ingredient.",
+  "addIngredient": "Add ingredient",
+  "selectProductFamily": "Select product family",
+  "removeIngredient": "Remove ingredient",
+  "familyNameRequired": "Family name is required.",
+  "couldNotCreateProductFamily": "Could not create product family. Please try again.",
+  "missingShoppingUnitInFamily": "{name} (missing Shopping Unit)",
+  "@missingShoppingUnitInFamily": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "noActiveProductFamiliesYet": "No active product families yet.",
+  "createNewFamily": "Create new family",
+  "newFamilyName": "New family name",
+  "createFamily": "Create family",
+
+  "addMealPlan": "Add meal plan",
+  "editMealPlan": "Edit meal plan",
+  "couldNotLoadMealPlans": "Could not load meal plans. Please try again.",
+  "noMealPlansYet": "No meal plans yet",
+  "mealPlanListTitle": "{days}-day meal plan",
+  "@mealPlanListTitle": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "mealPlanListSubtitle": "Starts {date} · Household servings: {servings} · {slots}",
+  "@mealPlanListSubtitle": {
+    "placeholders": {
+      "date": {"type": "String"},
+      "servings": {"type": "int"},
+      "slots": {"type": "String"}
+    }
+  },
+  "mealPlanActions": "Meal plan actions",
+  "copyPlan": "Copy plan",
+  "extendPlan": "Extend plan",
+  "mealPlan": "Meal plan",
+  "copyMealPlan": "Copy meal plan",
+  "extendMealPlan": "Extend meal plan",
+  "couldNotLoadMealPlan": "Could not load meal plan. Please try again.",
+  "mealPlanNotFound": "Meal plan not found",
+  "startsDate": "Starts {date}",
+  "@startsDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "householdServingsLabel": "Household servings: {servings}",
+  "@householdServingsLabel": {
+    "placeholders": {
+      "servings": {"type": "int"}
+    }
+  },
+  "mealSlotsLabel": "Meal slots: {slots}",
+  "@mealSlotsLabel": {
+    "placeholders": {
+      "slots": {"type": "String"}
+    }
+  },
+  "generateShoppingList": "Generate shopping list",
+  "dayLabel": "Day {day} · {date}",
+  "@dayLabel": {
+    "placeholders": {
+      "day": {"type": "int"},
+      "date": {"type": "String"}
+    }
+  },
+  "noMeal": "No meal",
+  "unknownDish": "Unknown dish",
+  "removeDish": "Remove dish",
+  "assignDish": "Assign dish",
+  "noDishesYetAddFirst": "No dishes yet. Add a dish first.",
+  "couldNotUpdateMealPlan": "Could not update meal plan. Please try again.",
+  "couldNotCopyMealPlan": "Could not copy meal plan. Please try again.",
+  "couldNotExtendMealPlan": "Could not extend meal plan. Please try again.",
+  "couldNotGenerateShoppingList": "Could not generate shopping list. Please try again.",
+  "dishLabelWithScale": "{name} · ×{scale}",
+  "@dishLabelWithScale": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "scale": {"type": "String"}
+    }
+  },
+  "deleteMealPlanTitle": "Delete meal plan?",
+  "deleteMealPlanBody": "This will delete the meal plan, its meal slots, and planned meals.",
+  "couldNotSaveMealPlan": "Could not save meal plan. Please try again.",
+  "couldNotDeleteMealPlan": "Could not delete meal plan. Please try again.",
+  "selectStartDate": "Select start date",
+  "startDateWithDate": "Start date: {date}",
+  "@startDateWithDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "duration": "Duration",
+  "daysCount": "{days, plural, =1{1 day} other{{days} days}}",
+  "@daysCount": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "householdServings": "Household servings",
+  "mealSlots": "Meal slots",
+  "noMealSlotsYet": "No meal slots yet. Add at least one meal slot.",
+  "addSlot": "Add slot",
+  "mealSlotName": "Meal slot name",
+  "removeMealSlot": "Remove meal slot",
+  "defaultLunchSlot": "Lunch",
+  "defaultDinnerSlot": "Dinner",
+  "mealPlanCopiedTo": "Meal plan copied to {date}.",
+  "@mealPlanCopiedTo": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "maxMealPlanDuration": "Meal plan is already at the maximum 30-day duration.",
+  "extendToDays": "Extend to {target} days (+{extra} days)",
+  "@extendToDays": {
+    "placeholders": {
+      "target": {"type": "int"},
+      "extra": {"type": "int"}
+    }
+  },
+  "mealPlanExtendedToDays": "Meal plan extended to {days} days.",
+  "@mealPlanExtendedToDays": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "noShoppingNeedsGenerated": "No shopping needs could be generated from this meal plan.",
+  "quantitiesWillBeAdded": "These quantities will be added to your existing shopping list:",
+  "addsShoppingQuantity": "Adds {quantity} {unit}",
+  "@addsShoppingQuantity": {
+    "placeholders": {
+      "quantity": {"type": "int"},
+      "unit": {"type": "String"}
+    }
+  },
+  "notSet": "Not set",
+  "noMealSlotsSummary": "No meal slots",
+
+  "backupExportDescription": "Export your saved supermarkets, product families, products, price history, and shopping list as JSON. The backup is shared as a `.json` file you can save or send to another app.",
+  "shareBackupFile": "Share backup file",
+  "copyJsonToClipboard": "Copy JSON to clipboard",
+  "backupImportDescription": "Pick a previously exported backup file from your device, or paste its contents below. Any file can be selected; the app validates the content and shows an error if it isn't a recognized backup. Importing replaces the backed-up supermarkets, product families, products, price history, and shopping list.",
+  "pickBackupFile": "Pick backup file",
+  "orPasteJsonContents": "Or paste the JSON contents:",
+  "backupJson": "Backup JSON",
+  "importData": "Import data",
+  "backupImportWarning": "Warning: importing replaces the backed-up saved data in this app, including dishes. Legacy backups without dish data clear saved dishes. Other stored data not included in backups is kept as-is. This cannot be undone.",
+  "backupFileReadyToShare": "Backup file ready to share",
+  "backupJsonCopied": "Backup JSON copied to clipboard",
+  "pasteBackupBeforeImport": "Paste a backup JSON before importing",
+  "backupImportedSuccessfully": "Backup imported successfully",
+  "replaceCurrentDataTitle": "Replace current data?",
+  "replaceCurrentDataBody": "Importing a backup replaces the current supermarkets, product families, saved products, price history, shopping list, and dishes included in the backup file. Legacy backups without dish data clear saved dishes. Other stored data remains unchanged.",
+  "replaceData": "Replace data",
+  "invalidBackupFile": "Invalid backup file: {message}",
+  "@invalidBackupFile": {
+    "placeholders": {
+      "message": {"type": "String"}
+    }
+  },
+  "backupActionFailed": "Backup action failed: {error}",
+  "@backupActionFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "backupShareFailed": "Could not share the backup file. Try again or use Copy JSON.",
+  "backupReadFailed": "Could not read the selected backup file. Try again or paste the JSON manually.",
+
+  "validationWeightedModeIncompatibleWithPieceUnit": "Weighted mode is incompatible with piece shopping unit.",
+  "validationPieceModeRequiresPieceUnit": "Piece mode requires piece shopping unit.",
+  "validationPackageQuantityPositive": "Package quantity must be greater than zero.",
+  "validationShoppingUnitIncompatibleWithPackageUnit": "Shopping unit and package measurement unit are incompatible.",
+  "validationDishNameRequired": "Dish name is required.",
+  "validationDishBaseServingsPositive": "Base servings must be a positive whole number.",
+  "validationDishAtLeastOneIngredient": "Add at least one ingredient.",
+  "validationDishSelectFamilyForEveryIngredient": "Select a product family for every ingredient.",
+  "validationDishIngredientQuantityPositive": "Ingredient quantity must be greater than zero.",
+  "validationDishSelectFamilyWithShoppingUnit": "Select a product family with a Shopping Unit for every ingredient.",
+  "validationMealPlanStartDateRequired": "Start date is required.",
+  "validationMealPlanDurationInvalid": "Duration must be 7, 14, or 30 days.",
+  "validationMealPlanHouseholdServingsPositive": "Household servings must be a positive whole number.",
+  "validationMealPlanAtLeastOneSlot": "Add at least one meal slot.",
+  "validationMealPlanSlotNameRequired": "Meal slot name is required.",
+  "validationMealPlanSlotNamesUnique": "Meal slot names must be unique.",
+  "validationMealPlanExtensionMinimumDays": "Extend a meal plan by at least 7 days.",
+  "warningShoppingPreviewHouseholdServingsPositive": "Meal plan household servings must be greater than zero.",
+  "warningShoppingPreviewMissingFamily": "Skipped missing product family #{familyId} used by {dishName}.",
+  "@warningShoppingPreviewMissingFamily": {
+    "placeholders": {
+      "familyId": {"type": "int"},
+      "dishName": {"type": "String"}
+    }
+  },
+  "warningShoppingPreviewInactiveFamily": "Skipped inactive product family \"{name}\".",
+  "@warningShoppingPreviewInactiveFamily": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "warningShoppingPreviewMissingDish": "{count, plural, =1{Skipped missing dish #{dishId} for 1 planned meal.} other{Skipped missing dish #{dishId} for {count} planned meals.}}",
+  "@warningShoppingPreviewMissingDish": {
+    "placeholders": {
+      "dishId": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "warningShoppingPreviewInvalidDishServings": "Skipped dish \"{name}\" with invalid base servings.",
+  "@warningShoppingPreviewInvalidDishServings": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "scannedPriceBarcodeRequired": "Barcode is required.",
+  "scannedPriceAlreadyCurrent": "Price already current in this supermarket. No new price record created.",
+  "scannedPriceNewCurrent": "New current price registered."
+}

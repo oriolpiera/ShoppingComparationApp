@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../persistence/domain/repositories/backup_repository.dart';
 import '../application/backup_import_service.dart';
 import '../application/backup_share_service.dart';
@@ -66,8 +67,9 @@ class _DataBackupPageState extends State<DataBackupPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Data backup')),
+      appBar: AppBar(title: Text(l10n.dataBackup)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -78,19 +80,19 @@ class _DataBackupPageState extends State<DataBackupPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Export your saved supermarkets, product families, products, price history, and shopping list as JSON. The backup is shared as a `.json` file you can save or send to another app.',
+                    l10n.backupExportDescription,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: _isBusy ? null : _shareBackup,
                     icon: const Icon(Icons.ios_share),
-                    label: const Text('Share backup file'),
+                    label: Text(l10n.shareBackupFile),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _isBusy ? null : _exportData,
-                    child: const Text('Copy JSON to clipboard'),
+                    child: Text(l10n.copyJsonToClipboard),
                   ),
                 ],
               ),
@@ -104,7 +106,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pick a previously exported backup file from your device, or paste its contents below. Any file can be selected; the app validates the content and shows an error if it isn\'t a recognized backup. Importing replaces the backed-up supermarkets, product families, products, price history, and shopping list.',
+                    l10n.backupImportDescription,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 12),
@@ -113,11 +115,11 @@ class _DataBackupPageState extends State<DataBackupPage> {
                         ? null
                         : _pickAndImport,
                     icon: const Icon(Icons.folder_open_outlined),
-                    label: const Text('Pick backup file'),
+                    label: Text(l10n.pickBackupFile),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Or paste the JSON contents:',
+                    l10n.orPasteJsonContents,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 8),
@@ -125,10 +127,10 @@ class _DataBackupPageState extends State<DataBackupPage> {
                     controller: _importController,
                     minLines: 8,
                     maxLines: 14,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(),
                       alignLabelWithHint: true,
-                      labelText: 'Backup JSON',
+                      labelText: l10n.backupJson,
                       hintText: '{\n  "schemaVersion": 2,\n  ...\n}',
                     ),
                   ),
@@ -136,11 +138,11 @@ class _DataBackupPageState extends State<DataBackupPage> {
                   FilledButton.tonalIcon(
                     onPressed: _isBusy ? null : _confirmImport,
                     icon: const Icon(Icons.download_outlined),
-                    label: const Text('Import data'),
+                    label: Text(l10n.importData),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Warning: importing replaces the backed-up saved data in this app, including dishes. Legacy backups without dish data clear saved dishes. Other stored data not included in backups is kept as-is. This cannot be undone.',
+                    l10n.backupImportWarning,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -170,7 +172,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
         await widget.onExported!(backupJson);
       }
       if (!mounted) return;
-      _showMessage('Backup file ready to share');
+      _showMessage(context.l10n.backupFileReadyToShare);
     });
   }
 
@@ -185,7 +187,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
       }
 
       if (!mounted) return;
-      _showMessage('Backup JSON copied to clipboard');
+      _showMessage(context.l10n.backupJsonCopied);
     });
   }
 
@@ -197,13 +199,13 @@ class _DataBackupPageState extends State<DataBackupPage> {
       final contents = _importController.text.trim();
       if (contents.isEmpty) {
         if (!mounted) return;
-        _showMessage('Paste a backup JSON before importing');
+        _showMessage(context.l10n.pasteBackupBeforeImport);
         return;
       }
 
       await widget.repository.importBackupJson(contents);
       if (!mounted) return;
-      _showMessage('Backup imported successfully');
+      _showMessage(context.l10n.backupImportedSuccessfully);
     });
   }
 
@@ -222,7 +224,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
       await widget.repository.importBackupJson(json);
       if (!mounted) return;
       _importController.text = json;
-      _showMessage('Backup imported successfully');
+      _showMessage(context.l10n.backupImportedSuccessfully);
     });
   }
 
@@ -231,18 +233,16 @@ class _DataBackupPageState extends State<DataBackupPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Replace current data?'),
-          content: const Text(
-            'Importing a backup replaces the current supermarkets, product families, saved products, price history, shopping list, and dishes included in the backup file. Legacy backups without dish data clear saved dishes. Other stored data remains unchanged.',
-          ),
+          title: Text(context.l10n.replaceCurrentDataTitle),
+          content: Text(context.l10n.replaceCurrentDataBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Replace data'),
+              child: Text(context.l10n.replaceData),
             ),
           ],
         );
@@ -259,19 +259,19 @@ class _DataBackupPageState extends State<DataBackupPage> {
       return await action();
     } on FormatException catch (error) {
       if (!mounted) return null;
-      _showMessage('Invalid backup file: ${error.message}');
+      _showMessage(context.l10n.invalidBackupFile(error.message));
       return null;
     } on BackupShareException catch (error) {
       if (!mounted) return null;
-      _showMessage(error.userMessage);
+      _showMessage(localizeAppMessage(context.l10n, error.message));
       return null;
     } on BackupImportException catch (error) {
       if (!mounted) return null;
-      _showMessage(error.userMessage);
+      _showMessage(localizeAppMessage(context.l10n, error.message));
       return null;
     } catch (error) {
       if (!mounted) return null;
-      _showMessage('Backup action failed: $error');
+      _showMessage(context.l10n.backupActionFailed('$error'));
       return null;
     } finally {
       if (mounted) {

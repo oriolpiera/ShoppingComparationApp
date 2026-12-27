@@ -286,7 +286,7 @@ class DriftPriceRecordRepository
     if (normalizedBarcode.isEmpty) {
       return const ScannedPriceRegistrationResult(
         created: false,
-        message: 'Barcode is required.',
+        outcome: ScannedPriceRegistrationOutcome.barcodeRequired,
       );
     }
 
@@ -344,8 +344,7 @@ class DriftPriceRecordRepository
           isActive: latest.isActive,
           externalObservationId: latest.externalObservationId,
         ),
-        message:
-            'Price already current in this supermarket. No new price record created.',
+        outcome: ScannedPriceRegistrationOutcome.alreadyCurrent,
       );
     }
 
@@ -379,7 +378,7 @@ class DriftPriceRecordRepository
         observedAt: observedAt,
         isActive: true,
       ),
-      message: 'New current price registered.',
+      outcome: ScannedPriceRegistrationOutcome.newCurrent,
     );
   }
 

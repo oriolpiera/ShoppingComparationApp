@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/normalization/unit_normalization.dart';
 import '../../../../core/scanner/mobile_scanner_port.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/entities/product_family.dart';
 import '../../../persistence/domain/entities/product_item.dart';
 import '../../../persistence/domain/repositories/price_record_repository.dart';
@@ -103,22 +104,23 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
 
   Future<String?> _askManualBarcode() {
     final controller = TextEditingController();
+    final l10n = context.l10n;
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Enter barcode'),
+        title: Text(l10n.enterBarcode),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(labelText: 'Barcode'),
+          decoration: InputDecoration(labelText: l10n.barcode),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Search'),
+            child: Text(l10n.search),
           ),
         ],
       ),
@@ -196,13 +198,14 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Products'),
+        title: Text(l10n.products),
         actions: [
           IconButton(
             onPressed: _openScanFlow,
-            tooltip: 'Scan barcode',
+            tooltip: l10n.scanBarcode,
             icon: const Icon(Icons.qr_code_scanner_outlined),
           ),
         ],
@@ -214,10 +217,10 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
             child: TextField(
               controller: _queryController,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Search',
-                prefixIcon: Icon(Icons.search),
+                labelText: l10n.search,
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
           ),
@@ -229,12 +232,14 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
+                  return Center(
+                    child: Text(l10n.errorWithMessage('${snapshot.error}')),
+                  );
                 }
 
                 final data = snapshot.data;
                 if (data == null) {
-                  return const Center(child: Text('No data'));
+                  return Center(child: Text(l10n.noData));
                 }
 
                 final familyNameById = {
@@ -254,7 +259,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                       (i) => (
                         item: i,
                         familyName: familyNameById[i.productFamilyId] ??
-                            'Unknown family',
+                            l10n.unknownFamily,
                       ),
                     )
                     .where(
@@ -275,7 +280,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                   });
 
                 if (filtered.isEmpty) {
-                  return const Center(child: Text('No products'));
+                  return Center(child: Text(l10n.noProducts));
                 }
 
                 return ListView.separated(
@@ -286,7 +291,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                     final item = entry.item;
                     final supermarketName =
                         supermarketNameById[item.supermarketId] ??
-                            'Unknown supermarket';
+                            l10n.unknownSupermarket;
 
                     return ListTile(
                       dense: true,
@@ -338,7 +343,9 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                           );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            const SnackBar(content: Text('Product deleted')),
+                            SnackBar(
+                              content: Text(l10n.productDeleted),
+                            ),
                           );
                         }
 
@@ -373,7 +380,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
             heroTag: 'addFreshProductItem',
             onPressed: _openFreshCaptureFlow,
             icon: const Icon(Icons.add),
-            label: const Text('Fresh'),
+            label: Text(l10n.fresh),
           ),
         ],
       ),
@@ -385,10 +392,11 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
     _ProductContext data, {
     bool defaultFreshCapture = false,
   }) async {
+    final l10n = context.l10n;
     if (data.supermarkets.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Need at least one supermarket first')),
+          SnackBar(content: Text(l10n.needAtLeastOneSupermarketFirst)),
         );
       }
       return;
@@ -427,8 +435,8 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
         builder: (context, setDialogState) => AlertDialog(
           title: Text(
             item == null
-                ? (isFreshCapture ? 'Add fresh product' : 'Add product')
-                : 'Edit product',
+                ? (isFreshCapture ? l10n.addFreshProduct : l10n.addProduct)
+                : l10n.editProduct,
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -438,17 +446,15 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
                     value: isFreshCapture,
-                    title: const Text('Fresh product'),
-                    subtitle: const Text(
-                      'No barcode required. New kg/L families use weighted semantics.',
-                    ),
+                    title: Text(l10n.freshProduct),
+                    subtitle: Text(l10n.freshProductSubtitle),
                     onChanged: (value) {
                       setDialogState(() => isFreshCapture = value);
                     },
                   ),
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: l10n.name),
                 ),
                 buildFamilyAutocompleteField(
                   familyController: familyController,
@@ -456,7 +462,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: supermarketId,
-                  decoration: const InputDecoration(labelText: 'Supermarket'),
+                  decoration: InputDecoration(labelText: l10n.supermarket),
                   items: data.supermarkets
                       .map(
                         (s) => DropdownMenuItem<int>(
@@ -474,20 +480,20 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                 TextField(
                   controller: priceController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Price'),
+                  decoration: InputDecoration(labelText: l10n.price),
                 ),
                 TextField(
                   controller: quantityController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Quantity'),
+                  decoration: InputDecoration(labelText: l10n.quantity),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: unitType,
-                  decoration: const InputDecoration(labelText: 'Unit type'),
-                  items: const [
-                    DropdownMenuItem(value: 'kg', child: Text('kg')),
-                    DropdownMenuItem(value: 'L', child: Text('L')),
-                    DropdownMenuItem(value: 'unit', child: Text('unit')),
+                  decoration: InputDecoration(labelText: l10n.unitType),
+                  items: [
+                    const DropdownMenuItem(value: 'kg', child: Text('kg')),
+                    const DropdownMenuItem(value: 'L', child: Text('L')),
+                    DropdownMenuItem(value: 'unit', child: Text(l10n.unit)),
                   ],
                   onChanged: (value) {
                     if (value != null) {
@@ -501,11 +507,11 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Save'),
+              child: Text(l10n.save),
             ),
           ],
         ),
@@ -539,7 +545,10 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
       );
       if (familyError != null) {
         if (mounted) {
-          showValidationSnackBar(context, familyError);
+          showValidationSnackBar(
+            context,
+            localizeAppMessage(context.l10n, familyError),
+          );
         }
         return;
       }

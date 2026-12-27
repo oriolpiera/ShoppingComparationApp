@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
 import '../../persistence/domain/repositories/product_family_repository.dart';
 
@@ -43,10 +44,11 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
 
   Future<void> _createFamily() async {
     if (_isCreating) return;
+    final l10n = context.l10n;
     final name = _newFamilyNameController.text.trim();
     if (name.isEmpty) {
       setState(() {
-        _error = 'Family name is required.';
+        _error = l10n.familyNameRequired;
       });
       return;
     }
@@ -83,7 +85,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
       );
       if (!mounted) return;
       setState(() {
-        _error = 'Could not create product family. Please try again.';
+        _error = context.l10n.couldNotCreateProductFamily;
       });
     } finally {
       if (mounted) {
@@ -96,8 +98,9 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Select product family'),
+      title: Text(l10n.selectProductFamily),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -106,7 +109,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
             if (widget.families.isNotEmpty)
               DropdownButtonFormField<int>(
                 initialValue: _selectedFamilyId,
-                decoration: const InputDecoration(labelText: 'Product family'),
+                decoration: InputDecoration(labelText: l10n.productFamily),
                 items: widget.families
                     .where((family) => family.id != null)
                     .map(
@@ -115,7 +118,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
                         child: Text(
                           family.shoppingUnit == null ||
                                   family.shoppingUnit!.trim().isEmpty
-                              ? '${family.name} (missing Shopping Unit)'
+                              ? l10n.missingShoppingUnitInFamily(family.name)
                               : family.name,
                         ),
                       ),
@@ -128,22 +131,22 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
                 },
               )
             else
-              const Text('No active product families yet.'),
+              Text(l10n.noActiveProductFamiliesYet),
             const SizedBox(height: 16),
-            const Text('Create new family'),
+            Text(l10n.createNewFamily),
             const SizedBox(height: 8),
             TextField(
               controller: _newFamilyNameController,
-              decoration: const InputDecoration(labelText: 'New family name'),
+              decoration: InputDecoration(labelText: l10n.newFamilyName),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _shoppingUnit,
-              decoration: const InputDecoration(labelText: 'Shopping unit'),
-              items: const [
-                DropdownMenuItem(value: 'kilogram', child: Text('kg')),
-                DropdownMenuItem(value: 'liter', child: Text('L')),
-                DropdownMenuItem(value: 'piece', child: Text('piece')),
+              decoration: InputDecoration(labelText: l10n.shoppingUnit),
+              items: [
+                const DropdownMenuItem(value: 'kilogram', child: Text('kg')),
+                const DropdownMenuItem(value: 'liter', child: Text('L')),
+                DropdownMenuItem(value: 'piece', child: Text(l10n.piece)),
               ],
               onChanged: (value) {
                 if (value != null) {
@@ -168,7 +171,7 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
               alignment: Alignment.centerRight,
               child: FilledButton.tonal(
                 onPressed: _isCreating ? null : _createFamily,
-                child: const Text('Create family'),
+                child: Text(l10n.createFamily),
               ),
             ),
           ],
@@ -177,13 +180,13 @@ class _ProductFamilyPickerDialogState extends State<ProductFamilyPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: _selectedFamilyId == null || _isCreating
               ? null
               : () => Navigator.pop(context, _selectedFamilyId),
-          child: const Text('Select'),
+          child: Text(l10n.select),
         ),
       ],
     );

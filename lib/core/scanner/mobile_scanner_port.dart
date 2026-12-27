@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
 
+import '../../l10n/l10n.dart';
 import 'barcode_scanner_port.dart';
 
 class MobileScannerPort implements BarcodeScannerPort {
@@ -35,7 +36,7 @@ class _ScannerPageState extends State<_ScannerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan barcode')),
+      appBar: AppBar(title: Text(context.l10n.scanBarcode)),
       body: ReaderWidget(
         onScan: (result) {
           final barcode = result.text?.trim();

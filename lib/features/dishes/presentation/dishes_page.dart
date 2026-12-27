@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
 import '../../persistence/domain/repositories/product_family_repository.dart';
 import '../domain/entities/dish.dart';
@@ -65,25 +66,27 @@ class _DishesPageState extends State<DishesPage> {
   }
 
   String _ingredientSummary(
+    AppLocalizations l10n,
     Dish dish,
     Map<int, ProductFamily> familyById,
   ) {
-    if (dish.ingredients.isEmpty) return 'No ingredients';
+    if (dish.ingredients.isEmpty) return l10n.noIngredients;
     return dish.ingredients.map((ingredient) {
       final family = familyById[ingredient.productFamilyId];
-      final familyName = family?.name ?? 'Unknown family';
-      final unit = formatShoppingUnitLabel(family?.shoppingUnit);
+      final familyName = family?.name ?? l10n.unknownFamily;
+      final unit = formatShoppingUnitLabel(family?.shoppingUnit, l10n);
       return '$familyName ${formatDishQuantity(ingredient.quantity)} $unit';
     }).join(', ');
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Dishes')),
+      appBar: AppBar(title: Text(l10n.dishes)),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(null),
-        tooltip: 'Add dish',
+        tooltip: l10n.addDish,
         child: const Icon(Icons.add),
       ),
       body: FutureBuilder<_DishesViewData>(
@@ -93,12 +96,13 @@ class _DishesPageState extends State<DishesPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(
+                child: Text(l10n.errorWithMessage('${snapshot.error}')));
           }
 
           final data = snapshot.data!;
           if (data.dishes.isEmpty) {
-            return const Center(child: Text('No dishes yet'));
+            return Center(child: Text(l10n.noDishesYet));
           }
 
           return ListView.separated(
@@ -110,8 +114,10 @@ class _DishesPageState extends State<DishesPage> {
                 dense: true,
                 title: Text(dish.name),
                 subtitle: Text(
-                  'Base servings: ${dish.baseServings} · '
-                  '${_ingredientSummary(dish, data.familyById)}',
+                  l10n.dishSubtitle(
+                    dish.baseServings,
+                    _ingredientSummary(l10n, dish, data.familyById),
+                  ),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _openForm(dish),

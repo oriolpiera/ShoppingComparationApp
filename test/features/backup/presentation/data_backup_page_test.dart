@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 
 import 'package:shopping_comparation_app/features/backup/application/backup_import_service.dart';
 import 'package:shopping_comparation_app/features/backup/application/backup_share_service.dart';
@@ -76,14 +77,17 @@ void main() {
     tester,
   ) async {
     final repository = _FakeBackupRepository();
-    const userMessage = 'Could not share the backup file. Please try again.';
+    const userMessage =
+        'Could not share the backup file. Try again or use Copy JSON.';
 
     await tester.pumpWidget(
       MaterialApp(
         home: DataBackupPage(
           repository: repository,
           onSharePressed: (_) async {
-            throw BackupShareException(userMessage);
+            throw BackupShareException(
+              const AppMessage(AppMessageCode.backupShareFailed),
+            );
           },
         ),
       ),
@@ -104,7 +108,9 @@ void main() {
         home: DataBackupPage(
           repository: repository,
           onSharePressed: (_) async {
-            throw BackupShareException('boom');
+            throw BackupShareException(
+              const AppMessage(AppMessageCode.backupShareFailed),
+            );
           },
           onExported: (_) async {
             exportedCalls += 1;
@@ -400,14 +406,17 @@ void main() {
 
   testWidgets('pickFileAction_showsSnackbarOnPickError', (tester) async {
     final repository = _FakeBackupRepository();
-    const userMessage = 'Could not read the selected backup file. Try again.';
+    const userMessage =
+        'Could not read the selected backup file. Try again or paste the JSON manually.';
 
     await tester.pumpWidget(
       MaterialApp(
         home: DataBackupPage(
           repository: repository,
           onPickFilePressed: () async {
-            throw BackupImportException(userMessage);
+            throw BackupImportException(
+              const AppMessage(AppMessageCode.backupImportReadFailed),
+            );
           },
         ),
       ),

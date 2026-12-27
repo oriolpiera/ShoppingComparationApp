@@ -126,7 +126,10 @@ class _CapturingRepo
     required double quantity,
     required String unitType,
   }) async =>
-      const ScannedPriceRegistrationResult(created: false);
+      const ScannedPriceRegistrationResult(
+        created: false,
+        outcome: ScannedPriceRegistrationOutcome.barcodeRequired,
+      );
 
   @override
   Future<int> resolveProductFamilyIdByName(String familyName) async => 1;

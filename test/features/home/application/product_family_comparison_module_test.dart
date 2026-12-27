@@ -57,7 +57,7 @@ void main() {
     expect(view.items[0].hasInactiveSupermarket, isFalse);
     expect(view.items[1].hasInactiveSupermarket, isTrue);
     expect(view.items[2].hasInactiveSupermarket, isTrue);
-    expect(view.items[2].supermarketName, 'Unknown supermarket');
+    expect(view.items[2].supermarketName, isNull);
   });
 
   test('returns empty summary when no eligible items', () {

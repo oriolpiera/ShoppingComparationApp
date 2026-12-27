@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish.dart';
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish_ingredient.dart';
@@ -141,7 +142,12 @@ void main() {
       expect(preview.items.single.requiredQuantity, closeTo(1, 0.0001));
       expect(
         preview.warnings,
-        contains('Skipped missing dish #99 for 2 planned meals.'),
+        contains(
+          const AppMessage(
+            AppMessageCode.shoppingPreviewMissingDish,
+            {'dishId': 99, 'count': 2},
+          ),
+        ),
       );
     });
 
@@ -186,11 +192,21 @@ void main() {
       expect(preview.items.single.productFamilyId, 1);
       expect(
         preview.warnings,
-        contains('Skipped inactive product family "Old Sugar".'),
+        contains(
+          const AppMessage(
+            AppMessageCode.shoppingPreviewInactiveFamily,
+            {'name': 'Old Sugar'},
+          ),
+        ),
       );
       expect(
         preview.warnings,
-        contains('Skipped missing product family #3 used by Bread.'),
+        contains(
+          const AppMessage(
+            AppMessageCode.shoppingPreviewMissingFamily,
+            {'familyId': 3, 'dishName': 'Bread'},
+          ),
+        ),
       );
     });
 
@@ -206,7 +222,11 @@ void main() {
       expect(preview.items, isEmpty);
       expect(
         preview.warnings,
-        contains('Meal plan household servings must be greater than zero.'),
+        contains(
+          const AppMessage(
+            AppMessageCode.shoppingPreviewHouseholdServingsPositive,
+          ),
+        ),
       );
     });
 
