@@ -6,6 +6,7 @@ import '../../../persistence/domain/entities/product_item.dart';
 import '../../../persistence/domain/repositories/product_item_repository.dart';
 import '../../../products/data/open_prices_price_prefill_service.dart';
 import '../../../products/domain/open_prices_price_validation.dart';
+import '../../application/product_item_external_price_controller.dart';
 import '../product_family_details_action.dart';
 import '../product_family_presentation_helpers.dart';
 
@@ -62,95 +63,73 @@ class ProductItemDetailsPage extends StatefulWidget {
 }
 
 class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
+  late final ProductItemExternalPriceController _externalPriceController;
   bool _isFetchingPrice = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _externalPriceController = ProductItemExternalPriceController(
+      productItemRepository: widget.productItemRepository,
+      pricePrefillService: widget.pricePrefillService,
+    );
+  }
 
   String _yesNo(AppLocalizations l10n, bool value) =>
       value ? l10n.yes : l10n.no;
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   Future<void> _fetchAndCreateLocalPrice() async {
+    if (_isFetchingPrice) return;
     final barcode = widget.item.barcode?.trim();
     if (barcode == null || barcode.isEmpty) return;
 
     setState(() => _isFetchingPrice = true);
-    final prefill =
-        await widget.pricePrefillService.tryGetPricePrefillByBarcode(barcode);
-    if (!mounted) return;
-
-    final l10n = context.l10n;
-    if (prefill == null || prefill.price <= 0) {
-      setState(() => _isFetchingPrice = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.noOpenPricesPriceFound)),
-      );
-      return;
-    }
-
     final locale = WidgetsBinding.instance.platformDispatcher.locale;
-    final failure = validateOpenPricesPrice(
-      priceStoreName: prefill.storeName,
-      priceCountryCode: prefill.countryCode,
-      userCountryCode: locale.countryCode,
-      expectedSupermarketNames: [widget.supermarketName],
-    );
-    if (failure != null) {
-      setState(() => _isFetchingPrice = false);
-      final message = switch (failure.issue) {
-        OpenPricesPriceValidationIssue.differentCountry =>
-          l10n.priceDifferentCountry(failure.value),
-        OpenPricesPriceValidationIssue.storeMismatch =>
-          l10n.priceDifferentSupermarket(failure.value),
-      };
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
-      return;
-    }
-
-    if (prefill.price == widget.item.price) {
-      setState(() => _isFetchingPrice = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.scannedPriceAlreadyCurrent)),
-      );
-      return;
-    }
-
-    final quantity = widget.item.quantity;
-    final updatedItem = ProductItem(
-      name: widget.item.name,
-      isActive: widget.item.isActive,
-      productFamilyId: widget.item.productFamilyId,
-      supermarketId: widget.item.supermarketId,
-      price: prefill.price,
-      quantity: quantity,
-      unitType: widget.item.unitType,
-      pricePerQuantity: quantity == 0 ? 0 : prefill.price / quantity,
-      dateAdded: DateTime.now(),
-      isCurrentPrice: true,
-      barcode: widget.item.barcode,
-      packageQuantityAmount: widget.item.packageQuantityAmount,
-      packageQuantityUnit: widget.item.packageQuantityUnit,
-      normalizedMeasurementUnit: widget.item.normalizedMeasurementUnit,
-    );
-
     try {
-      await widget.productItemRepository.saveProductItem(updatedItem);
+      final result = await _externalPriceController.fetchAndCreateLocalPrice(
+        item: widget.item,
+        supermarketName: widget.supermarketName,
+        userCountryCode: locale.countryCode,
+      );
+      if (!mounted) return;
+      setState(() => _isFetchingPrice = false);
+
+      final l10n = context.l10n;
+      switch (result.outcome) {
+        case ProductItemExternalPriceOutcome.noPriceFound:
+          _showMessage(l10n.noOpenPricesPriceFound);
+          return;
+        case ProductItemExternalPriceOutcome.rejected:
+          final failure = result.validationFailure!;
+          final message = switch (failure.issue) {
+            OpenPricesPriceValidationIssue.differentCountry =>
+              l10n.priceDifferentCountry(failure.value),
+            OpenPricesPriceValidationIssue.storeMismatch =>
+              l10n.priceDifferentSupermarket(failure.value),
+          };
+          _showMessage(message);
+          return;
+        case ProductItemExternalPriceOutcome.alreadyCurrent:
+          _showMessage(l10n.scannedPriceAlreadyCurrent);
+          return;
+        case ProductItemExternalPriceOutcome.created:
+          _showMessage(l10n.scannedPriceNewCurrent);
+          final route = ModalRoute.of(context);
+          if (route != null && route.isCurrent) {
+            Navigator.pop(context, ProductItemDetailsAction.priceUpdated);
+          }
+          return;
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _isFetchingPrice = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.couldNotSaveOpenPricesPrice)),
-      );
-      return;
-    }
-    if (!mounted) return;
-
-    setState(() => _isFetchingPrice = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.scannedPriceNewCurrent)),
-    );
-    final route = ModalRoute.of(context);
-    if (route != null && route.isCurrent) {
-      Navigator.pop(context, ProductItemDetailsAction.priceUpdated);
+      _showMessage(context.l10n.couldNotSaveOpenPricesPrice);
     }
   }
 
