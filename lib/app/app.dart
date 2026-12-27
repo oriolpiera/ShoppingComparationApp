@@ -36,7 +36,7 @@ class PriceComparatorApp extends StatelessWidget {
       onGenerateTitle: (context) => context.l10n.appTitle,
       theme: ThemeData(useMaterial3: true),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+      supportedLocales: supportedAppLocales,
       home: HomePage(
         shareService: resolvedShare,
         importService: resolvedImport,

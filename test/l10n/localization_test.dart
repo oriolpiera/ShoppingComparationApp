@@ -48,6 +48,27 @@ void main() {
     );
   });
 
+  testWidgets('falls back to English for unsupported device locale', (
+    tester,
+  ) async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = DriftPersistenceRepository.fromDatabase(db);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: supportedAppLocales,
+        home: HomePage(repository: repository),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shopping Comparator'), findsOneWidget);
+    expect(find.text('Comparador de la compra'), findsNothing);
+  });
+
   testWidgets('renders the Catalan UI when locale is ca', (tester) async {
     final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

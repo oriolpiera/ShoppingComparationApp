@@ -5,6 +5,12 @@ import 'generated/app_localizations.dart';
 
 export 'generated/app_localizations.dart';
 
+/// Supported locales in fallback order.
+///
+/// English must stay first so unsupported device languages resolve to English
+/// instead of the alphabetically first generated locale.
+const supportedAppLocales = <Locale>[Locale('en'), Locale('ca')];
+
 /// Localization access that falls back to English when no delegate is
 /// installed (for example, isolated widget tests that build a bare
 /// `MaterialApp`).
