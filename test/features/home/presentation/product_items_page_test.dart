@@ -71,6 +71,51 @@ void main() {
     expect(find.textContaining('Active apples'), findsOneWidget);
     expect(find.textContaining('Old bread'), findsOneWidget);
   });
+
+  testWidgets('editing an inactive product item keeps it inactive', (
+    tester,
+  ) async {
+    final repository = _ProductsRepository(
+      items: [
+        ProductItem(
+          id: 2,
+          name: 'Old bread',
+          isActive: false,
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 1,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 1,
+          dateAdded: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Inactive'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Old bread'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(repository.lastSavedItem, isNotNull);
+    expect(repository.lastSavedItem!.isActive, isFalse);
+  });
 }
 
 class _ProductsRepository
@@ -82,6 +127,7 @@ class _ProductsRepository
   _ProductsRepository({required this.items});
 
   final List<ProductItem> items;
+  ProductItem? lastSavedItem;
 
   @override
   Future<List<ProductItem>> getProductItems({
@@ -92,7 +138,10 @@ class _ProductsRepository
       List<ProductItem>.of(items);
 
   @override
-  Future<int> saveProductItem(ProductItem item) async => item.id ?? 0;
+  Future<int> saveProductItem(ProductItem item) async {
+    lastSavedItem = item;
+    return item.id ?? 0;
+  }
 
   @override
   Future<int> saveQuickProductItem({
@@ -111,7 +160,14 @@ class _ProductsRepository
   Future<List<ProductFamily>> getProductFamilies({
     bool onlyActive = true,
   }) async =>
-      const [ProductFamily(id: 1, name: 'Bakery')];
+      const [
+        ProductFamily(
+          id: 1,
+          name: 'Bakery',
+          shoppingUnit: 'kilogram',
+          purchaseMode: 'packaged',
+        ),
+      ];
 
   @override
   Future<int> saveProductFamily(ProductFamily family) async => 1;

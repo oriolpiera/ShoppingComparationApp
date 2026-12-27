@@ -591,7 +591,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
           ProductItem(
             id: item.id,
             name: name,
-            isActive: true,
+            isActive: item.isActive,
             productFamilyId: resolvedFamilyId,
             supermarketId: supermarketId,
             price: price,
