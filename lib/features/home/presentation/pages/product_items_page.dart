@@ -10,10 +10,9 @@ import '../../../persistence/domain/repositories/price_record_repository.dart';
 import '../../../persistence/domain/repositories/product_family_repository.dart';
 import '../../../persistence/domain/repositories/product_item_repository.dart';
 import '../../../persistence/domain/repositories/supermarket_repository.dart';
-import '../../../products/application/family_lookup.dart';
+import '../../../products/application/product_item_capture_module.dart';
 import '../../../products/data/open_food_facts_name_prefill_service.dart';
 import '../../../products/data/open_prices_price_prefill_service.dart';
-import '../../../products/domain/validation/product_item_validation.dart';
 import '../../../products/presentation/barcode_matches_page.dart';
 import '../../../products/presentation/product_item_capture_form_support.dart';
 import '../../../persistence/domain/entities/supermarket.dart';
@@ -47,12 +46,17 @@ class ProductItemsPage extends StatefulWidget {
 
 class _ProductItemsPageState extends State<ProductItemsPage> {
   final _queryController = TextEditingController();
+  late final ProductItemCaptureModule _captureModule;
   late Future<_ProductContext> _future;
   ActiveStatusFilter _activeFilter = ActiveStatusFilter.active;
 
   @override
   void initState() {
     super.initState();
+    _captureModule = ProductItemCaptureModule(
+      productItemRepository: widget.productItemRepository,
+      productFamilyRepository: widget.productFamilyRepository,
+    );
     _future = _load();
   }
 
@@ -406,7 +410,14 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
     bool defaultFreshCapture = false,
   }) async {
     final l10n = context.l10n;
-    if (data.supermarkets.isEmpty) {
+    final defaults = _captureModule.buildDefaults(
+      item: item,
+      families: data.families,
+      supermarkets: data.supermarkets,
+      lastUsedSupermarketId: data.lastUsedSupermarketId,
+      defaultFreshCapture: defaultFreshCapture,
+    );
+    if (defaults == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.needAtLeastOneSupermarketFirst)),
@@ -415,32 +426,15 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
       return;
     }
 
-    final familyById = {
-      for (final family in data.families)
-        if (family.id != null) family.id!: family,
-    };
-
-    final nameController = TextEditingController(text: item?.name ?? '');
-    final priceController = TextEditingController(
-      text: item == null ? '' : item.price.toString(),
-    );
+    final nameController = TextEditingController(text: defaults.name);
+    final priceController = TextEditingController(text: defaults.priceText);
     final quantityController = TextEditingController(
-      text: item == null ? '' : item.quantity.toString(),
+      text: defaults.quantityText,
     );
-    var unitType = normalizeUnitTypeForDisplay(item?.unitType ?? 'kg');
-    var isFreshCapture = item == null && defaultFreshCapture;
-    final familyController = TextEditingController(
-      text: item == null ? '' : (familyById[item.productFamilyId]?.name ?? ''),
-    );
-
-    final activeMarketIds =
-        data.supermarkets.where((s) => s.id != null).map((s) => s.id!).toSet();
-    final fallbackMarketId = data.supermarkets.first.id!;
-    var supermarketId = item?.supermarketId ??
-        ((data.lastUsedSupermarketId != null &&
-                activeMarketIds.contains(data.lastUsedSupermarketId))
-            ? data.lastUsedSupermarketId!
-            : fallbackMarketId);
+    var unitType = defaults.unitType;
+    var isFreshCapture = defaults.isFreshCapture;
+    final familyController = TextEditingController(text: defaults.familyName);
+    var supermarketId = defaults.supermarketId;
 
     final save = await showDialog<bool>(
       context: context,
@@ -531,87 +525,34 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
       ),
     );
 
-    final name = nameController.text.trim();
-    final familyName = familyController.text.trim();
-    final price = double.tryParse(priceController.text.trim());
-    final quantity = double.tryParse(quantityController.text.trim());
-    if (save == true &&
-        name.isNotEmpty &&
-        familyName.isNotEmpty &&
-        price != null &&
-        price > 0 &&
-        quantity != null &&
-        quantity > 0) {
-      final refreshedFamilies =
-          await widget.productFamilyRepository.getProductFamilies(
-        onlyActive: true,
-      );
-      final existingFamily = findExistingFamilyByName(
-        families: refreshedFamilies,
-        familyName: familyName,
-      );
-      final selectedFamily = existingFamily ?? ProductFamily(name: familyName);
-      final familyError = validateItemForFamily(
-        family: selectedFamily,
-        quantity: quantity,
+    if (save != true) {
+      return;
+    }
+
+    final result = await _captureModule.save(
+      item: item,
+      submission: ProductItemCaptureSubmission(
+        name: nameController.text,
+        familyName: familyController.text,
+        priceText: priceController.text,
+        quantityText: quantityController.text,
         unitType: unitType,
-      );
-      if (familyError != null) {
-        if (mounted) {
-          showValidationSnackBar(
-            context,
-            localizeAppMessage(context.l10n, familyError),
-          );
-        }
-        return;
-      }
+        supermarketId: supermarketId,
+        isFreshCapture: isFreshCapture,
+      ),
+    );
 
-      final storedUnitType = normalizeUnitTypeForStorage(unitType);
-
-      if (item == null) {
-        final capturePurchaseMode = isFreshCapture
-            ? (normalizeUnitTypeForComparison(storedUnitType) == 'unit'
-                ? 'piece'
-                : 'weighted')
-            : null;
-        final familyId = existingFamily?.id ??
-            await widget.productFamilyRepository
-                .resolveProductFamilyIdByName(familyName);
-        await widget.productItemRepository.saveQuickProductItem(
-          productName: name,
-          familyId: familyId,
-          supermarketId: supermarketId,
-          price: price,
-          quantity: quantity,
-          unitType: storedUnitType,
-          purchaseMode: capturePurchaseMode,
-        );
-      } else {
-        final resolvedFamilyId = existingFamily?.id ??
-            await widget.productFamilyRepository
-                .resolveProductFamilyIdByName(familyName);
-        await widget.productItemRepository.saveProductItem(
-          ProductItem(
-            id: item.id,
-            name: name,
-            isActive: item.isActive,
-            productFamilyId: resolvedFamilyId,
-            supermarketId: supermarketId,
-            price: price,
-            quantity: quantity,
-            unitType: storedUnitType,
-            pricePerQuantity: quantity == 0 ? 0 : price / quantity,
-            packageQuantityAmount: quantity,
-            packageQuantityUnit: storedUnitType,
-            normalizedMeasurementUnit: normalizeUnitTypeForComparison(
-              storedUnitType,
-            ),
-            dateAdded: item.dateAdded,
-            isCurrentPrice: true,
-            barcode: item.barcode,
-          ),
+    if (result.outcome == ProductItemCaptureOutcome.validationFailed) {
+      if (mounted) {
+        showValidationSnackBar(
+          context,
+          localizeAppMessage(context.l10n, result.message!),
         );
       }
+      return;
+    }
+
+    if (result.outcome == ProductItemCaptureOutcome.saved) {
       _refresh();
     }
   }
