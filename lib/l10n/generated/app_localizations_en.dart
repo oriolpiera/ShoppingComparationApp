@@ -113,6 +113,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get active => 'Active';
 
   @override
+  String get inactive => 'Inactive';
+
+  @override
+  String get all => 'All';
+
+  @override
   String get retry => 'Retry';
 
   @override
@@ -442,7 +448,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteDishTitle => 'Delete dish?';
 
   @override
-  String get deleteDishBody => 'This will delete the dish and its ingredients.';
+  String get deleteDishBody => 'This will mark the dish as inactive.';
 
   @override
   String get couldNotSaveDish => 'Could not save dish. Please try again.';
@@ -604,8 +610,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteMealPlanTitle => 'Delete meal plan?';
 
   @override
-  String get deleteMealPlanBody =>
-      'This will delete the meal plan, its meal slots, and planned meals.';
+  String get deleteMealPlanBody => 'This will mark the meal plan as inactive.';
 
   @override
   String get couldNotSaveMealPlan =>
@@ -846,6 +851,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String warningShoppingPreviewInactiveFamily(String name) {
     return 'Skipped inactive product family \"$name\".';
+  }
+
+  @override
+  String warningShoppingPreviewInactiveDish(String name) {
+    return 'Skipped inactive dish \"$name\".';
   }
 
   @override

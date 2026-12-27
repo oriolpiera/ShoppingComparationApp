@@ -34,6 +34,7 @@ class DriftDishRepository implements DishRepository {
             id: row.id,
             name: row.nom,
             baseServings: row.baseServings,
+            isActive: row.actiu,
             ingredients: ingredientsByDishId[row.id] ?? const [],
           ),
         )
@@ -69,6 +70,7 @@ class DriftDishRepository implements DishRepository {
           DishTableCompanion(
             nom: Value(dish.name.trim()),
             baseServings: Value(dish.baseServings),
+            actiu: Value(dish.isActive),
           ),
         );
       } else {
@@ -78,6 +80,7 @@ class DriftDishRepository implements DishRepository {
             id: Value(dishId),
             nom: Value(dish.name.trim()),
             baseServings: Value(dish.baseServings),
+            actiu: Value(dish.isActive),
           ),
         );
         await dao.deleteDishIngredientsByDishId(dishId);
@@ -99,10 +102,6 @@ class DriftDishRepository implements DishRepository {
 
   @override
   Future<void> deleteDish(int dishId) async {
-    await dao.db.transaction(() async {
-      await dao.deletePlannedMealsByDishId(dishId);
-      await dao.deleteDishIngredientsByDishId(dishId);
-      await dao.deleteDishById(dishId);
-    });
+    await dao.setDishActive(dishId, false);
   }
 }

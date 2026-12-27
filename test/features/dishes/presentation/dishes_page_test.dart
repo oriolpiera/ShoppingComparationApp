@@ -713,8 +713,95 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(dishRepository.dishes, isEmpty);
+    expect(dishRepository.dishes, hasLength(1));
+    expect(dishRepository.dishes.single.isActive, isFalse);
     expect(find.text('No dishes yet'), findsOneWidget);
+  });
+
+  testWidgets('filters dishes by active status with active default', (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Pancakes',
+          baseServings: 2,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 1),
+          ],
+        ),
+        const Dish(
+          id: 2,
+          name: 'Old soup',
+          baseServings: 2,
+          isActive: false,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 1),
+          ],
+        ),
+      ],
+    );
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pancakes'), findsOneWidget);
+    expect(find.text('Old soup'), findsNothing);
+
+    await tester.tap(find.text('Inactive'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pancakes'), findsNothing);
+    expect(find.text('Old soup'), findsOneWidget);
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pancakes'), findsOneWidget);
+    expect(find.text('Old soup'), findsOneWidget);
+  });
+
+  testWidgets('edits active status from the dish form', (tester) async {
+    final dishRepository = _FakeDishRepository(
+      dishes: [
+        const Dish(
+          id: 1,
+          name: 'Toast',
+          baseServings: 1,
+          ingredients: [
+            DishIngredient(productFamilyId: 1, quantity: 1),
+          ],
+        ),
+      ],
+    );
+    final familyRepository = _FakeProductFamilyRepository(
+      families: const [
+        ProductFamily(id: 1, name: 'Bread', shoppingUnit: 'kilogram'),
+      ],
+    );
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Toast'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes.single.isActive, isFalse);
+    expect(find.text('No dishes yet'), findsOneWidget);
+
+    await tester.tap(find.text('Inactive'));
+    await tester.pumpAndSettle();
+    expect(find.text('Toast'), findsOneWidget);
   });
 }
 
@@ -768,6 +855,7 @@ class _FakeDishRepository implements DishRepository {
       id: id,
       name: dish.name,
       baseServings: dish.baseServings,
+      isActive: dish.isActive,
       ingredients: List<DishIngredient>.of(dish.ingredients),
     );
     final index = dishes.indexWhere((existing) => existing.id == id);
@@ -784,7 +872,16 @@ class _FakeDishRepository implements DishRepository {
     if (onDeleteDish != null) {
       await onDeleteDish!(dishId);
     }
-    dishes.removeWhere((dish) => dish.id == dishId);
+    final index = dishes.indexWhere((dish) => dish.id == dishId);
+    if (index < 0) return;
+    final dish = dishes[index];
+    dishes[index] = Dish(
+      id: dish.id,
+      name: dish.name,
+      baseServings: dish.baseServings,
+      isActive: false,
+      ingredients: dish.ingredients,
+    );
   }
 }
 

@@ -225,6 +225,60 @@ void main() {
     expect(shoppingListRepository.quantityForFamily(9), 3);
   });
 
+  testWidgets('shows inactive dishes visibly and skips them', (tester) async {
+    final shoppingListRepository = _FakeShoppingListRepository();
+    final plan = MealPlan(
+      id: 1,
+      startDate: DateTime(2026, 1, 1),
+      durationDays: 7,
+      householdServings: 2,
+      mealSlots: const [MealSlot(id: 10, name: 'Lunch', sortOrder: 0)],
+      plannedMeals: const [
+        PlannedMeal(dayIndex: 0, mealSlotId: 10, dishId: 1),
+        PlannedMeal(dayIndex: 1, mealSlotId: 10, dishId: 2),
+      ],
+    );
+
+    await tester.pumpWidget(
+      _buildDetailPage(
+        mealPlanRepository: _FakeMealPlanRepository(plans: [plan]),
+        dishRepository: _FakeDishRepository(
+          dishes: const [
+            Dish(
+              id: 1,
+              name: 'Pasta',
+              baseServings: 2,
+              ingredients: [DishIngredient(productFamilyId: 1, quantity: 1)],
+            ),
+            Dish(
+              id: 2,
+              name: 'Old soup',
+              baseServings: 2,
+              isActive: false,
+              ingredients: [DishIngredient(productFamilyId: 2, quantity: 1)],
+            ),
+          ],
+        ),
+        productFamilyRepository: _FakeProductFamilyRepository(
+          families: const [
+            ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+            ProductFamily(id: 2, name: 'Milk', shoppingUnit: 'liter'),
+          ],
+        ),
+        shoppingListRepository: shoppingListRepository,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Generate shopping list'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Flour'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.text('Skipped inactive dish "Old soup".'), findsOneWidget);
+    expect(shoppingListRepository.addCalls, isEmpty);
+  });
+
   testWidgets('disables confirmation when no shopping needs are generated', (
     tester,
   ) async {

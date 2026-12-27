@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:shopping_comparation_app/core/database/drift_database.dart';
+import 'package:shopping_comparation_app/core/localization/app_message.dart';
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish.dart';
 import 'package:shopping_comparation_app/features/dishes/domain/entities/dish_ingredient.dart';
 import 'package:shopping_comparation_app/features/meal_plans/domain/entities/meal_plan.dart';
@@ -118,6 +119,79 @@ void main() {
     expect(
       entries.singleWhere((e) => e.productFamilyId == eggsId).quantity,
       5,
+    );
+  });
+
+  test('preview skips inactive dishes while keeping active ones', () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = DriftPersistenceRepository.fromDatabase(db);
+
+    final flourId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final dishId = await repository.dishRepository.saveDish(
+      Dish(
+        name: 'Pasta',
+        baseServings: 2,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 1),
+        ],
+      ),
+    );
+    final inactiveDishId = await repository.dishRepository.saveDish(
+      Dish(
+        name: 'Retired dish',
+        baseServings: 2,
+        isActive: false,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 1),
+        ],
+      ),
+    );
+    final planId = await repository.mealPlanRepository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 2,
+        mealSlots: const [MealSlot(name: 'Lunch')],
+      ),
+    );
+    final planWithSlots =
+        await repository.mealPlanRepository.getMealPlanById(planId);
+    await repository.mealPlanRepository.assignPlannedMeal(
+      mealPlanId: planId,
+      mealSlotId: planWithSlots!.mealSlots.single.id!,
+      dayIndex: 0,
+      dishId: dishId,
+    );
+    await repository.mealPlanRepository.assignPlannedMeal(
+      mealPlanId: planId,
+      mealSlotId: planWithSlots.mealSlots.single.id!,
+      dayIndex: 1,
+      dishId: inactiveDishId,
+    );
+
+    final plan = await repository.mealPlanRepository.getMealPlanById(planId);
+    final dishes = await repository.dishRepository.getDishes();
+    final families = await repository.productFamilyRepository
+        .getProductFamilies(onlyActive: false);
+    final preview = buildMealPlanShoppingPreview(
+      plan: plan!,
+      dishes: dishes,
+      families: families,
+    );
+
+    expect(preview.items, hasLength(1));
+    expect(preview.items.single.requiredQuantity, closeTo(1, 0.0001));
+    expect(
+      preview.warnings,
+      contains(
+        const AppMessage(
+          AppMessageCode.shoppingPreviewInactiveDish,
+          {'name': 'Retired dish'},
+        ),
+      ),
     );
   });
 

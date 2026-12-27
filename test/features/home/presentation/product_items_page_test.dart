@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:shopping_comparation_app/features/home/presentation/pages/product_items_page.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/barcode_match_result.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/product_family.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/product_item.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/scanned_price_registration_result.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/entities/supermarket.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/repositories/price_record_repository.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/repositories/product_family_repository.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/repositories/product_item_repository.dart';
+import 'package:shopping_comparation_app/features/persistence/domain/repositories/supermarket_repository.dart';
+
+void main() {
+  testWidgets('filters product items by active status with active default', (
+    tester,
+  ) async {
+    final repository = _ProductsRepository(
+      items: [
+        ProductItem(
+          id: 1,
+          name: 'Active apples',
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 2,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 2,
+          dateAdded: DateTime(2026, 1, 2),
+        ),
+        ProductItem(
+          id: 2,
+          name: 'Old bread',
+          isActive: false,
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 1,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 1,
+          dateAdded: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Active apples'), findsOneWidget);
+    expect(find.textContaining('Old bread'), findsNothing);
+
+    await tester.tap(find.text('Inactive'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Active apples'), findsNothing);
+    expect(find.textContaining('Old bread'), findsOneWidget);
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Active apples'), findsOneWidget);
+    expect(find.textContaining('Old bread'), findsOneWidget);
+  });
+}
+
+class _ProductsRepository
+    implements
+        ProductItemRepository,
+        ProductFamilyRepository,
+        SupermarketRepository,
+        PriceRecordRepository {
+  _ProductsRepository({required this.items});
+
+  final List<ProductItem> items;
+
+  @override
+  Future<List<ProductItem>> getProductItems({
+    int? productFamilyId,
+    int? supermarketId,
+    bool onlyCurrentPrice = true,
+  }) async =>
+      List<ProductItem>.of(items);
+
+  @override
+  Future<int> saveProductItem(ProductItem item) async => item.id ?? 0;
+
+  @override
+  Future<int> saveQuickProductItem({
+    required String productName,
+    required int familyId,
+    required int supermarketId,
+    required double price,
+    required double quantity,
+    required String unitType,
+    String? purchaseMode,
+    String? barcode,
+  }) async =>
+      0;
+
+  @override
+  Future<List<ProductFamily>> getProductFamilies({
+    bool onlyActive = true,
+  }) async =>
+      const [ProductFamily(id: 1, name: 'Bakery')];
+
+  @override
+  Future<int> saveProductFamily(ProductFamily family) async => 1;
+
+  @override
+  Future<int> resolveProductFamilyIdByName(String familyName) async => 1;
+
+  @override
+  Future<int?> findProductFamilyIdByName(String familyName) async => 1;
+
+  @override
+  Future<List<ProductFamily>> getActiveShoppingFamilies() async => const [];
+
+  @override
+  Future<List<Supermarket>> getSupermarkets({bool onlyActive = true}) async =>
+      const [Supermarket(id: 1, name: 'Market')];
+
+  @override
+  Future<int> saveSupermarket(Supermarket supermarket) async => 1;
+
+  @override
+  Future<int?> getLastUsedSupermarketId() async => 1;
+
+  @override
+  Future<List<BarcodeMatchResult>> findCurrentActiveByBarcode(
+    String barcode,
+  ) async =>
+      const [];
+
+  @override
+  Future<ScannedPriceRegistrationResult> registerScannedPrice({
+    required String barcode,
+    required String productName,
+    required int familyId,
+    required int supermarketId,
+    required double price,
+    required double quantity,
+    required String unitType,
+  }) async =>
+      const ScannedPriceRegistrationResult(
+        created: false,
+        outcome: ScannedPriceRegistrationOutcome.barcodeRequired,
+      );
+}

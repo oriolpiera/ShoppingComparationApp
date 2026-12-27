@@ -24,6 +24,7 @@ enum AppMessageCode {
   shoppingPreviewHouseholdServingsPositive,
   shoppingPreviewMissingFamily,
   shoppingPreviewInactiveFamily,
+  shoppingPreviewInactiveDish,
   shoppingPreviewMissingDish,
   shoppingPreviewInvalidDishServings,
   scannedPriceBarcodeRequired,

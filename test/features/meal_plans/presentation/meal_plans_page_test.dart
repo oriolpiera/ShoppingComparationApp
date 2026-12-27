@@ -252,8 +252,91 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(mealPlanRepository.plans, isEmpty);
+    expect(mealPlanRepository.plans, hasLength(1));
+    expect(mealPlanRepository.plans.single.isActive, isFalse);
     expect(find.text('No meal plans yet'), findsOneWidget);
+  });
+
+  testWidgets('filters meal plans by active status with active default', (
+    tester,
+  ) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 2,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+        MealPlan(
+          id: 2,
+          startDate: DateTime(2026, 2, 1),
+          durationDays: 14,
+          householdServings: 4,
+          isActive: false,
+          mealSlots: const [MealSlot(id: 20, name: 'Dinner')],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('7-day meal plan'), findsOneWidget);
+    expect(find.text('14-day meal plan'), findsNothing);
+
+    await tester.tap(find.text('Inactive'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('7-day meal plan'), findsNothing);
+    expect(find.text('14-day meal plan'), findsOneWidget);
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('7-day meal plan'), findsOneWidget);
+    expect(find.text('14-day meal plan'), findsOneWidget);
+  });
+
+  testWidgets('edits active status from the meal plan form', (tester) async {
+    final mealPlanRepository = _FakeMealPlanRepository(
+      plans: [
+        MealPlan(
+          id: 1,
+          startDate: DateTime(2026, 1, 1),
+          durationDays: 7,
+          householdServings: 2,
+          mealSlots: const [MealSlot(id: 10, name: 'Lunch')],
+        ),
+      ],
+    );
+    final dishRepository = _FakeDishRepository();
+
+    await tester.pumpWidget(
+      _buildMealPlansApp(mealPlanRepository, dishRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('7-day meal plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Edit meal plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(mealPlanRepository.savedPlans.single.isActive, isFalse);
+    expect(mealPlanRepository.plans.single.isActive, isFalse);
+    expect(find.text('No meal plans yet'), findsOneWidget);
+
+    await tester.tap(find.text('Inactive'));
+    await tester.pumpAndSettle();
+    expect(find.text('7-day meal plan'), findsOneWidget);
   });
 
   testWidgets('assigns, changes, repeats and removes dishes in day slots', (
@@ -1219,6 +1302,7 @@ class _FakeMealPlanRepository implements MealPlanRepository {
       startDate: plan.startDate,
       durationDays: plan.durationDays,
       householdServings: plan.householdServings,
+      isActive: plan.isActive,
       mealSlots: slots,
       plannedMeals: meals,
     );
@@ -1232,7 +1316,18 @@ class _FakeMealPlanRepository implements MealPlanRepository {
 
   @override
   Future<void> deleteMealPlan(int mealPlanId) async {
-    plans.removeWhere((plan) => plan.id == mealPlanId);
+    final index = plans.indexWhere((plan) => plan.id == mealPlanId);
+    if (index < 0) return;
+    final plan = plans[index];
+    plans[index] = MealPlan(
+      id: plan.id,
+      startDate: plan.startDate,
+      durationDays: plan.durationDays,
+      householdServings: plan.householdServings,
+      isActive: false,
+      mealSlots: plan.mealSlots,
+      plannedMeals: plan.plannedMeals,
+    );
   }
 
   @override
@@ -1267,6 +1362,7 @@ class _FakeMealPlanRepository implements MealPlanRepository {
       startDate: plan.startDate,
       durationDays: plan.durationDays,
       householdServings: plan.householdServings,
+      isActive: plan.isActive,
       mealSlots: plan.mealSlots,
       plannedMeals: meals,
     );
@@ -1292,6 +1388,7 @@ class _FakeMealPlanRepository implements MealPlanRepository {
       startDate: plan.startDate,
       durationDays: plan.durationDays,
       householdServings: plan.householdServings,
+      isActive: plan.isActive,
       mealSlots: plan.mealSlots,
       plannedMeals: meals,
     );
@@ -1315,6 +1412,7 @@ class _FakeDishRepository implements DishRepository {
         id: id,
         name: dish.name,
         baseServings: dish.baseServings,
+        isActive: dish.isActive,
         ingredients: List<DishIngredient>.of(dish.ingredients),
       ),
     );
@@ -1323,7 +1421,16 @@ class _FakeDishRepository implements DishRepository {
 
   @override
   Future<void> deleteDish(int dishId) async {
-    dishes.removeWhere((dish) => dish.id == dishId);
+    final index = dishes.indexWhere((dish) => dish.id == dishId);
+    if (index < 0) return;
+    final dish = dishes[index];
+    dishes[index] = Dish(
+      id: dish.id,
+      name: dish.name,
+      baseServings: dish.baseServings,
+      isActive: false,
+      ingredients: dish.ingredients,
+    );
   }
 }
 

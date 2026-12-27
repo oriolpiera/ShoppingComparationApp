@@ -27,7 +27,7 @@ void main() {
       final tableNames = await _tableNames(db);
       expect(tableNames, containsAll(_menuPlanningTables));
       await _expectSeededPreMenuDataPreserved(db);
-      expect(await _userVersion(db), 8);
+      expect(await _userVersion(db), 9);
 
       await db.customStatement(
         "INSERT INTO dish (id, nom, base_servings) VALUES (1, 'Soup', 2);",

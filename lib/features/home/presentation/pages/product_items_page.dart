@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/normalization/unit_normalization.dart';
+import '../../../../core/presentation/active_status_filter.dart';
 import '../../../../core/scanner/mobile_scanner_port.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/entities/product_family.dart';
@@ -47,6 +48,7 @@ class ProductItemsPage extends StatefulWidget {
 class _ProductItemsPageState extends State<ProductItemsPage> {
   final _queryController = TextEditingController();
   late Future<_ProductContext> _future;
+  ActiveStatusFilter _activeFilter = ActiveStatusFilter.active;
 
   @override
   void initState() {
@@ -224,6 +226,14 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
               ),
             ),
           ),
+          ActiveStatusFilterBar(
+            value: _activeFilter,
+            onChanged: (value) {
+              setState(() {
+                _activeFilter = value;
+              });
+            },
+          ),
           Expanded(
             child: FutureBuilder<_ProductContext>(
               future: _future,
@@ -254,7 +264,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
 
                 final query = _queryController.text.toLowerCase().trim();
                 final filtered = data.items
-                    .where((i) => i.isActive)
+                    .where((i) => _activeFilter.matches(i.isActive))
                     .map(
                       (i) => (
                         item: i,

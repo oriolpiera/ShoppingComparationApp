@@ -113,6 +113,12 @@ class AppLocalizationsCa extends AppLocalizations {
   String get active => 'Actiu';
 
   @override
+  String get inactive => 'Inactiu';
+
+  @override
+  String get all => 'Tots';
+
+  @override
   String get retry => 'Torna-ho a provar';
 
   @override
@@ -446,7 +452,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get deleteDishTitle => 'Eliminar el plat?';
 
   @override
-  String get deleteDishBody => 'Això eliminarà el plat i els seus ingredients.';
+  String get deleteDishBody => 'Això marcarà el plat com a inactiu.';
 
   @override
   String get couldNotSaveDish =>
@@ -613,7 +619,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get deleteMealPlanBody =>
-      'Això eliminarà el pla de menjars, les franges d\'àpat i els menjars planificats.';
+      'Això marcarà el pla de menjars com a inactiu.';
 
   @override
   String get couldNotSaveMealPlan =>
@@ -861,6 +867,11 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String warningShoppingPreviewInactiveFamily(String name) {
     return 'S\'ha omès la família de productes inactiva \"$name\".';
+  }
+
+  @override
+  String warningShoppingPreviewInactiveDish(String name) {
+    return 'S\'ha omès el plat inactiu \"$name\".';
   }
 
   @override

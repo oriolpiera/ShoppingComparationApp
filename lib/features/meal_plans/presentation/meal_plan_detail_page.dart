@@ -102,7 +102,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
           widget.mealPlanId,
         );
         if (!mounted) return;
-        if (updated == null) {
+        if (updated == null || !updated.isActive) {
           Navigator.of(context).pop(true);
           return;
         }
@@ -473,8 +473,12 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                   enabled: !_isMutating &&
                       !_isPlanActionInProgress &&
                       !_isGenerating,
-                  onTapSlot: (slot) =>
-                      _pickDish(plan, dayIndex, slot, data.dishes),
+                  onTapSlot: (slot) => _pickDish(
+                    plan,
+                    dayIndex,
+                    slot,
+                    data.dishes.where((dish) => dish.isActive).toList(),
+                  ),
                   onRemoveSlot: (slot) =>
                       _removePlannedMeal(plan, dayIndex, slot),
                 ),

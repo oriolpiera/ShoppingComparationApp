@@ -210,6 +210,55 @@ void main() {
       );
     });
 
+    test('warns about inactive dishes and skips their needs', () {
+      final plan = MealPlan(
+        id: 1,
+        durationDays: 7,
+        householdServings: 2,
+        plannedMeals: const [
+          PlannedMeal(dayIndex: 0, mealSlotId: 10, dishId: 1),
+          PlannedMeal(dayIndex: 1, mealSlotId: 10, dishId: 2),
+        ],
+      );
+      const dishes = [
+        Dish(
+          id: 1,
+          name: 'Bread',
+          baseServings: 2,
+          ingredients: [DishIngredient(productFamilyId: 1, quantity: 1)],
+        ),
+        Dish(
+          id: 2,
+          name: 'Old soup',
+          baseServings: 2,
+          isActive: false,
+          ingredients: [DishIngredient(productFamilyId: 2, quantity: 1)],
+        ),
+      ];
+      const families = [
+        ProductFamily(id: 1, name: 'Flour', shoppingUnit: 'kilogram'),
+        ProductFamily(id: 2, name: 'Milk', shoppingUnit: 'liter'),
+      ];
+
+      final preview = buildMealPlanShoppingPreview(
+        plan: plan,
+        dishes: dishes,
+        families: families,
+      );
+
+      expect(preview.items, hasLength(1));
+      expect(preview.items.single.productFamilyId, 1);
+      expect(
+        preview.warnings,
+        contains(
+          const AppMessage(
+            AppMessageCode.shoppingPreviewInactiveDish,
+            {'name': 'Old soup'},
+          ),
+        ),
+      );
+    });
+
     test('warns when household servings are invalid', () {
       const plan = MealPlan(id: 1, durationDays: 7, householdServings: 0);
 

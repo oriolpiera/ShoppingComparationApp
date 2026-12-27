@@ -165,6 +165,12 @@ class PersistenceDao {
     return db.into(db.dishTable).insertOnConflictUpdate(companion);
   }
 
+  Future<void> setDishActive(int dishId, bool isActive) async {
+    await (db.update(db.dishTable)..where((t) => t.id.equals(dishId))).write(
+      DishTableCompanion(actiu: Value(isActive)),
+    );
+  }
+
   Future<List<DishIngredientTableData>> getDishIngredients({int? dishId}) {
     final query = db.select(db.dishIngredientTable)
       ..orderBy([(t) => OrderingTerm.asc(t.id)]);
@@ -203,6 +209,11 @@ class PersistenceDao {
 
   Future<int> saveMealPlan(MealPlanTableCompanion companion) {
     return db.into(db.mealPlanTable).insertOnConflictUpdate(companion);
+  }
+
+  Future<void> setMealPlanActive(int mealPlanId, bool isActive) async {
+    await (db.update(db.mealPlanTable)..where((t) => t.id.equals(mealPlanId)))
+        .write(MealPlanTableCompanion(actiu: Value(isActive)));
   }
 
   Future<void> deleteMealPlanById(int mealPlanId) async {

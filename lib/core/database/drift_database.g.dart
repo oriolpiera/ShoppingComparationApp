@@ -3625,8 +3625,17 @@ class $DishTableTable extends DishTable
   late final GeneratedColumn<int> baseServings = GeneratedColumn<int>(
       'base_servings', aliasedName, false,
       type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _actiuMeta = const VerificationMeta('actiu');
   @override
-  List<GeneratedColumn> get $columns => [id, nom, baseServings];
+  late final GeneratedColumn<bool> actiu = GeneratedColumn<bool>(
+      'actiu', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("actiu" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns => [id, nom, baseServings, actiu];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3654,6 +3663,10 @@ class $DishTableTable extends DishTable
     } else if (isInserting) {
       context.missing(_baseServingsMeta);
     }
+    if (data.containsKey('actiu')) {
+      context.handle(
+          _actiuMeta, actiu.isAcceptableOrUnknown(data['actiu']!, _actiuMeta));
+    }
     return context;
   }
 
@@ -3669,6 +3682,8 @@ class $DishTableTable extends DishTable
           .read(DriftSqlType.string, data['${effectivePrefix}nom'])!,
       baseServings: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}base_servings'])!,
+      actiu: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}actiu'])!,
     );
   }
 
@@ -3682,14 +3697,19 @@ class DishTableData extends DataClass implements Insertable<DishTableData> {
   final int id;
   final String nom;
   final int baseServings;
+  final bool actiu;
   const DishTableData(
-      {required this.id, required this.nom, required this.baseServings});
+      {required this.id,
+      required this.nom,
+      required this.baseServings,
+      required this.actiu});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['nom'] = Variable<String>(nom);
     map['base_servings'] = Variable<int>(baseServings);
+    map['actiu'] = Variable<bool>(actiu);
     return map;
   }
 
@@ -3698,6 +3718,7 @@ class DishTableData extends DataClass implements Insertable<DishTableData> {
       id: Value(id),
       nom: Value(nom),
       baseServings: Value(baseServings),
+      actiu: Value(actiu),
     );
   }
 
@@ -3708,6 +3729,7 @@ class DishTableData extends DataClass implements Insertable<DishTableData> {
       id: serializer.fromJson<int>(json['id']),
       nom: serializer.fromJson<String>(json['nom']),
       baseServings: serializer.fromJson<int>(json['baseServings']),
+      actiu: serializer.fromJson<bool>(json['actiu']),
     );
   }
   @override
@@ -3717,14 +3739,17 @@ class DishTableData extends DataClass implements Insertable<DishTableData> {
       'id': serializer.toJson<int>(id),
       'nom': serializer.toJson<String>(nom),
       'baseServings': serializer.toJson<int>(baseServings),
+      'actiu': serializer.toJson<bool>(actiu),
     };
   }
 
-  DishTableData copyWith({int? id, String? nom, int? baseServings}) =>
+  DishTableData copyWith(
+          {int? id, String? nom, int? baseServings, bool? actiu}) =>
       DishTableData(
         id: id ?? this.id,
         nom: nom ?? this.nom,
         baseServings: baseServings ?? this.baseServings,
+        actiu: actiu ?? this.actiu,
       );
   DishTableData copyWithCompanion(DishTableCompanion data) {
     return DishTableData(
@@ -3733,6 +3758,7 @@ class DishTableData extends DataClass implements Insertable<DishTableData> {
       baseServings: data.baseServings.present
           ? data.baseServings.value
           : this.baseServings,
+      actiu: data.actiu.present ? data.actiu.value : this.actiu,
     );
   }
 
@@ -3741,55 +3767,66 @@ class DishTableData extends DataClass implements Insertable<DishTableData> {
     return (StringBuffer('DishTableData(')
           ..write('id: $id, ')
           ..write('nom: $nom, ')
-          ..write('baseServings: $baseServings')
+          ..write('baseServings: $baseServings, ')
+          ..write('actiu: $actiu')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nom, baseServings);
+  int get hashCode => Object.hash(id, nom, baseServings, actiu);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is DishTableData &&
           other.id == this.id &&
           other.nom == this.nom &&
-          other.baseServings == this.baseServings);
+          other.baseServings == this.baseServings &&
+          other.actiu == this.actiu);
 }
 
 class DishTableCompanion extends UpdateCompanion<DishTableData> {
   final Value<int> id;
   final Value<String> nom;
   final Value<int> baseServings;
+  final Value<bool> actiu;
   const DishTableCompanion({
     this.id = const Value.absent(),
     this.nom = const Value.absent(),
     this.baseServings = const Value.absent(),
+    this.actiu = const Value.absent(),
   });
   DishTableCompanion.insert({
     this.id = const Value.absent(),
     required String nom,
     required int baseServings,
+    this.actiu = const Value.absent(),
   })  : nom = Value(nom),
         baseServings = Value(baseServings);
   static Insertable<DishTableData> custom({
     Expression<int>? id,
     Expression<String>? nom,
     Expression<int>? baseServings,
+    Expression<bool>? actiu,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (nom != null) 'nom': nom,
       if (baseServings != null) 'base_servings': baseServings,
+      if (actiu != null) 'actiu': actiu,
     });
   }
 
   DishTableCompanion copyWith(
-      {Value<int>? id, Value<String>? nom, Value<int>? baseServings}) {
+      {Value<int>? id,
+      Value<String>? nom,
+      Value<int>? baseServings,
+      Value<bool>? actiu}) {
     return DishTableCompanion(
       id: id ?? this.id,
       nom: nom ?? this.nom,
       baseServings: baseServings ?? this.baseServings,
+      actiu: actiu ?? this.actiu,
     );
   }
 
@@ -3805,6 +3842,9 @@ class DishTableCompanion extends UpdateCompanion<DishTableData> {
     if (baseServings.present) {
       map['base_servings'] = Variable<int>(baseServings.value);
     }
+    if (actiu.present) {
+      map['actiu'] = Variable<bool>(actiu.value);
+    }
     return map;
   }
 
@@ -3813,7 +3853,8 @@ class DishTableCompanion extends UpdateCompanion<DishTableData> {
     return (StringBuffer('DishTableCompanion(')
           ..write('id: $id, ')
           ..write('nom: $nom, ')
-          ..write('baseServings: $baseServings')
+          ..write('baseServings: $baseServings, ')
+          ..write('actiu: $actiu')
           ..write(')'))
         .toString();
   }
@@ -4123,9 +4164,18 @@ class $MealPlanTableTable extends MealPlanTable
   late final GeneratedColumn<int> householdServings = GeneratedColumn<int>(
       'household_servings', aliasedName, false,
       type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _actiuMeta = const VerificationMeta('actiu');
+  @override
+  late final GeneratedColumn<bool> actiu = GeneratedColumn<bool>(
+      'actiu', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("actiu" IN (0, 1))'),
+      defaultValue: const Constant(true));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, startDate, durationDays, householdServings];
+      [id, startDate, durationDays, householdServings, actiu];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4161,6 +4211,10 @@ class $MealPlanTableTable extends MealPlanTable
     } else if (isInserting) {
       context.missing(_householdServingsMeta);
     }
+    if (data.containsKey('actiu')) {
+      context.handle(
+          _actiuMeta, actiu.isAcceptableOrUnknown(data['actiu']!, _actiuMeta));
+    }
     return context;
   }
 
@@ -4178,6 +4232,8 @@ class $MealPlanTableTable extends MealPlanTable
           .read(DriftSqlType.int, data['${effectivePrefix}duration_days'])!,
       householdServings: attachedDatabase.typeMapping.read(
           DriftSqlType.int, data['${effectivePrefix}household_servings'])!,
+      actiu: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}actiu'])!,
     );
   }
 
@@ -4193,11 +4249,13 @@ class MealPlanTableData extends DataClass
   final DateTime startDate;
   final int durationDays;
   final int householdServings;
+  final bool actiu;
   const MealPlanTableData(
       {required this.id,
       required this.startDate,
       required this.durationDays,
-      required this.householdServings});
+      required this.householdServings,
+      required this.actiu});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4205,6 +4263,7 @@ class MealPlanTableData extends DataClass
     map['start_date'] = Variable<DateTime>(startDate);
     map['duration_days'] = Variable<int>(durationDays);
     map['household_servings'] = Variable<int>(householdServings);
+    map['actiu'] = Variable<bool>(actiu);
     return map;
   }
 
@@ -4214,6 +4273,7 @@ class MealPlanTableData extends DataClass
       startDate: Value(startDate),
       durationDays: Value(durationDays),
       householdServings: Value(householdServings),
+      actiu: Value(actiu),
     );
   }
 
@@ -4225,6 +4285,7 @@ class MealPlanTableData extends DataClass
       startDate: serializer.fromJson<DateTime>(json['startDate']),
       durationDays: serializer.fromJson<int>(json['durationDays']),
       householdServings: serializer.fromJson<int>(json['householdServings']),
+      actiu: serializer.fromJson<bool>(json['actiu']),
     );
   }
   @override
@@ -4235,6 +4296,7 @@ class MealPlanTableData extends DataClass
       'startDate': serializer.toJson<DateTime>(startDate),
       'durationDays': serializer.toJson<int>(durationDays),
       'householdServings': serializer.toJson<int>(householdServings),
+      'actiu': serializer.toJson<bool>(actiu),
     };
   }
 
@@ -4242,12 +4304,14 @@ class MealPlanTableData extends DataClass
           {int? id,
           DateTime? startDate,
           int? durationDays,
-          int? householdServings}) =>
+          int? householdServings,
+          bool? actiu}) =>
       MealPlanTableData(
         id: id ?? this.id,
         startDate: startDate ?? this.startDate,
         durationDays: durationDays ?? this.durationDays,
         householdServings: householdServings ?? this.householdServings,
+        actiu: actiu ?? this.actiu,
       );
   MealPlanTableData copyWithCompanion(MealPlanTableCompanion data) {
     return MealPlanTableData(
@@ -4259,6 +4323,7 @@ class MealPlanTableData extends DataClass
       householdServings: data.householdServings.present
           ? data.householdServings.value
           : this.householdServings,
+      actiu: data.actiu.present ? data.actiu.value : this.actiu,
     );
   }
 
@@ -4268,14 +4333,15 @@ class MealPlanTableData extends DataClass
           ..write('id: $id, ')
           ..write('startDate: $startDate, ')
           ..write('durationDays: $durationDays, ')
-          ..write('householdServings: $householdServings')
+          ..write('householdServings: $householdServings, ')
+          ..write('actiu: $actiu')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, startDate, durationDays, householdServings);
+      Object.hash(id, startDate, durationDays, householdServings, actiu);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4283,7 +4349,8 @@ class MealPlanTableData extends DataClass
           other.id == this.id &&
           other.startDate == this.startDate &&
           other.durationDays == this.durationDays &&
-          other.householdServings == this.householdServings);
+          other.householdServings == this.householdServings &&
+          other.actiu == this.actiu);
 }
 
 class MealPlanTableCompanion extends UpdateCompanion<MealPlanTableData> {
@@ -4291,17 +4358,20 @@ class MealPlanTableCompanion extends UpdateCompanion<MealPlanTableData> {
   final Value<DateTime> startDate;
   final Value<int> durationDays;
   final Value<int> householdServings;
+  final Value<bool> actiu;
   const MealPlanTableCompanion({
     this.id = const Value.absent(),
     this.startDate = const Value.absent(),
     this.durationDays = const Value.absent(),
     this.householdServings = const Value.absent(),
+    this.actiu = const Value.absent(),
   });
   MealPlanTableCompanion.insert({
     this.id = const Value.absent(),
     required DateTime startDate,
     required int durationDays,
     required int householdServings,
+    this.actiu = const Value.absent(),
   })  : startDate = Value(startDate),
         durationDays = Value(durationDays),
         householdServings = Value(householdServings);
@@ -4310,12 +4380,14 @@ class MealPlanTableCompanion extends UpdateCompanion<MealPlanTableData> {
     Expression<DateTime>? startDate,
     Expression<int>? durationDays,
     Expression<int>? householdServings,
+    Expression<bool>? actiu,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (startDate != null) 'start_date': startDate,
       if (durationDays != null) 'duration_days': durationDays,
       if (householdServings != null) 'household_servings': householdServings,
+      if (actiu != null) 'actiu': actiu,
     });
   }
 
@@ -4323,12 +4395,14 @@ class MealPlanTableCompanion extends UpdateCompanion<MealPlanTableData> {
       {Value<int>? id,
       Value<DateTime>? startDate,
       Value<int>? durationDays,
-      Value<int>? householdServings}) {
+      Value<int>? householdServings,
+      Value<bool>? actiu}) {
     return MealPlanTableCompanion(
       id: id ?? this.id,
       startDate: startDate ?? this.startDate,
       durationDays: durationDays ?? this.durationDays,
       householdServings: householdServings ?? this.householdServings,
+      actiu: actiu ?? this.actiu,
     );
   }
 
@@ -4347,6 +4421,9 @@ class MealPlanTableCompanion extends UpdateCompanion<MealPlanTableData> {
     if (householdServings.present) {
       map['household_servings'] = Variable<int>(householdServings.value);
     }
+    if (actiu.present) {
+      map['actiu'] = Variable<bool>(actiu.value);
+    }
     return map;
   }
 
@@ -4356,7 +4433,8 @@ class MealPlanTableCompanion extends UpdateCompanion<MealPlanTableData> {
           ..write('id: $id, ')
           ..write('startDate: $startDate, ')
           ..write('durationDays: $durationDays, ')
-          ..write('householdServings: $householdServings')
+          ..write('householdServings: $householdServings, ')
+          ..write('actiu: $actiu')
           ..write(')'))
         .toString();
   }
@@ -8278,11 +8356,13 @@ typedef $$DishTableTableCreateCompanionBuilder = DishTableCompanion Function({
   Value<int> id,
   required String nom,
   required int baseServings,
+  Value<bool> actiu,
 });
 typedef $$DishTableTableUpdateCompanionBuilder = DishTableCompanion Function({
   Value<int> id,
   Value<String> nom,
   Value<int> baseServings,
+  Value<bool> actiu,
 });
 
 final class $$DishTableTableReferences
@@ -8340,6 +8420,9 @@ class $$DishTableTableFilterComposer
 
   ColumnFilters<int> get baseServings => $composableBuilder(
       column: $table.baseServings, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get actiu => $composableBuilder(
+      column: $table.actiu, builder: (column) => ColumnFilters(column));
 
   Expression<bool> dishIngredientTableRefs(
       Expression<bool> Function($$DishIngredientTableTableFilterComposer f) f) {
@@ -8402,6 +8485,9 @@ class $$DishTableTableOrderingComposer
   ColumnOrderings<int> get baseServings => $composableBuilder(
       column: $table.baseServings,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get actiu => $composableBuilder(
+      column: $table.actiu, builder: (column) => ColumnOrderings(column));
 }
 
 class $$DishTableTableAnnotationComposer
@@ -8421,6 +8507,9 @@ class $$DishTableTableAnnotationComposer
 
   GeneratedColumn<int> get baseServings => $composableBuilder(
       column: $table.baseServings, builder: (column) => column);
+
+  GeneratedColumn<bool> get actiu =>
+      $composableBuilder(column: $table.actiu, builder: (column) => column);
 
   Expression<T> dishIngredientTableRefs<T extends Object>(
       Expression<T> Function($$DishIngredientTableTableAnnotationComposer a)
@@ -8494,21 +8583,25 @@ class $$DishTableTableTableManager extends RootTableManager<
             Value<int> id = const Value.absent(),
             Value<String> nom = const Value.absent(),
             Value<int> baseServings = const Value.absent(),
+            Value<bool> actiu = const Value.absent(),
           }) =>
               DishTableCompanion(
             id: id,
             nom: nom,
             baseServings: baseServings,
+            actiu: actiu,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
             required String nom,
             required int baseServings,
+            Value<bool> actiu = const Value.absent(),
           }) =>
               DishTableCompanion.insert(
             id: id,
             nom: nom,
             baseServings: baseServings,
+            actiu: actiu,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
@@ -8922,6 +9015,7 @@ typedef $$MealPlanTableTableCreateCompanionBuilder = MealPlanTableCompanion
   required DateTime startDate,
   required int durationDays,
   required int householdServings,
+  Value<bool> actiu,
 });
 typedef $$MealPlanTableTableUpdateCompanionBuilder = MealPlanTableCompanion
     Function({
@@ -8929,6 +9023,7 @@ typedef $$MealPlanTableTableUpdateCompanionBuilder = MealPlanTableCompanion
   Value<DateTime> startDate,
   Value<int> durationDays,
   Value<int> householdServings,
+  Value<bool> actiu,
 });
 
 final class $$MealPlanTableTableReferences extends BaseReferences<
@@ -8988,6 +9083,9 @@ class $$MealPlanTableTableFilterComposer
   ColumnFilters<int> get householdServings => $composableBuilder(
       column: $table.householdServings,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get actiu => $composableBuilder(
+      column: $table.actiu, builder: (column) => ColumnFilters(column));
 
   Expression<bool> mealSlotTableRefs(
       Expression<bool> Function($$MealSlotTableTableFilterComposer f) f) {
@@ -9054,6 +9152,9 @@ class $$MealPlanTableTableOrderingComposer
   ColumnOrderings<int> get householdServings => $composableBuilder(
       column: $table.householdServings,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get actiu => $composableBuilder(
+      column: $table.actiu, builder: (column) => ColumnOrderings(column));
 }
 
 class $$MealPlanTableTableAnnotationComposer
@@ -9076,6 +9177,9 @@ class $$MealPlanTableTableAnnotationComposer
 
   GeneratedColumn<int> get householdServings => $composableBuilder(
       column: $table.householdServings, builder: (column) => column);
+
+  GeneratedColumn<bool> get actiu =>
+      $composableBuilder(column: $table.actiu, builder: (column) => column);
 
   Expression<T> mealSlotTableRefs<T extends Object>(
       Expression<T> Function($$MealSlotTableTableAnnotationComposer a) f) {
@@ -9149,24 +9253,28 @@ class $$MealPlanTableTableTableManager extends RootTableManager<
             Value<DateTime> startDate = const Value.absent(),
             Value<int> durationDays = const Value.absent(),
             Value<int> householdServings = const Value.absent(),
+            Value<bool> actiu = const Value.absent(),
           }) =>
               MealPlanTableCompanion(
             id: id,
             startDate: startDate,
             durationDays: durationDays,
             householdServings: householdServings,
+            actiu: actiu,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
             required DateTime startDate,
             required int durationDays,
             required int householdServings,
+            Value<bool> actiu = const Value.absent(),
           }) =>
               MealPlanTableCompanion.insert(
             id: id,
             startDate: startDate,
             durationDays: durationDays,
             householdServings: householdServings,
+            actiu: actiu,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (

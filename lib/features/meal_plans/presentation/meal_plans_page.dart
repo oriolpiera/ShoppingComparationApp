@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/presentation/active_status_filter.dart';
 import '../../../l10n/l10n.dart';
 import '../../dishes/domain/repositories/dish_repository.dart';
 import '../../persistence/domain/repositories/product_family_repository.dart';
@@ -33,6 +34,7 @@ class MealPlansPage extends StatefulWidget {
 
 class _MealPlansPageState extends State<MealPlansPage> {
   late Future<List<MealPlan>> _future;
+  ActiveStatusFilter _activeFilter = ActiveStatusFilter.active;
   bool _isPlanActionInProgress = false;
 
   @override
@@ -152,74 +154,92 @@ class _MealPlansPageState extends State<MealPlansPage> {
         tooltip: l10n.addMealPlan,
         child: const Icon(Icons.add),
       ),
-      body: FutureBuilder<List<MealPlan>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(l10n.couldNotLoadMealPlans),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _refresh,
-                    child: Text(l10n.retry),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          final plans = snapshot.data ?? const <MealPlan>[];
-          if (plans.isEmpty) {
-            return Center(child: Text(l10n.noMealPlansYet));
-          }
-
-          return ListView.separated(
-            itemCount: plans.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final plan = plans[index];
-              final slots = plan.mealSlots.map((slot) => slot.name).toList();
-              return ListTile(
-                title: Text(mealPlanListTitle(plan.durationDays, l10n)),
-                subtitle: Text(
-                  l10n.mealPlanListSubtitle(
-                    formatMealPlanDate(plan.startDate, l10n),
-                    plan.householdServings,
-                    mealPlanSlotsSummary(slots, l10n),
-                  ),
-                ),
-                trailing: PopupMenuButton<_MealPlanListAction>(
-                  tooltip: l10n.mealPlanActions,
-                  onSelected: (action) {
-                    switch (action) {
-                      case _MealPlanListAction.copy:
-                        _copyPlan(plan);
-                      case _MealPlanListAction.extend:
-                        _extendPlan(plan);
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: _MealPlanListAction.copy,
-                      child: Text(l10n.copyPlan),
-                    ),
-                    PopupMenuItem(
-                      value: _MealPlanListAction.extend,
-                      child: Text(l10n.extendPlan),
-                    ),
-                  ],
-                ),
-                onTap: () => _openDetail(plan),
-              );
+      body: Column(
+        children: [
+          const SizedBox(height: 8),
+          ActiveStatusFilterBar(
+            value: _activeFilter,
+            onChanged: (value) {
+              setState(() {
+                _activeFilter = value;
+              });
             },
-          );
-        },
+          ),
+          Expanded(
+            child: FutureBuilder<List<MealPlan>>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.couldNotLoadMealPlans),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _refresh,
+                          child: Text(l10n.retry),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final plans = (snapshot.data ?? const <MealPlan>[])
+                    .where((plan) => _activeFilter.matches(plan.isActive))
+                    .toList();
+                if (plans.isEmpty) {
+                  return Center(child: Text(l10n.noMealPlansYet));
+                }
+
+                return ListView.separated(
+                  itemCount: plans.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final plan = plans[index];
+                    final slots =
+                        plan.mealSlots.map((slot) => slot.name).toList();
+                    return ListTile(
+                      title: Text(mealPlanListTitle(plan.durationDays, l10n)),
+                      subtitle: Text(
+                        l10n.mealPlanListSubtitle(
+                          formatMealPlanDate(plan.startDate, l10n),
+                          plan.householdServings,
+                          mealPlanSlotsSummary(slots, l10n),
+                        ),
+                      ),
+                      trailing: PopupMenuButton<_MealPlanListAction>(
+                        tooltip: l10n.mealPlanActions,
+                        onSelected: (action) {
+                          switch (action) {
+                            case _MealPlanListAction.copy:
+                              _copyPlan(plan);
+                            case _MealPlanListAction.extend:
+                              _extendPlan(plan);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: _MealPlanListAction.copy,
+                            child: Text(l10n.copyPlan),
+                          ),
+                          PopupMenuItem(
+                            value: _MealPlanListAction.extend,
+                            child: Text(l10n.extendPlan),
+                          ),
+                        ],
+                      ),
+                      onTap: () => _openDetail(plan),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

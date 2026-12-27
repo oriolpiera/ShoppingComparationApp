@@ -763,7 +763,8 @@ void main() {
     );
   });
 
-  test('deletes a meal plan with its slots and planned meals', () async {
+  test('deactivates a meal plan while preserving slots and planned meals',
+      () async {
     final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
@@ -803,13 +804,17 @@ void main() {
 
     await repository.deleteMealPlan(planId);
 
-    expect(await repository.getMealPlanById(planId), isNull);
-    expect(await repository.getMealPlans(), isEmpty);
-    expect(await PersistenceDao(db).getMealSlots(), isEmpty);
-    expect(await PersistenceDao(db).getPlannedMeals(), isEmpty);
+    final deactivated = await repository.getMealPlanById(planId);
+    expect(deactivated, isNotNull);
+    expect(deactivated!.isActive, isFalse);
+    expect(deactivated.mealSlots, hasLength(2));
+    expect(deactivated.plannedMeals, hasLength(1));
+    expect(await repository.getMealPlans(), hasLength(1));
+    expect(await PersistenceDao(db).getMealSlots(), hasLength(2));
+    expect(await PersistenceDao(db).getPlannedMeals(), hasLength(1));
   });
 
-  test('deleting a dish removes its planned meal assignments', () async {
+  test('deactivating a dish keeps its planned meal assignments', () async {
     final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
@@ -847,6 +852,37 @@ void main() {
     await dishRepository.deleteDish(dishId);
 
     final updatedPlan = await repository.getMealPlanById(planId);
-    expect(updatedPlan!.plannedMeals, isEmpty);
+    expect(updatedPlan!.plannedMeals, hasLength(1));
+    final dish = (await dishRepository.getDishes()).single;
+    expect(dish.isActive, isFalse);
+  });
+
+  test('persists meal plan active status and copies stay active', () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final repository = DriftMealPlanRepository(PersistenceDao(db));
+    final planId = await repository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 2,
+        isActive: false,
+        mealSlots: const [MealSlot(name: 'Lunch')],
+      ),
+    );
+    final saved = await repository.getMealPlanById(planId);
+    expect(saved!.isActive, isFalse);
+
+    final copyId = await repository.copyMealPlan(
+      sourceMealPlanId: planId,
+      newStartDate: DateTime(2026, 2, 1),
+    );
+    final copy = await repository.getMealPlanById(copyId);
+    expect(copy!.isActive, isTrue);
+
+    await repository.extendMealPlan(mealPlanId: planId, extensionDays: 7);
+    final extended = await repository.getMealPlanById(planId);
+    expect(extended!.isActive, isFalse);
   });
 }
