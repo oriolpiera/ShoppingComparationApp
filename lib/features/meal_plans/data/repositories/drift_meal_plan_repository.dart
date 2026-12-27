@@ -67,6 +67,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
             startDate: Value(normalizedStartDate),
             durationDays: Value(plan.durationDays),
             householdServings: Value(plan.householdServings),
+            actiu: Value(plan.isActive),
           ),
         );
       } else {
@@ -77,6 +78,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
             startDate: Value(normalizedStartDate),
             durationDays: Value(plan.durationDays),
             householdServings: Value(plan.householdServings),
+            actiu: Value(plan.isActive),
           ),
         );
       }
@@ -148,6 +150,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
           startDate: Value(copy.plan.startDate!),
           durationDays: Value(copy.plan.durationDays),
           householdServings: Value(copy.plan.householdServings),
+          actiu: const Value(true),
         ),
       );
 
@@ -206,6 +209,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
           startDate: Value(extended.startDate!),
           durationDays: Value(extended.durationDays),
           householdServings: Value(extended.householdServings),
+          actiu: Value(source.isActive),
         ),
       );
     });
@@ -213,11 +217,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
 
   @override
   Future<void> deleteMealPlan(int mealPlanId) async {
-    await dao.db.transaction(() async {
-      await dao.deletePlannedMealsByMealPlanId(mealPlanId);
-      await dao.deleteMealSlotsByMealPlanId(mealPlanId);
-      await dao.deleteMealPlanById(mealPlanId);
-    });
+    await dao.setMealPlanActive(mealPlanId, false);
   }
 
   @override
@@ -307,6 +307,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
       startDate: row.startDate,
       durationDays: row.durationDays,
       householdServings: row.householdServings,
+      isActive: row.actiu,
       mealSlots: sortedSlots
           .map(
             (slot) => MealSlot(

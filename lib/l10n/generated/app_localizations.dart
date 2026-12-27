@@ -302,6 +302,18 @@ abstract class AppLocalizations {
   /// **'Active'**
   String get active;
 
+  /// No description provided for @inactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get inactive;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:
@@ -847,7 +859,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteDishBody.
   ///
   /// In en, this message translates to:
-  /// **'This will delete the dish and its ingredients.'**
+  /// **'This will mark the dish as inactive.'**
   String get deleteDishBody;
 
   /// No description provided for @couldNotSaveDish.
@@ -1123,7 +1135,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteMealPlanBody.
   ///
   /// In en, this message translates to:
-  /// **'This will delete the meal plan, its meal slots, and planned meals.'**
+  /// **'This will mark the meal plan as inactive.'**
   String get deleteMealPlanBody;
 
   /// No description provided for @couldNotSaveMealPlan.
@@ -1503,6 +1515,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skipped inactive product family \"{name}\".'**
   String warningShoppingPreviewInactiveFamily(String name);
+
+  /// No description provided for @warningShoppingPreviewInactiveDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped inactive dish \"{name}\".'**
+  String warningShoppingPreviewInactiveDish(String name);
 
   /// No description provided for @warningShoppingPreviewMissingDish.
   ///

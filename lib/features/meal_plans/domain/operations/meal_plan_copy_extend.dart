@@ -128,6 +128,7 @@ MealPlan buildExtendedMealPlan(MealPlan source, {required int extensionDays}) {
         source.startDate == null ? null : mealPlanDateOnly(source.startDate!),
     durationDays: source.durationDays + extensionDays,
     householdServings: source.householdServings,
+    isActive: source.isActive,
     mealSlots: source.mealSlots,
     plannedMeals: source.plannedMeals,
   );

@@ -63,6 +63,7 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
   };
   final warnings = <AppMessage>{};
   final missingDishMealCounts = <int, int>{};
+  final inactiveDishNames = <String>{};
   final invalidDishNames = <String>{};
   final totalsByFamilyId = <int, double>{};
 
@@ -71,6 +72,10 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
     if (dish == null) {
       missingDishMealCounts[plannedMeal.dishId] =
           (missingDishMealCounts[plannedMeal.dishId] ?? 0) + 1;
+      continue;
+    }
+    if (!dish.isActive) {
+      inactiveDishNames.add(dish.name);
       continue;
     }
     if (dish.baseServings <= 0) {
@@ -128,6 +133,15 @@ MealPlanShoppingPreview buildMealPlanShoppingPreview({
       AppMessage(
         AppMessageCode.shoppingPreviewMissingDish,
         {'dishId': dishId, 'count': mealCount},
+      ),
+    );
+  }
+  final sortedInactiveDishNames = inactiveDishNames.toList()..sort();
+  for (final dishName in sortedInactiveDishNames) {
+    warnings.add(
+      AppMessage(
+        AppMessageCode.shoppingPreviewInactiveDish,
+        {'name': dishName},
       ),
     );
   }

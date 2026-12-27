@@ -206,13 +206,14 @@ _Avoid_: category-driven automatic family creation, unreviewed external taxonomy
 - A **Dish** requires a non-empty name, positive whole-number **Base Servings**, and at least one **Dish Ingredient**
 - A **Dish Ingredient** references exactly one **Product Family** and requires a positive quantity in that family's **Shopping Unit**
 - A missing **Product Family** may be created on the fly from the **Dish Ingredient** picker, following **Reuse-first Family Matching**
-- Deleting a **Dish** also deletes its **Dish Ingredients**; a **Dish** is listed in the Home `Dishes` entry
+- A **Dish** can be active or inactive; inactivating a **Dish** preserves its **Dish Ingredients** and **Planned Meal** assignments; a **Dish** is listed in the Home `Dishes` entry
 - A **Meal Plan** supports durations of 7, 14, or 30 days and requires a start date and positive whole-number household servings
 - **Meal Slots** belong to exactly one **Meal Plan** and default to Lunch and Dinner
 - Each day and **Meal Slot** holds zero or one **Planned Meal**, which assigns exactly one **Dish**
 - A **Dish** may appear multiple times in the same **Meal Plan** across different days or slots
 - **Planned Meal** ingredient requirements scale by `plan household servings / dish base servings`
-- Deleting a **Meal Plan** deletes its **Meal Slots** and **Planned Meals**; deleting a **Dish** removes its **Planned Meal** assignments
+- A **Meal Plan** can be active or inactive; inactivating a **Meal Plan** preserves its **Meal Slots** and **Planned Meals**
+- **Product Items**, **Dishes**, and **Meal Plans** listing screens default to showing active records and provide Active / Inactive / All filtering controls
 - Meal plans are listed in the Home `Meal plans` entry
 - Generating a shopping list from a **Meal Plan** is append-only: existing **Shopping Need Entries** are never cleared, replaced, or removed, and the generated batch is saved atomically so a failed save leaves the list unchanged
 - Generated meal-plan requirements aggregate scaled ingredients per active **Product Family**; same-family entries increment using the regular merge rule, and repeated generation adds the quantities again

@@ -491,16 +491,19 @@ class BackupDish {
     required this.id,
     required this.name,
     required this.baseServings,
+    required this.isActive,
   });
 
   final int id;
   final String name;
   final int baseServings;
+  final bool isActive;
 
   Map<String, Object?> toJson() => {
         'id': id,
         'name': name,
         'baseServings': baseServings,
+        'isActive': isActive,
       };
 
   static BackupDish fromJson(Map<String, dynamic> json) {
@@ -508,6 +511,7 @@ class BackupDish {
       id: _readInt(json, 'id'),
       name: _readString(json, 'name'),
       baseServings: _readWholeInt(json, 'baseServings'),
+      isActive: _readBoolOrDefault(json, 'isActive', defaultValue: true),
     );
   }
 }
@@ -548,18 +552,21 @@ class BackupMealPlan {
     required this.startDate,
     required this.durationDays,
     required this.householdServings,
+    required this.isActive,
   });
 
   final int id;
   final DateTime startDate;
   final int durationDays;
   final int householdServings;
+  final bool isActive;
 
   Map<String, Object?> toJson() => {
         'id': id,
         'startDate': startDate.toIso8601String(),
         'durationDays': durationDays,
         'householdServings': householdServings,
+        'isActive': isActive,
       };
 
   static BackupMealPlan fromJson(Map<String, dynamic> json) {
@@ -568,6 +575,7 @@ class BackupMealPlan {
       startDate: _readDateTime(json, 'startDate'),
       durationDays: _readWholeInt(json, 'durationDays'),
       householdServings: _readWholeInt(json, 'householdServings'),
+      isActive: _readBoolOrDefault(json, 'isActive', defaultValue: true),
     );
   }
 }
@@ -735,6 +743,15 @@ bool _readBool(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value is bool) return value;
   throw FormatException('Expected "$key" to be a boolean.');
+}
+
+bool _readBoolOrDefault(
+  Map<String, dynamic> json,
+  String key, {
+  required bool defaultValue,
+}) {
+  if (!json.containsKey(key)) return defaultValue;
+  return _readBool(json, key);
 }
 
 DateTime _readDateTime(Map<String, dynamic> json, String key) {

@@ -38,6 +38,8 @@
   "product": "Product",
   "brand": "Brand",
   "active": "Active",
+  "inactive": "Inactive",
+  "all": "All",
   "retry": "Retry",
 
   "noSupermarkets": "No supermarkets",
@@ -213,7 +215,7 @@
     }
   },
   "deleteDishTitle": "Delete dish?",
-  "deleteDishBody": "This will delete the dish and its ingredients.",
+  "deleteDishBody": "This will mark the dish as inactive.",
   "couldNotSaveDish": "Could not save dish. Please try again.",
   "couldNotDeleteDish": "Could not delete dish. Please try again.",
   "baseServings": "Base servings",
@@ -304,7 +306,7 @@
     }
   },
   "deleteMealPlanTitle": "Delete meal plan?",
-  "deleteMealPlanBody": "This will delete the meal plan, its meal slots, and planned meals.",
+  "deleteMealPlanBody": "This will mark the meal plan as inactive.",
   "couldNotSaveMealPlan": "Could not save meal plan. Please try again.",
   "couldNotDeleteMealPlan": "Could not delete meal plan. Please try again.",
   "selectStartDate": "Select start date",
@@ -419,6 +421,12 @@
   },
   "warningShoppingPreviewInactiveFamily": "Skipped inactive product family \"{name}\".",
   "@warningShoppingPreviewInactiveFamily": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "warningShoppingPreviewInactiveDish": "Skipped inactive dish \"{name}\".",
+  "@warningShoppingPreviewInactiveDish": {
     "placeholders": {
       "name": {"type": "String"}
     }

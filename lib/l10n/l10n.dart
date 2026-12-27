@@ -67,6 +67,10 @@ String localizeAppMessage(AppLocalizations l10n, AppMessage message) {
       return l10n.warningShoppingPreviewInactiveFamily(
         message.args['name']! as String,
       );
+    case AppMessageCode.shoppingPreviewInactiveDish:
+      return l10n.warningShoppingPreviewInactiveDish(
+        message.args['name']! as String,
+      );
     case AppMessageCode.shoppingPreviewMissingDish:
       return l10n.warningShoppingPreviewMissingDish(
         message.args['dishId']! as int,

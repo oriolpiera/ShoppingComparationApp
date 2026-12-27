@@ -31,12 +31,14 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
   List<String> _errors = const [];
   bool _isSaving = false;
   bool _isDeleting = false;
+  bool _isActive = true;
   bool _defaultSlotsInitialized = false;
 
   @override
   void initState() {
     super.initState();
     final plan = widget.plan;
+    _isActive = plan?.isActive ?? true;
     _startDate = plan?.startDate == null
         ? null
         : DateTime(
@@ -116,6 +118,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
       startDate: _startDate,
       durationDays: _durationDays,
       householdServings: householdServings,
+      isActive: _isActive,
       mealSlots: [
         for (var index = 0; index < _slots.length; index++)
           MealSlot(
@@ -288,6 +291,21 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
             keyboardType: TextInputType.number,
             decoration: InputDecoration(labelText: l10n.householdServings),
           ),
+          if (isEditing) ...[
+            const SizedBox(height: 8),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.active),
+              value: _isActive,
+              onChanged: _isSaving || _isDeleting
+                  ? null
+                  : (value) {
+                      setState(() {
+                        _isActive = value;
+                      });
+                    },
+            ),
+          ],
           const SizedBox(height: 20),
           Text(
             l10n.mealSlots,

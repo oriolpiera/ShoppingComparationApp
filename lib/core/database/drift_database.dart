@@ -149,6 +149,7 @@ class DishTable extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nom => text()();
   IntColumn get baseServings => integer()();
+  BoolColumn get actiu => boolean().withDefault(const Constant(true))();
 }
 
 class DishIngredientTable extends Table {
@@ -170,6 +171,7 @@ class MealPlanTable extends Table {
   DateTimeColumn get startDate => dateTime()();
   IntColumn get durationDays => integer()();
   IntColumn get householdServings => integer()();
+  BoolColumn get actiu => boolean().withDefault(const Constant(true))();
 }
 
 class MealSlotTable extends Table {
@@ -220,7 +222,7 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   AppDriftDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -545,8 +547,26 @@ class AppDriftDatabase extends _$AppDriftDatabase {
               );
             ''');
           }
+
+          if (from < 9) {
+            if (!await _tableHasColumn('dish', 'actiu')) {
+              await customStatement(
+                'ALTER TABLE dish ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
+              );
+            }
+            if (!await _tableHasColumn('meal_plan', 'actiu')) {
+              await customStatement(
+                'ALTER TABLE meal_plan ADD COLUMN actiu INTEGER NOT NULL DEFAULT 1;',
+              );
+            }
+          }
         },
       );
+
+  Future<bool> _tableHasColumn(String table, String column) async {
+    final columns = await customSelect('PRAGMA table_info($table);').get();
+    return columns.any((row) => row.read<String>('name') == column);
+  }
 }
 
 QueryExecutor _openConnection() {

@@ -36,11 +36,13 @@ class _DishFormPageState extends State<DishFormPage> {
   List<String> _errors = const [];
   bool _isSaving = false;
   bool _isDeleting = false;
+  bool _isActive = true;
 
   @override
   void initState() {
     super.initState();
     final dish = widget.dish;
+    _isActive = dish?.isActive ?? true;
     _nameController = TextEditingController(text: dish?.name ?? '');
     _servingsController = TextEditingController(
       text: dish == null ? '' : '${dish.baseServings}',
@@ -119,6 +121,7 @@ class _DishFormPageState extends State<DishFormPage> {
       id: widget.dish?.id,
       name: _nameController.text.trim(),
       baseServings: baseServings,
+      isActive: _isActive,
       ingredients: _ingredients
           .map(
             (ingredient) => DishIngredient(
@@ -286,6 +289,21 @@ class _DishFormPageState extends State<DishFormPage> {
             keyboardType: TextInputType.number,
             decoration: InputDecoration(labelText: l10n.baseServings),
           ),
+          if (isEditing) ...[
+            const SizedBox(height: 8),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.active),
+              value: _isActive,
+              onChanged: _isSaving || _isDeleting
+                  ? null
+                  : (value) {
+                      setState(() {
+                        _isActive = value;
+                      });
+                    },
+            ),
+          ],
           const SizedBox(height: 20),
           Text(
             l10n.ingredients,

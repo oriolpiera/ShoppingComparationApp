@@ -107,6 +107,7 @@ class DriftBackupRepository implements BackupRepository {
               id: row.id,
               name: row.nom,
               baseServings: row.baseServings,
+              isActive: row.actiu,
             ),
           )
           .toList(),
@@ -127,6 +128,7 @@ class DriftBackupRepository implements BackupRepository {
               startDate: row.startDate,
               durationDays: row.durationDays,
               householdServings: row.householdServings,
+              isActive: row.actiu,
             ),
           )
           .toList(),
@@ -259,6 +261,7 @@ class DriftBackupRepository implements BackupRepository {
                 id: Value(row.id),
                 nom: Value(row.name),
                 baseServings: Value(row.baseServings),
+                actiu: Value(row.isActive),
               ),
             )
             .toList(),
@@ -285,6 +288,7 @@ class DriftBackupRepository implements BackupRepository {
                 startDate: Value(row.startDate),
                 durationDays: Value(row.durationDays),
                 householdServings: Value(row.householdServings),
+                actiu: Value(row.isActive),
               ),
             )
             .toList(),

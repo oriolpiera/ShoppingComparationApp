@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/presentation/active_status_filter.dart';
 import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
 import '../../persistence/domain/repositories/product_family_repository.dart';
@@ -24,6 +25,7 @@ class DishesPage extends StatefulWidget {
 
 class _DishesPageState extends State<DishesPage> {
   late Future<_DishesViewData> _future;
+  ActiveStatusFilter _activeFilter = ActiveStatusFilter.active;
 
   @override
   void initState() {
@@ -89,42 +91,61 @@ class _DishesPageState extends State<DishesPage> {
         tooltip: l10n.addDish,
         child: const Icon(Icons.add),
       ),
-      body: FutureBuilder<_DishesViewData>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-                child: Text(l10n.errorWithMessage('${snapshot.error}')));
-          }
-
-          final data = snapshot.data!;
-          if (data.dishes.isEmpty) {
-            return Center(child: Text(l10n.noDishesYet));
-          }
-
-          return ListView.separated(
-            itemCount: data.dishes.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final dish = data.dishes[index];
-              return ListTile(
-                dense: true,
-                title: Text(dish.name),
-                subtitle: Text(
-                  l10n.dishSubtitle(
-                    dish.baseServings,
-                    _ingredientSummary(l10n, dish, data.familyById),
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openForm(dish),
-              );
+      body: Column(
+        children: [
+          const SizedBox(height: 8),
+          ActiveStatusFilterBar(
+            value: _activeFilter,
+            onChanged: (value) {
+              setState(() {
+                _activeFilter = value;
+              });
             },
-          );
-        },
+          ),
+          Expanded(
+            child: FutureBuilder<_DishesViewData>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text(l10n.errorWithMessage('${snapshot.error}')),
+                  );
+                }
+
+                final data = snapshot.data!;
+                final dishes = data.dishes
+                    .where((dish) => _activeFilter.matches(dish.isActive))
+                    .toList();
+                if (dishes.isEmpty) {
+                  return Center(child: Text(l10n.noDishesYet));
+                }
+
+                return ListView.separated(
+                  itemCount: dishes.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final dish = dishes[index];
+                    return ListTile(
+                      dense: true,
+                      title: Text(dish.name),
+                      subtitle: Text(
+                        l10n.dishSubtitle(
+                          dish.baseServings,
+                          _ingredientSummary(l10n, dish, data.familyById),
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _openForm(dish),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

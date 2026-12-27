@@ -119,6 +119,50 @@ void main() {
     },
   );
 
+  test('preserves inactive dish and meal plan flags across backup import',
+      () async {
+    final familyId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final dishId = await repository.dishRepository.saveDish(
+      Dish(
+        name: 'Inactive bread',
+        baseServings: 2,
+        isActive: false,
+        ingredients: [DishIngredient(productFamilyId: familyId, quantity: 1)],
+      ),
+    );
+    final planId = await repository.mealPlanRepository.saveMealPlan(
+      MealPlan(
+        startDate: DateTime(2026, 1, 1),
+        durationDays: 7,
+        householdServings: 2,
+        isActive: false,
+        mealSlots: const [MealSlot(name: 'Lunch')],
+      ),
+    );
+    expect(dishId, greaterThan(0));
+    expect(planId, greaterThan(0));
+
+    final backupJson = await repository.backupRepository.exportBackupJson();
+    final backupMap = jsonDecode(backupJson) as Map<String, dynamic>;
+    expect(
+      ((backupMap['dishes'] as List).single as Map)['isActive'],
+      isFalse,
+    );
+    expect(
+      ((backupMap['mealPlans'] as List).single as Map)['isActive'],
+      isFalse,
+    );
+
+    await repository.backupRepository.importBackupJson(backupJson);
+
+    final dishes = await repository.dishRepository.getDishes();
+    final plans = await repository.mealPlanRepository.getMealPlans();
+    expect(dishes.single.isActive, isFalse);
+    expect(plans.single.isActive, isFalse);
+  });
+
   test('rejects backup payloads with broken references', () async {
     const invalidJson = '''
 {
@@ -405,13 +449,17 @@ void main() {
     expect((backupMap['plannedMeals'] as List), hasLength(2));
 
     await repository.mealPlanRepository.deleteMealPlan(planId);
-    expect(await repository.mealPlanRepository.getMealPlans(), isEmpty);
+    expect(
+      (await repository.mealPlanRepository.getMealPlans()).single.isActive,
+      isFalse,
+    );
 
     await repository.backupRepository.importBackupJson(backupJson);
 
     final restoredPlans = await repository.mealPlanRepository.getMealPlans();
     expect(restoredPlans, hasLength(1));
     final restored = restoredPlans.single;
+    expect(restored.isActive, isTrue);
     expect(restored.startDate, DateTime(2026, 3, 1));
     expect(restored.durationDays, 14);
     expect(restored.householdServings, 4);

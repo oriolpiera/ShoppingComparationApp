@@ -286,7 +286,7 @@ void main() {
     expect(await repository.getDishes(), isEmpty);
   });
 
-  test('deletes a dish and its ingredients', () async {
+  test('deactivates a dish and keeps its ingredients', () async {
     final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
@@ -308,8 +308,48 @@ void main() {
 
     await repository.deleteDish(dishId);
 
-    expect(await repository.getDishes(), isEmpty);
+    final dishes = await repository.getDishes();
+    expect(dishes, hasLength(1));
+    expect(dishes.single.id, dishId);
+    expect(dishes.single.isActive, isFalse);
     final ingredientRows = await PersistenceDao(db).getDishIngredients();
-    expect(ingredientRows, isEmpty);
+    expect(ingredientRows, hasLength(1));
+  });
+
+  test('persists and updates dish active status', () async {
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final families = DriftProductFamilyRepository(PersistenceDao(db));
+    final flourId = await families.saveProductFamily(
+      const ProductFamily(name: 'Flour', shoppingUnit: 'kilogram'),
+    );
+    final repository = DriftDishRepository(PersistenceDao(db));
+    final dishId = await repository.saveDish(
+      Dish(
+        name: 'Bread',
+        baseServings: 1,
+        isActive: false,
+        ingredients: [
+          DishIngredient(productFamilyId: flourId, quantity: 0.5),
+        ],
+      ),
+    );
+
+    var dish = (await repository.getDishes()).single;
+    expect(dish.isActive, isFalse);
+
+    await repository.saveDish(
+      Dish(
+        id: dishId,
+        name: dish.name,
+        baseServings: dish.baseServings,
+        isActive: true,
+        ingredients: dish.ingredients,
+      ),
+    );
+
+    dish = (await repository.getDishes()).single;
+    expect(dish.isActive, isTrue);
   });
 }

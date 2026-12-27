@@ -7,6 +7,7 @@ class MealPlan {
     this.startDate,
     required this.durationDays,
     required this.householdServings,
+    this.isActive = true,
     this.mealSlots = const [],
     this.plannedMeals = const [],
   });
@@ -15,6 +16,7 @@ class MealPlan {
   final DateTime? startDate;
   final int durationDays;
   final int householdServings;
+  final bool isActive;
   final List<MealSlot> mealSlots;
   final List<PlannedMeal> plannedMeals;
 
