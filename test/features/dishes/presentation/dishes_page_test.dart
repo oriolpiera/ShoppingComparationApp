@@ -528,6 +528,59 @@ void main() {
     expect(find.text('Eggs'), findsOneWidget);
   });
 
+  testWidgets('reloads existing family units when duplicate creates are found',
+      (
+    tester,
+  ) async {
+    final dishRepository = _FakeDishRepository();
+    final familyRepository = _FakeProductFamilyRepository();
+
+    await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    familyRepository.families.add(
+      const ProductFamily(
+        id: 42,
+        name: 'Eggs',
+        shoppingUnit: 'piece',
+        purchaseMode: 'piece',
+      ),
+    );
+
+    await tester.enterText(_textFieldWithLabel('Name'), 'Omelette');
+    await tester.enterText(_textFieldWithLabel('Base servings'), '1');
+    await tester.enterText(
+      _textFieldWithLabel('Select product family'),
+      'Eggs',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create new family'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create family'));
+    await tester.pumpAndSettle();
+
+    expect(familyRepository.savedFamilies, isEmpty);
+    expect(find.text('Eggs'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(_textFieldWithLabel('Quantity'))
+          .decoration
+          ?.suffixText,
+      'piece',
+    );
+
+    await tester.enterText(_textFieldWithLabel('Quantity'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(dishRepository.savedDishes, hasLength(1));
+    final saved = dishRepository.savedDishes.single;
+    expect(saved.ingredients.single.productFamilyId, 42);
+    expect(saved.ingredients.single.quantity, 2);
+  });
+
   testWidgets('does not offer creation when the family already exists', (
     tester,
   ) async {

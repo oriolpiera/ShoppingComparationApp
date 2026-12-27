@@ -125,14 +125,14 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
       if (!mounted || !_matchesRequestedName(name)) return;
 
       if (existingId != null) {
-        final existing = _familyById(existingId);
-        final selected = existing ??
-            ProductFamily(
-              id: existingId,
-              name: name,
-              shoppingUnit: _shoppingUnit,
-              purchaseMode: _purchaseModeFor(_shoppingUnit),
-            );
+        final selected = await _loadFamilyById(existingId);
+        if (!mounted || !_matchesRequestedName(name)) return;
+        if (selected == null) {
+          setState(() {
+            _error = context.l10n.couldNotCreateProductFamily;
+          });
+          return;
+        }
         widget.familyController.text = selected.name;
         setState(() {
           _showCreatePanel = false;
@@ -190,6 +190,18 @@ class _IngredientFamilyFieldState extends State<IngredientFamilyField> {
 
   ProductFamily? _familyById(int id) {
     for (final family in widget.families) {
+      if (family.id == id) return family;
+    }
+    return null;
+  }
+
+  Future<ProductFamily?> _loadFamilyById(int id) async {
+    final known = _familyById(id);
+    if (known != null) return known;
+    final families = await widget.productFamilyRepository.getProductFamilies(
+      onlyActive: false,
+    );
+    for (final family in families) {
       if (family.id == id) return family;
     }
     return null;
