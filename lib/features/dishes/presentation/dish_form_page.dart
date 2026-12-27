@@ -10,7 +10,7 @@ import '../domain/entities/dish_ingredient.dart';
 import '../domain/repositories/dish_repository.dart';
 import '../domain/validation/dish_validation.dart';
 import 'dish_presentation_helpers.dart';
-import 'product_family_picker_dialog.dart';
+import 'ingredient_family_field.dart';
 
 class DishFormPage extends StatefulWidget {
   const DishFormPage({
@@ -77,6 +77,13 @@ class _DishFormPageState extends State<DishFormPage> {
     if (!mounted) return;
     setState(() {
       _families = families;
+      for (final ingredient in _ingredients) {
+        if (ingredient.familyController.text.trim().isNotEmpty) continue;
+        final family = _familyById(ingredient.productFamilyId);
+        if (family != null) {
+          ingredient.familyController.text = family.name;
+        }
+      }
     });
   }
 
@@ -92,24 +99,15 @@ class _DishFormPageState extends State<DishFormPage> {
     });
   }
 
-  Future<void> _pickFamily(int index) async {
-    final selectedFamilyId = await showDialog<int>(
-      context: context,
-      builder: (context) => ProductFamilyPickerDialog(
-        families: _families,
-        initialFamilyId: _ingredients[index].productFamilyId,
-        productFamilyRepository: widget.productFamilyRepository,
-      ),
-    );
-    if (selectedFamilyId == null || !mounted) return;
-
-    final isKnownFamily = _families.any((f) => f.id == selectedFamilyId);
-    if (!isKnownFamily) {
-      await _loadFamilies();
-      if (!mounted) return;
-    }
+  void _handleFamilyChanged(int index, ProductFamily? family) {
     setState(() {
-      _ingredients[index].productFamilyId = selectedFamilyId;
+      _ingredients[index].productFamilyId = family?.id;
+      final familyId = family?.id;
+      if (family != null &&
+          familyId != null &&
+          !_families.any((existing) => existing.id == familyId)) {
+        _families = [..._families, family];
+      }
     });
   }
 
@@ -326,9 +324,6 @@ class _DishFormPageState extends State<DishFormPage> {
     final l10n = context.l10n;
     final ingredient = _ingredients[index];
     final family = _familyById(ingredient.productFamilyId);
-    final familyLabel = ingredient.productFamilyId == null
-        ? l10n.selectProductFamily
-        : (family?.name ?? l10n.unknownFamily);
     final confirmedUnit = family?.shoppingUnit;
     final hasConfirmedUnit =
         confirmedUnit != null && confirmedUnit.trim().isNotEmpty;
@@ -342,14 +337,16 @@ class _DishFormPageState extends State<DishFormPage> {
         child: Column(
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _pickFamily(index),
-                    child: Text(
-                      familyLabel,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  child: IngredientFamilyField(
+                    key: ObjectKey(ingredient),
+                    familyController: ingredient.familyController,
+                    families: _families,
+                    productFamilyRepository: widget.productFamilyRepository,
+                    onFamilyChanged: (family) =>
+                        _handleFamilyChanged(index, family),
                   ),
                 ),
                 IconButton(
@@ -381,12 +378,15 @@ class _DishFormPageState extends State<DishFormPage> {
 
 class _IngredientDraft {
   _IngredientDraft({this.productFamilyId, String initialQuantity = ''})
-      : quantityController = TextEditingController(text: initialQuantity);
+      : familyController = TextEditingController(),
+        quantityController = TextEditingController(text: initialQuantity);
 
   int? productFamilyId;
+  final TextEditingController familyController;
   final TextEditingController quantityController;
 
   void dispose() {
+    familyController.dispose();
     quantityController.dispose();
   }
 }
