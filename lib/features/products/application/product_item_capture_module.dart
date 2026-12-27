@@ -130,8 +130,10 @@ class ProductItemCaptureModule {
     if (name.isEmpty ||
         familyName.isEmpty ||
         price == null ||
+        !price.isFinite ||
         price <= 0 ||
         quantity == null ||
+        !quantity.isFinite ||
         quantity <= 0) {
       return const ProductItemCaptureResult.invalidInput();
     }

@@ -174,6 +174,58 @@ void main() {
       expect(repository.quickCaptures, isEmpty);
     });
 
+    test('returns invalidInput for non-finite price or quantity', () async {
+      final repository = _FakeRepository();
+      final module = ProductItemCaptureModule(
+        productItemRepository: repository,
+        productFamilyRepository: repository,
+      );
+
+      final nonFiniteCases = [
+        const ProductItemCaptureSubmission(
+          name: 'Item',
+          familyName: 'Family',
+          priceText: 'NaN',
+          quantityText: '1',
+          unitType: 'kg',
+          supermarketId: 1,
+        ),
+        const ProductItemCaptureSubmission(
+          name: 'Item',
+          familyName: 'Family',
+          priceText: '1',
+          quantityText: 'NaN',
+          unitType: 'kg',
+          supermarketId: 1,
+        ),
+        const ProductItemCaptureSubmission(
+          name: 'Item',
+          familyName: 'Family',
+          priceText: 'Infinity',
+          quantityText: '1',
+          unitType: 'kg',
+          supermarketId: 1,
+        ),
+        const ProductItemCaptureSubmission(
+          name: 'Item',
+          familyName: 'Family',
+          priceText: '1',
+          quantityText: 'Infinity',
+          unitType: 'kg',
+          supermarketId: 1,
+        ),
+      ];
+
+      for (final submission in nonFiniteCases) {
+        final result = await module.save(item: null, submission: submission);
+
+        expect(result.outcome, ProductItemCaptureOutcome.invalidInput);
+      }
+      expect(repository.getFamiliesCalls, 0);
+      expect(repository.savedItems, isEmpty);
+      expect(repository.quickCaptures, isEmpty);
+    });
+
     test('returns family validation error and does not save', () async {
       final repository = _FakeRepository(
         families: const [
