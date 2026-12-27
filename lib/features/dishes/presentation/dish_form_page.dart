@@ -331,6 +331,7 @@ class _DishFormPageState extends State<DishFormPage> {
         hasConfirmedUnit ? formatShoppingUnitLabel(confirmedUnit, l10n) : null;
 
     return Card(
+      key: ObjectKey(ingredient),
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -341,7 +342,6 @@ class _DishFormPageState extends State<DishFormPage> {
               children: [
                 Expanded(
                   child: IngredientFamilyField(
-                    key: ObjectKey(ingredient),
                     familyController: ingredient.familyController,
                     families: _families,
                     productFamilyRepository: widget.productFamilyRepository,

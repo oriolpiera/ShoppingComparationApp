@@ -194,6 +194,61 @@ void main() {
     expect(familyRepository.families, hasLength(1));
   });
 
+  testWidgets(
+    'keeps later ingredient family creation when an earlier row is removed',
+    (tester) async {
+      final gate = Completer<void>();
+      final dishRepository = _FakeDishRepository();
+      final familyRepository = _FakeProductFamilyRepository(
+        onSaveProductFamily: (_) => gate.future,
+      );
+
+      await tester.pumpWidget(_buildApp(dishRepository, familyRepository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(_textFieldWithLabel('Name'), 'Pancakes');
+      await tester.enterText(_textFieldWithLabel('Base servings'), '2');
+      await tester.tap(find.text('Add ingredient'));
+      await tester.pumpAndSettle();
+
+      final familyFields = find.ancestor(
+        of: find.text('Select product family'),
+        matching: find.byType(TextField),
+      );
+      expect(familyFields, findsNWidgets(2));
+      await tester.enterText(familyFields.last, 'Flour');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create new family'));
+      await tester.pumpAndSettle();
+      final createButton = find.widgetWithText(FilledButton, 'Create family');
+      await tester.ensureVisible(createButton);
+      await tester.pumpAndSettle();
+      await tester.tap(createButton);
+      await tester.pump();
+
+      final removeFirst = find.byTooltip('Remove ingredient').first;
+      await tester.ensureVisible(removeFirst);
+      await tester.pumpAndSettle();
+      await tester.tap(removeFirst);
+      await tester.pump();
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_textFieldWithLabel('Quantity'), '0.5');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(dishRepository.savedDishes, hasLength(1));
+      final saved = dishRepository.savedDishes.single;
+      expect(saved.ingredients, hasLength(1));
+      expect(saved.ingredients.single.productFamilyId, 1);
+      expect(saved.ingredients.single.quantity, 0.5);
+    },
+  );
+
   testWidgets('selects an existing family from normalized suggestions', (
     tester,
   ) async {
