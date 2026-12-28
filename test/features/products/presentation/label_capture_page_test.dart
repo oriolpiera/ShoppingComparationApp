@@ -72,11 +72,58 @@ void main() {
       expect(capture.quantity, 1);
       expect(capture.unitType, 'L');
       expect(capture.supermarketId, 1);
-      expect(capture.purchaseMode, 'weighted');
+      expect(capture.purchaseMode, isNull);
       expect(photoSource.deletedPaths, ['/tmp/label-1.jpg']);
       expect(find.text('open capture'), findsOneWidget);
     },
   );
+
+  testWidgets('uses packaged semantics by default and allows fresh capture', (
+    tester,
+  ) async {
+    final repository = _FakeRepository();
+    final capturePage = LabelCapturePage(
+      captureService: LabelCaptureService(
+        photoSource: _FakePhotoSource(paths: ['/tmp/label-fresh.jpg']),
+        ocrPort: _FakeOcrPort(
+          results: const [
+            LabelOcrResult(
+              lines: [
+                RecognizedLabelLine(text: 'TOMÀQUETS'),
+                RecognizedLabelLine(text: '1 kg'),
+                RecognizedLabelLine(text: '2,50 €'),
+              ],
+            ),
+          ],
+        ),
+      ),
+      captureModule: ProductItemCaptureModule(
+        productItemRepository: repository,
+        productFamilyRepository: repository,
+      ),
+      families: repository.families,
+      supermarkets: const [Supermarket(id: 1, name: 'Market')],
+      lastUsedSupermarketId: 1,
+    );
+
+    await _openCapturePage(tester, capturePage);
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+
+    final freshSwitch = find.widgetWithText(SwitchListTile, 'Fresh product');
+    expect(tester.widget<SwitchListTile>(freshSwitch).value, isFalse);
+    await tester.ensureVisible(freshSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(freshSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(freshSwitch).value, isTrue);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Family'), 'Produce');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(repository.quickCaptures.single.purchaseMode, 'weighted');
+  });
 
   testWidgets('shows warnings and lets the user pick an alternate price', (
     tester,

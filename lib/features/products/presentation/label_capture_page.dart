@@ -43,6 +43,7 @@ class _LabelCapturePageState extends State<LabelCapturePage> {
   LabelCaptureResult? _captureResult;
   int _supermarketId = 0;
   String _unitType = 'kg';
+  bool _isFreshCapture = false;
   bool _processing = false;
   bool _saving = false;
 
@@ -54,7 +55,7 @@ class _LabelCapturePageState extends State<LabelCapturePage> {
       families: widget.families,
       supermarkets: widget.supermarkets,
       lastUsedSupermarketId: widget.lastUsedSupermarketId,
-      defaultFreshCapture: true,
+      defaultFreshCapture: false,
     );
     final fallbackSupermarketId = widget.supermarkets.isEmpty
         ? 0
@@ -151,7 +152,7 @@ class _LabelCapturePageState extends State<LabelCapturePage> {
         quantityText: _quantityController.text,
         unitType: _unitType,
         supermarketId: _supermarketId,
-        isFreshCapture: true,
+        isFreshCapture: _isFreshCapture,
       ),
     );
     if (!mounted) return;
@@ -307,6 +308,15 @@ class _LabelCapturePageState extends State<LabelCapturePage> {
                     if (value != null) {
                       setState(() => _unitType = value);
                     }
+                  },
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _isFreshCapture,
+                  title: Text(l10n.freshProduct),
+                  subtitle: Text(l10n.freshProductSubtitle),
+                  onChanged: (value) {
+                    setState(() => _isFreshCapture = value);
                   },
                 ),
                 const SizedBox(height: 8),
