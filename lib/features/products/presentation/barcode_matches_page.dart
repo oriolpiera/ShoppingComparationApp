@@ -236,6 +236,7 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
     final result = await showModalBottomSheet<ScannedPriceRegistrationResult>(
       context: context,
       isScrollControlled: true,
+      enableDrag: false,
       builder: (_) => QuickPriceUpdateSheet(
         match: match,
         priceRecordRepository: widget.priceRecordRepository,

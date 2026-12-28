@@ -77,71 +77,74 @@ class _QuickPriceUpdateSheetState extends State<QuickPriceUpdateSheet> {
     final theme = Theme.of(context);
     final match = widget.match;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.updateCurrentPrice,
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              _SummaryRow(
-                  label: l10n.product, value: match.catalogProduct.name),
-              _SummaryRow(label: l10n.family, value: match.familyName),
-              _SummaryRow(
-                  label: l10n.supermarket, value: match.supermarketName),
-              _SummaryRow(
-                label: l10n.quantity,
-                value: '${match.quantity} ${match.unitType}',
-              ),
-              _SummaryRow(
-                label: l10n.currentPrice,
-                value: '€${match.priceRecord.price.toStringAsFixed(2)}',
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _priceController,
-                autofocus: true,
-                enabled: !_saving,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+    return PopScope(
+      canPop: !_saving,
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.updateCurrentPrice,
+                  style: theme.textTheme.titleLarge,
                 ),
-                decoration: InputDecoration(
-                  labelText: l10n.price,
-                  helperText: l10n.priceRecordWillBeCreated,
-                  helperMaxLines: 2,
+                const SizedBox(height: 16),
+                _SummaryRow(
+                    label: l10n.product, value: match.catalogProduct.name),
+                _SummaryRow(label: l10n.family, value: match.familyName),
+                _SummaryRow(
+                    label: l10n.supermarket, value: match.supermarketName),
+                _SummaryRow(
+                  label: l10n.quantity,
+                  value: '${match.quantity} ${match.unitType}',
                 ),
-                onSubmitted: (_) => _save(),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed:
-                          _saving ? null : () => Navigator.of(context).pop(),
-                      child: Text(l10n.cancel),
-                    ),
+                _SummaryRow(
+                  label: l10n.currentPrice,
+                  value: '€${match.priceRecord.price.toStringAsFixed(2)}',
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _priceController,
+                  autofocus: true,
+                  enabled: !_saving,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: Text(l10n.save),
-                    ),
+                  decoration: InputDecoration(
+                    labelText: l10n.price,
+                    helperText: l10n.priceRecordWillBeCreated,
+                    helperMaxLines: 2,
                   ),
-                ],
-              ),
-            ],
+                  onSubmitted: (_) => _save(),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed:
+                            _saving ? null : () => Navigator.of(context).pop(),
+                        child: Text(l10n.cancel),
+                      ),
+                    ),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: Text(l10n.save),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
