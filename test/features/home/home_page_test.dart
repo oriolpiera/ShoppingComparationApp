@@ -9,6 +9,30 @@ import 'package:shopping_comparation_app/features/home/presentation/home_page.da
 import 'package:shopping_comparation_app/features/persistence/data/repositories/drift_persistence_repository.dart';
 
 void main() {
+  testWidgets('home primary tiles expose an accessibility tap action', (
+    tester,
+  ) async {
+    final semanticsHandle = tester.ensureSemantics();
+    final db = AppDriftDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = DriftPersistenceRepository.fromDatabase(db);
+
+    await tester.pumpWidget(
+      MaterialApp(home: HomePage(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Dishes')),
+      isSemantics(label: 'Dishes', isButton: true, hasTapAction: true),
+    );
+
+    tester.semantics.tap(find.semantics.byLabel('Dishes'));
+    await tester.pumpAndSettle();
+    expect(find.text('No dishes yet'), findsOneWidget);
+    semanticsHandle.dispose();
+  });
+
   testWidgets('home shows primary action grid and grouped More section', (
     tester,
   ) async {
