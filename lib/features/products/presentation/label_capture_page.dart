@@ -110,8 +110,13 @@ class _LabelCapturePageState extends State<LabelCapturePage> {
       if (previousImagePath != null && previousImagePath != result.imagePath) {
         await widget.captureService.deletePhoto(previousImagePath);
       }
-    } catch (error) {
-      debugPrint('Shelf label capture failed: $error');
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to capture shelf label',
+        name: 'products',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (!mounted) return;
       setState(() => _processing = false);
       ScaffoldMessenger.of(
