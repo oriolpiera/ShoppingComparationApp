@@ -9,32 +9,34 @@ import 'package:shopping_comparation_app/features/products/data/open_prices_pric
 import 'package:shopping_comparation_app/features/products/domain/open_prices_price_validation.dart';
 
 void main() {
-  test('creates new current local price from matching Open Prices observation',
-      () async {
-    final repository = _FakeProductItemRepository();
-    final controller = ProductItemExternalPriceController(
-      productItemRepository: repository,
-      pricePrefillService: _service(
-        '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona","osm_address_country_code":"ES"}}]}',
-      ),
-    );
+  test(
+    'creates new current local price from matching Open Prices observation',
+    () async {
+      final repository = _FakeProductItemRepository();
+      final controller = ProductItemExternalPriceController(
+        productItemRepository: repository,
+        pricePrefillService: _service(
+          '{"items":[{"price":2.49,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona","osm_address_country_code":"ES"}}]}',
+        ),
+      );
 
-    final result = await controller.fetchAndCreateLocalPrice(
-      item: _item(),
-      supermarketName: 'Mercadona',
-      userCountryCode: 'ES',
-    );
+      final result = await controller.fetchAndCreateLocalPrice(
+        item: _item(),
+        supermarketName: 'Mercadona',
+        userCountryCode: 'ES',
+      );
 
-    expect(result.outcome, ProductItemExternalPriceOutcome.created);
-    final saved = repository.savedItem!;
-    expect(saved.id, isNull);
-    expect(saved.price, 2.49);
-    expect(saved.pricePerQuantity, 2.49);
-    expect(saved.quantity, 1);
-    expect(saved.unitType, 'L');
-    expect(saved.barcode, 'X1');
-    expect(saved.isCurrentPrice, isTrue);
-  });
+      expect(result.outcome, ProductItemExternalPriceOutcome.created);
+      final saved = repository.savedItem!;
+      expect(saved.id, isNull);
+      expect(saved.price, 2.49);
+      expect(saved.pricePerQuantity, 2.49);
+      expect(saved.quantity, 1);
+      expect(saved.unitType, 'L');
+      expect(saved.barcode, 'X1');
+      expect(saved.isCurrentPrice, isTrue);
+    },
+  );
 
   test('returns noPriceFound when Open Prices has no valid price', () async {
     final repository = _FakeProductItemRepository();
@@ -95,6 +97,56 @@ void main() {
     expect(repository.savedItem, isNull);
   });
 
+  test(
+    'creates new current price from historical row matching its own price',
+    () async {
+      final repository = _FakeProductItemRepository(
+        currentItems: [_item(id: 20, price: 3)],
+      );
+      final controller = ProductItemExternalPriceController(
+        productItemRepository: repository,
+        pricePrefillService: _service(
+          '{"items":[{"price":2.0,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona","osm_address_country_code":"ES"}}]}',
+        ),
+      );
+
+      final result = await controller.fetchAndCreateLocalPrice(
+        item: _item(id: 10, price: 2, isCurrentPrice: false),
+        supermarketName: 'Mercadona',
+        userCountryCode: 'ES',
+      );
+
+      expect(result.outcome, ProductItemExternalPriceOutcome.created);
+      expect(repository.savedItem, isNotNull);
+      expect(repository.savedItem!.price, 2);
+      expect(repository.savedItem!.isCurrentPrice, isTrue);
+    },
+  );
+
+  test(
+    'returns alreadyCurrent when historical row fetch matches current price',
+    () async {
+      final repository = _FakeProductItemRepository(
+        currentItems: [_item(id: 20, price: 3)],
+      );
+      final controller = ProductItemExternalPriceController(
+        productItemRepository: repository,
+        pricePrefillService: _service(
+          '{"items":[{"price":3.0,"currency":"EUR","date":"2026-05-01","location":{"osm_name":"Mercadona","osm_address_country_code":"ES"}}]}',
+        ),
+      );
+
+      final result = await controller.fetchAndCreateLocalPrice(
+        item: _item(id: 10, price: 2, isCurrentPrice: false),
+        supermarketName: 'Mercadona',
+        userCountryCode: 'ES',
+      );
+
+      expect(result.outcome, ProductItemExternalPriceOutcome.alreadyCurrent);
+      expect(repository.savedItem, isNull);
+    },
+  );
+
   test('does not save when cancelled while fetching price', () async {
     final repository = _FakeProductItemRepository();
     final response = Completer<String>();
@@ -140,19 +192,24 @@ void main() {
   });
 }
 
-ProductItem _item({String? barcode = 'X1'}) {
+ProductItem _item({
+  int id = 10,
+  String? barcode = 'X1',
+  double price = 1.5,
+  bool isCurrentPrice = true,
+}) {
   return ProductItem(
-    id: 10,
+    id: id,
     name: 'Milk 1L',
     isActive: true,
     productFamilyId: 1,
     supermarketId: 1,
-    price: 1.5,
+    price: price,
     quantity: 1,
     unitType: 'L',
-    pricePerQuantity: 1.5,
+    pricePerQuantity: price,
     dateAdded: DateTime(2026, 1, 1),
-    isCurrentPrice: true,
+    isCurrentPrice: isCurrentPrice,
     barcode: barcode,
     packageQuantityAmount: 1,
     packageQuantityUnit: 'L',
@@ -165,6 +222,9 @@ OpenPricesPricePrefillService _service(String body) {
 }
 
 class _FakeProductItemRepository implements ProductItemRepository {
+  _FakeProductItemRepository({this.currentItems = const []});
+
+  final List<ProductItem> currentItems;
   ProductItem? savedItem;
 
   @override
@@ -178,8 +238,7 @@ class _FakeProductItemRepository implements ProductItemRepository {
     int? productFamilyId,
     int? supermarketId,
     bool onlyCurrentPrice = true,
-  }) async =>
-      [];
+  }) async => List<ProductItem>.of(currentItems);
 
   @override
   Future<int> saveQuickProductItem({
@@ -191,6 +250,5 @@ class _FakeProductItemRepository implements ProductItemRepository {
     required String unitType,
     String? purchaseMode,
     String? barcode,
-  }) async =>
-      1;
+  }) async => 1;
 }

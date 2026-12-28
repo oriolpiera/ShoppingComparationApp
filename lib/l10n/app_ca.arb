@@ -89,6 +89,8 @@
   "pricePerQuantity": "Preu per quantitat",
   "dateAdded": "Data d'alta",
   "currentPrice": "Preu actual",
+  "onlyCurrentPrices": "Només preus actuals",
+  "historical": "Històric",
   "deleteProductTitle": "Eliminar el producte?",
   "deleteProductBody": "Això marcarà el producte com a inactiu.",
   "couldNotOpenOffPage": "No s'ha pogut obrir la pàgina d'Open Food Facts",

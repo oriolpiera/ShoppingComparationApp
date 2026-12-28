@@ -137,6 +137,8 @@
   "pricePerQuantity": "Price per quantity",
   "dateAdded": "Date added",
   "currentPrice": "Current price",
+  "onlyCurrentPrices": "Only current prices",
+  "historical": "Historical",
   "deleteProductTitle": "Delete product?",
   "deleteProductBody": "This will mark the product as inactive.",
   "couldNotOpenOffPage": "Could not open Open Food Facts page",

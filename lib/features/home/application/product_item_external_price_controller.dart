@@ -18,23 +18,23 @@ class ProductItemExternalPriceResult {
   });
 
   const ProductItemExternalPriceResult.created()
-      : this._(ProductItemExternalPriceOutcome.created);
+    : this._(ProductItemExternalPriceOutcome.created);
 
   const ProductItemExternalPriceResult.alreadyCurrent()
-      : this._(ProductItemExternalPriceOutcome.alreadyCurrent);
+    : this._(ProductItemExternalPriceOutcome.alreadyCurrent);
 
   const ProductItemExternalPriceResult.noPriceFound()
-      : this._(ProductItemExternalPriceOutcome.noPriceFound);
+    : this._(ProductItemExternalPriceOutcome.noPriceFound);
 
   const ProductItemExternalPriceResult.rejected(
     OpenPricesPriceValidationFailure failure,
   ) : this._(
-          ProductItemExternalPriceOutcome.rejected,
-          validationFailure: failure,
-        );
+        ProductItemExternalPriceOutcome.rejected,
+        validationFailure: failure,
+      );
 
   const ProductItemExternalPriceResult.cancelled()
-      : this._(ProductItemExternalPriceOutcome.cancelled);
+    : this._(ProductItemExternalPriceOutcome.cancelled);
 
   final ProductItemExternalPriceOutcome outcome;
   final OpenPricesPriceValidationFailure? validationFailure;
@@ -44,8 +44,8 @@ class ProductItemExternalPriceController {
   ProductItemExternalPriceController({
     required ProductItemRepository productItemRepository,
     required OpenPricesPricePrefillService pricePrefillService,
-  })  : _productItemRepository = productItemRepository,
-        _pricePrefillService = pricePrefillService;
+  }) : _productItemRepository = productItemRepository,
+       _pricePrefillService = pricePrefillService;
 
   final ProductItemRepository _productItemRepository;
   final OpenPricesPricePrefillService _pricePrefillService;
@@ -61,8 +61,9 @@ class ProductItemExternalPriceController {
       return const ProductItemExternalPriceResult.noPriceFound();
     }
 
-    final prefill =
-        await _pricePrefillService.tryGetPricePrefillByBarcode(barcode);
+    final prefill = await _pricePrefillService.tryGetPricePrefillByBarcode(
+      barcode,
+    );
     if (isCancelled?.call() ?? false) {
       return const ProductItemExternalPriceResult.cancelled();
     }
@@ -80,26 +81,34 @@ class ProductItemExternalPriceController {
       return ProductItemExternalPriceResult.rejected(failure);
     }
 
-    if (prefill.price == item.price) {
+    final currentItem = item.isCurrentPrice
+        ? item
+        : await _findCurrentItem(item);
+    if (isCancelled?.call() ?? false) {
+      return const ProductItemExternalPriceResult.cancelled();
+    }
+
+    final referenceItem = currentItem ?? item;
+    if (prefill.price == referenceItem.price) {
       return const ProductItemExternalPriceResult.alreadyCurrent();
     }
 
-    final quantity = item.quantity;
+    final quantity = referenceItem.quantity;
     final updatedItem = ProductItem(
-      name: item.name,
-      isActive: item.isActive,
-      productFamilyId: item.productFamilyId,
-      supermarketId: item.supermarketId,
+      name: referenceItem.name,
+      isActive: referenceItem.isActive,
+      productFamilyId: referenceItem.productFamilyId,
+      supermarketId: referenceItem.supermarketId,
       price: prefill.price,
       quantity: quantity,
-      unitType: item.unitType,
+      unitType: referenceItem.unitType,
       pricePerQuantity: quantity == 0 ? 0 : prefill.price / quantity,
       dateAdded: DateTime.now(),
       isCurrentPrice: true,
-      barcode: item.barcode,
-      packageQuantityAmount: item.packageQuantityAmount,
-      packageQuantityUnit: item.packageQuantityUnit,
-      normalizedMeasurementUnit: item.normalizedMeasurementUnit,
+      barcode: referenceItem.barcode,
+      packageQuantityAmount: referenceItem.packageQuantityAmount,
+      packageQuantityUnit: referenceItem.packageQuantityUnit,
+      normalizedMeasurementUnit: referenceItem.normalizedMeasurementUnit,
     );
 
     if (isCancelled?.call() ?? false) {
@@ -107,5 +116,25 @@ class ProductItemExternalPriceController {
     }
     await _productItemRepository.saveProductItem(updatedItem);
     return const ProductItemExternalPriceResult.created();
+  }
+
+  Future<ProductItem?> _findCurrentItem(ProductItem item) async {
+    final barcode = item.barcode?.trim();
+    if (barcode == null || barcode.isEmpty) return null;
+
+    final currentItems = await _productItemRepository.getProductItems(
+      productFamilyId: item.productFamilyId,
+      supermarketId: item.supermarketId,
+      onlyCurrentPrice: true,
+    );
+    for (final current in currentItems) {
+      if (current.isCurrentPrice &&
+          current.barcode?.trim() == barcode &&
+          current.productFamilyId == item.productFamilyId &&
+          current.supermarketId == item.supermarketId) {
+        return current;
+      }
+    }
+    return null;
   }
 }

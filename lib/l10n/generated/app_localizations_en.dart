@@ -320,6 +320,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currentPrice => 'Current price';
 
   @override
+  String get onlyCurrentPrices => 'Only current prices';
+
+  @override
+  String get historical => 'Historical';
+
+  @override
   String get deleteProductTitle => 'Delete product?';
 
   @override
