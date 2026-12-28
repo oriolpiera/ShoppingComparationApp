@@ -54,9 +54,7 @@ void main() {
     });
 
     test('infers shoppingUnit from unitType when family has none', () {
-      const family = ProductFamily(
-        name: 'Test',
-      );
+      const family = ProductFamily(name: 'Test');
 
       final result = validateItemForFamily(
         family: family,
@@ -67,10 +65,20 @@ void main() {
       expect(result, isNull);
     });
 
-    test('infers purchaseMode from unitType when family has none', () {
-      const family = ProductFamily(
-        name: 'Test',
+    test('infers liter shoppingUnit for a millilitre item', () {
+      const family = ProductFamily(name: 'Drinks');
+
+      final result = validateItemForFamily(
+        family: family,
+        quantity: 330,
+        unitType: 'ml',
       );
+
+      expect(result, isNull);
+    });
+
+    test('infers purchaseMode from unitType when family has none', () {
+      const family = ProductFamily(name: 'Test');
 
       final result = validateItemForFamily(
         family: family,

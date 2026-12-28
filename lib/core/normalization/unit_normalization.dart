@@ -91,6 +91,7 @@ String normalizePurchaseModeForStorage(
 String inferShoppingUnitFromUnitType(String unitType) {
   switch (normalizeUnitTypeForComparison(unitType)) {
     case 'l':
+    case 'ml':
       return 'liter';
     case 'unit':
       return 'piece';
