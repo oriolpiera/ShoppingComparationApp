@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../app/navigation/app_navigation_drawer.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/entities/product_item.dart';
 import '../../../persistence/domain/repositories/product_item_repository.dart';
@@ -81,9 +82,9 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
       value ? l10n.yes : l10n.no;
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _fetchAndCreateLocalPrice() async {
@@ -152,7 +153,10 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
     final hasBarcode = barcode != null && barcode.isNotEmpty;
 
     return Scaffold(
+      drawer: appNavigationDrawer(context),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: Text(l10n.productDetails),
         actions: [
           IconButton(
@@ -161,6 +165,7 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
                 ? null
                 : () => Navigator.pop(context, ProductItemDetailsAction.edit),
           ),
+          const AppNavigationMenuButton(),
         ],
       ),
       body: ListView(
@@ -168,10 +173,7 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
         children: [
           DetailRow(label: l10n.name, value: item.name),
           DetailRow(label: l10n.family, value: widget.familyName),
-          DetailRow(
-            label: l10n.supermarket,
-            value: widget.supermarketName,
-          ),
+          DetailRow(label: l10n.supermarket, value: widget.supermarketName),
           DetailRow(
             label: l10n.price,
             value: '€${item.price.toStringAsFixed(2)}',
@@ -182,14 +184,8 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
             label: l10n.pricePerQuantity,
             value: item.pricePerQuantity.toStringAsFixed(2),
           ),
-          DetailRow(
-            label: l10n.dateAdded,
-            value: widget.formattedDateAdded,
-          ),
-          DetailRow(
-            label: l10n.active,
-            value: _yesNo(l10n, item.isActive),
-          ),
+          DetailRow(label: l10n.dateAdded, value: widget.formattedDateAdded),
+          DetailRow(label: l10n.active, value: _yesNo(l10n, item.isActive)),
           DetailRow(
             label: l10n.currentPrice,
             value: _yesNo(l10n, item.isCurrentPrice),
@@ -271,17 +267,13 @@ class _ProductItemDetailsPageState extends State<ProductItemDetailsPage> {
             );
             if (!launched && context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(context.l10n.couldNotOpenOffPage),
-                ),
+                SnackBar(content: Text(context.l10n.couldNotOpenOffPage)),
               );
             }
           } catch (_) {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(context.l10n.couldNotOpenOffPage),
-                ),
+                SnackBar(content: Text(context.l10n.couldNotOpenOffPage)),
               );
             }
           }

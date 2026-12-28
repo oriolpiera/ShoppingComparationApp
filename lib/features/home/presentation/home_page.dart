@@ -4,17 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../core/database/drift_database_provider.dart';
+import '../../../app/navigation/app_destination.dart';
+import '../../../app/navigation/app_navigation.dart';
+import '../../../app/navigation/app_navigation_scope.dart';
 import '../../backup/application/backup_import_service.dart';
 import '../../backup/application/backup_share_service.dart';
-import '../../backup/presentation/data_backup_page.dart';
 import '../../demo/data/demo_seed_service.dart';
-import '../../dishes/presentation/dishes_page.dart';
-import '../../meal_plans/presentation/meal_plans_page.dart';
 import '../../persistence/data/repositories/drift_persistence_repository.dart';
-import 'pages/product_families_page.dart';
-import 'pages/product_items_page.dart';
-import 'pages/shopping_list_page.dart';
-import 'pages/supermarkets_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -48,7 +44,8 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    repository = widget.repository ??
+    repository =
+        widget.repository ??
         DriftPersistenceRepository.fromDatabase(
           AppDriftDatabaseProvider.instance,
         );
@@ -68,101 +65,120 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final shareService = widget.shareService;
-    final importService = widget.importService;
     final l10n = context.l10n;
+    final navigation =
+        AppNavigationScope.maybeOf(context) ??
+        AppNavigation(
+          repository: repository,
+          shareService: widget.shareService,
+          importService: widget.importService,
+        );
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.shoppingComparator)),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.store_outlined),
-            title: Text(l10n.supermarkets),
-            onTap: () => _open(context,
-                SupermarketsPage(repository: repository.supermarketRepository)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.category_outlined),
-            title: Text(l10n.productFamilies),
-            onTap: () => _open(
-              context,
-              ProductFamiliesPage(
-                productFamilyRepository: repository.productFamilyRepository,
-                productItemRepository: repository.priceRecordRepository,
-                supermarketRepository: repository.supermarketRepository,
-                shoppingListRepository: repository.shoppingListRepository,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: 132,
+                        ),
+                    itemCount: primaryDestinations.length,
+                    itemBuilder: (context, index) {
+                      final destination = primaryDestinations[index];
+                      return _HomeActionTile(
+                        destination: destination,
+                        onTap: () =>
+                            navigation.openDestination(context, destination),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    l10n.moreSection,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        for (final destination in moreDestinations)
+                          ListTile(
+                            leading: Icon(destination.icon),
+                            title: Text(destination.label(l10n)),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => navigation.openDestination(
+                              context,
+                              destination,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.restaurant_menu_outlined),
-            title: Text(l10n.dishes),
-            onTap: () => _open(
-              context,
-              DishesPage(
-                dishRepository: repository.dishRepository,
-                productFamilyRepository: repository.productFamilyRepository,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.calendar_month_outlined),
-            title: Text(l10n.mealPlans),
-            onTap: () => _open(
-              context,
-              MealPlansPage(
-                mealPlanRepository: repository.mealPlanRepository,
-                dishRepository: repository.dishRepository,
-                productFamilyRepository: repository.productFamilyRepository,
-                shoppingListRepository: repository.shoppingListRepository,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.list_alt_outlined),
-            title: Text(l10n.shoppingList),
-            onTap: () => _open(
-              context,
-              ShoppingListPage(
-                shoppingListRepository: repository.shoppingListRepository,
-                productFamilyRepository: repository.productFamilyRepository,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.shopping_bag_outlined),
-            title: Text(l10n.productItems),
-            onTap: () => _open(
-                context,
-                ProductItemsPage(
-                  productItemRepository: repository.priceRecordRepository,
-                  productFamilyRepository: repository.productFamilyRepository,
-                  supermarketRepository: repository.supermarketRepository,
-                  priceRecordRepository: repository.priceRecordRepository,
-                )),
-          ),
-          ListTile(
-            leading: const Icon(Icons.backup_outlined),
-            title: Text(l10n.dataBackup),
-            onTap: () => _open(
-              context,
-              DataBackupPage(
-                repository: repository.backupRepository,
-                onSharePressed: shareService == null
-                    ? null
-                    : (json) => shareService.shareBackupJson(json),
-                onPickFilePressed: importService == null
-                    ? null
-                    : () => importService.pickAndRead(),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
 
-  void _open(BuildContext context, Widget page) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+class _HomeActionTile extends StatelessWidget {
+  const _HomeActionTile({required this.destination, required this.onTap});
+
+  final AppDestination destination;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = destination.label(context.l10n);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Semantics(
+        button: true,
+        label: label,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(destination.icon, size: 40),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

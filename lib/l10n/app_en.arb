@@ -1,6 +1,9 @@
 {
   "appTitle": "Price Comparator",
   "shoppingComparator": "Shopping Comparator",
+  "home": "Home",
+  "moreSection": "More",
+  "openNavigationMenu": "Open navigation menu",
   "supermarkets": "Supermarkets",
   "productFamilies": "Product families",
   "dishes": "Dishes",

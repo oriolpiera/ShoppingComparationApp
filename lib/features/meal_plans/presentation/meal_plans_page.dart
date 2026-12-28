@@ -2,6 +2,8 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../app/navigation/app_destination.dart';
+import '../../../app/navigation/app_navigation_drawer.dart';
 import '../../../core/presentation/active_status_filter.dart';
 import '../../../l10n/l10n.dart';
 import '../../dishes/domain/repositories/dish_repository.dart';
@@ -148,7 +150,16 @@ class _MealPlansPageState extends State<MealPlansPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.mealPlans)),
+      drawer: appNavigationDrawer(
+        context,
+        currentDestination: AppDestination.mealPlans,
+      ),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
+        title: Text(l10n.mealPlans),
+        actions: const [AppNavigationMenuButton()],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(null),
         tooltip: l10n.addMealPlan,
@@ -200,8 +211,9 @@ class _MealPlansPageState extends State<MealPlansPage> {
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final plan = plans[index];
-                    final slots =
-                        plan.mealSlots.map((slot) => slot.name).toList();
+                    final slots = plan.mealSlots
+                        .map((slot) => slot.name)
+                        .toList();
                     return ListTile(
                       title: Text(mealPlanListTitle(plan.durationDays, l10n)),
                       subtitle: Text(

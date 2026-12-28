@@ -15,6 +15,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingComparator => 'Shopping Comparator';
 
   @override
+  String get home => 'Home';
+
+  @override
+  String get moreSection => 'More';
+
+  @override
+  String get openNavigationMenu => 'Open navigation menu';
+
+  @override
   String get supermarkets => 'Supermarkets';
 
   @override

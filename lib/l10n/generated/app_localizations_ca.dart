@@ -15,6 +15,15 @@ class AppLocalizationsCa extends AppLocalizations {
   String get shoppingComparator => 'Comparador de la compra';
 
   @override
+  String get home => 'Inici';
+
+  @override
+  String get moreSection => 'Més';
+
+  @override
+  String get openNavigationMenu => 'Obre el menú de navegació';
+
+  @override
   String get supermarkets => 'Supermercats';
 
   @override

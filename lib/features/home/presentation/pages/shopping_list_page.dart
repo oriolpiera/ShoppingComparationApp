@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/navigation/app_destination.dart';
+import '../../../../app/navigation/app_navigation_drawer.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/entities/product_family.dart';
 import '../../../persistence/domain/entities/product_item.dart';
@@ -45,10 +47,10 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   }
 
   Future<_ShoppingListViewData> _load() async {
-    final optimization =
-        await widget.shoppingListRepository.getOptimizedShoppingNeedEntries();
-    final activeFamilies =
-        await widget.productFamilyRepository.getActiveShoppingFamilies();
+    final optimization = await widget.shoppingListRepository
+        .getOptimizedShoppingNeedEntries();
+    final activeFamilies = await widget.productFamilyRepository
+        .getActiveShoppingFamilies();
 
     final sortedGroups = optimization.groups
         .map(
@@ -83,10 +85,9 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
         )
         .toList();
 
-    final activeFamilyOptions = activeFamilies
-        .where((f) => f.id != null)
-        .toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
+    final activeFamilyOptions =
+        activeFamilies.where((f) => f.id != null).toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
 
     return _ShoppingListViewData(
       groupedRows: sortedGroups,
@@ -307,8 +308,8 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       subtitle: Text(
         row.bestItem == null
             ? (row.isInactiveFamily
-                ? l10n.inactiveFamily
-                : l10n.pendingBestProductItem)
+                  ? l10n.inactiveFamily
+                  : l10n.pendingBestProductItem)
             : l10n.shoppingRowSubtitle(
                 row.bestItem!.name,
                 row.bestItem!.pricePerQuantity.toStringAsFixed(2),
@@ -323,8 +324,9 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               children: [
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  onPressed:
-                      row.quantity <= 0 ? null : () => _updateQuantity(row, -1),
+                  onPressed: row.quantity <= 0
+                      ? null
+                      : () => _updateQuantity(row, -1),
                   icon: const Icon(Icons.remove),
                 ),
                 Text('${row.quantity}'),
@@ -347,7 +349,13 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
         final data = snapshot.data;
 
         return Scaffold(
+          drawer: appNavigationDrawer(
+            context,
+            currentDestination: AppDestination.shoppingList,
+          ),
           appBar: AppBar(
+            automaticallyImplyLeading: false,
+            leading: Navigator.of(context).canPop() ? const BackButton() : null,
             title: Text(
               _selectionMode
                   ? l10n.selectedCount(_selectedEntryIds.length)
@@ -364,6 +372,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                   onPressed: _uncheckSelectedGroup,
                   child: Text(l10n.uncheck),
                 ),
+              const AppNavigationMenuButton(),
             ],
           ),
           floatingActionButton: data == null
@@ -407,10 +416,12 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                         _uncheckSupermarketId == group.supermarketId;
                     return ExpansionTile(
                       initiallyExpanded: true,
-                      backgroundColor:
-                          isUncheckTarget ? uncheckBackgroundColor : null,
-                      collapsedBackgroundColor:
-                          isUncheckTarget ? uncheckBackgroundColor : null,
+                      backgroundColor: isUncheckTarget
+                          ? uncheckBackgroundColor
+                          : null,
+                      collapsedBackgroundColor: isUncheckTarget
+                          ? uncheckBackgroundColor
+                          : null,
                       title: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onLongPress: () => _onLongPressSupermarket(group),
@@ -420,9 +431,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                         behavior: HitTestBehavior.opaque,
                         onLongPress: () => _onLongPressSupermarket(group),
                         child: Text(
-                          l10n.estimatedTotal(
-                            groupTotal.toStringAsFixed(2),
-                          ),
+                          l10n.estimatedTotal(groupTotal.toStringAsFixed(2)),
                         ),
                       ),
                       children: group.rows
