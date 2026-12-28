@@ -30,6 +30,9 @@ Notes:
 - The current import validation does not reject two product families with the same
   normalized name. The prompt below forbids the agent from creating them, because
   duplicate families break comparison and shopping-list merging.
+- A product family used by a dish ingredient must be active and have a Shopping Unit
+  configured in the app. The agent stops and asks you to fix these in the app (and
+  export again) when needed.
 
 ## Copy-paste prompt
 
@@ -80,6 +83,18 @@ The backup is a JSON object with these arrays (IDs are integers, unique per arra
 - plannedMeals: {id, mealPlanId, mealSlotId, dayIndex (0-based, < durationDays), dishId}
   - At most one planned meal per (mealSlotId, dayIndex).
 
+### Preflight check (before planning)
+
+A product family can be used in a Dish Ingredient only when `isActive` is true AND
+`shoppingUnit` is a non-empty value. Import rejects ingredients from families without a
+shoppingUnit, and shopping-list generation skips ingredients from inactive families.
+
+Before generating, scan `productFamilies`. If any family you would reuse, or any family
+referenced by an existing dish you want to plan, is inactive or has a null/empty
+`shoppingUnit`: do not modify that family and do not create a duplicate. Stop and tell
+the user which family names need to be activated and/or have a Shopping Unit configured
+in the app, and ask them to fix it in the app and export a new backup before continuing.
+
 ## Step 3 - Rules for generating the menu
 
 1. Preserve everything: return the complete backup JSON with every existing entity,
@@ -92,9 +107,11 @@ The backup is a JSON object with these arrays (IDs are integers, unique per arra
 3. Reuse product families: before adding a product family, compare the normalized name
    with existing families. Normalization = lowercase, trim, strip accents
    (à->a, è->e, é->e, í->i, ò->o, ó->o, ú->u, ç->c, ñ->n), remove characters other
-   than letters/digits/spaces, collapse whitespace. If a normalized match exists, use
-   that family's ID. Never create a family whose normalized name matches an existing
-   one, even if they differ in accents, case or punctuation.
+   than letters/digits/spaces, collapse whitespace. If a normalized match exists and
+   that family passes the preflight check, use that family's ID. Never create a family
+   whose normalized name matches an existing one, even if they differ in accents, case
+   or punctuation; if the matched family fails the preflight check, stop and ask the
+   user to fix it in the app instead.
 4. Only create a new product family when no equivalent exists, using the same naming
    language and style as the existing families, isActive true, and a shoppingUnit and
    purchaseMode that describe how the family is bought:
@@ -109,9 +126,9 @@ The backup is a JSON object with these arrays (IDs are integers, unique per arra
    (e.g. "Pasta sense gluten", "Pa sense gluten") instead of reusing the regular one;
    same for lactose-free or vegan-specific variants when relevant. If in doubt, ask.
 6. Every dish must have: non-empty name, positive whole-number baseServings, isActive
-   true, and at least one dishIngredient referencing an existing product family that has
-   a non-empty shoppingUnit. Ingredient quantities must be positive numbers in that
-   family's shoppingUnit (never in package units).
+   true, and at least one dishIngredient referencing an active existing product family
+   that has a non-empty shoppingUnit. Ingredient quantities must be positive numbers in
+   that family's shoppingUnit (never in package units).
 7. Create one new meal plan (isActive true, householdServings and durationDays from the
    user's answers, startDate as e.g. "2026-01-05T00:00:00.000"), with its meal slots
    (sortOrder 0, 1, 2... in serving order) and planned meals covering the plan unless
@@ -133,8 +150,8 @@ The backup is a JSON object with these arrays (IDs are integers, unique per arra
    self-check:
    - valid JSON; all required fields present;
    - every new ID is unique and above existing max for its array;
-   - every dishIngredient references an existing dish and family, and that family has a
-     shoppingUnit;
+   - every dishIngredient references an existing dish and an active family with a
+     non-empty shoppingUnit;
    - every plannedMeal references an existing mealPlan, mealSlot and dish, dayIndex is
      within 0..durationDays-1, and no two plannedMeals share (mealSlotId, dayIndex);
    - durationDays is 7, 14 or 30; all servings fields are positive whole numbers;
