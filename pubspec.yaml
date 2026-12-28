@@ -1,7 +1,7 @@
 name: shopping_comparation_app
 description: Local supermarket price comparator.
 publish_to: "none"
-version: 0.0.22+121
+version: 0.0.22+127
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
