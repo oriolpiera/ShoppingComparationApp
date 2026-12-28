@@ -110,6 +110,24 @@ abstract class AppLocalizations {
   /// **'Shopping Comparator'**
   String get shoppingComparator;
 
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @moreSection.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreSection;
+
+  /// No description provided for @openNavigationMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open navigation menu'**
+  String get openNavigationMenu;
+
   /// No description provided for @supermarkets.
   ///
   /// In en, this message translates to:

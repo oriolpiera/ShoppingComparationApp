@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/navigation/app_destination.dart';
+import '../../../app/navigation/app_navigation_drawer.dart';
 import '../../../core/presentation/active_status_filter.dart';
 import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
@@ -73,19 +75,30 @@ class _DishesPageState extends State<DishesPage> {
     Map<int, ProductFamily> familyById,
   ) {
     if (dish.ingredients.isEmpty) return l10n.noIngredients;
-    return dish.ingredients.map((ingredient) {
-      final family = familyById[ingredient.productFamilyId];
-      final familyName = family?.name ?? l10n.unknownFamily;
-      final unit = formatShoppingUnitLabel(family?.shoppingUnit, l10n);
-      return '$familyName ${formatDishQuantity(ingredient.quantity)} $unit';
-    }).join(', ');
+    return dish.ingredients
+        .map((ingredient) {
+          final family = familyById[ingredient.productFamilyId];
+          final familyName = family?.name ?? l10n.unknownFamily;
+          final unit = formatShoppingUnitLabel(family?.shoppingUnit, l10n);
+          return '$familyName ${formatDishQuantity(ingredient.quantity)} $unit';
+        })
+        .join(', ');
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.dishes)),
+      drawer: appNavigationDrawer(
+        context,
+        currentDestination: AppDestination.dishes,
+      ),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
+        title: Text(l10n.dishes),
+        actions: const [AppNavigationMenuButton()],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(null),
         tooltip: l10n.addDish,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/navigation/app_navigation_drawer.dart';
 import '../../../core/normalization/unit_normalization.dart';
 import '../../../l10n/l10n.dart';
 import '../../persistence/domain/entities/product_family.dart';
@@ -192,9 +193,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
         content: TextField(
           controller: quantityController,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: context.l10n.quantity,
-          ),
+          decoration: InputDecoration(labelText: context.l10n.quantity),
         ),
         actions: [
           TextButton(
@@ -216,16 +215,16 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
           productFamilyId: familyId,
           quantity: quantity,
         );
-        final entries =
-            await widget.shoppingListRepository.getShoppingNeedEntries();
+        final entries = await widget.shoppingListRepository
+            .getShoppingNeedEntries();
         final exists = entries.any(
           (entry) => entry.productFamilyId == familyId,
         );
         if (!mounted) return;
         if (exists) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.addedToShoppingList)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.addedToShoppingList)));
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(l10n.couldNotAddToShoppingList)),
@@ -233,9 +232,9 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
         }
       } catch (_) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.couldNotAddToShoppingList)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.couldNotAddToShoppingList)));
       }
     }
   }
@@ -254,7 +253,10 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
+      drawer: appNavigationDrawer(context),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: Text(l10n.productFamilyDetails),
         actions: [
           IconButton(
@@ -262,6 +264,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
             onPressed: () =>
                 Navigator.pop(context, ProductFamilyDetailsAction.edit),
           ),
+          const AppNavigationMenuButton(),
         ],
       ),
       body: FutureBuilder<ProductFamilyDetailsData>(
@@ -401,9 +404,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                       context: context,
                       builder: (context) => AlertDialog(
                         title: Text(context.l10n.chooseProductItemsAction),
-                        content: Text(
-                          context.l10n.chooseActiveItemsActionBody,
-                        ),
+                        content: Text(context.l10n.chooseActiveItemsActionBody),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context),
@@ -422,9 +423,7 @@ class _ProductFamilyDetailsPageState extends State<ProductFamilyDetailsPage> {
                               ProductFamilyDetailsAction
                                   .deleteAndInactivateItems,
                             ),
-                            child: Text(
-                              context.l10n.inactivateAllActiveItems,
-                            ),
+                            child: Text(context.l10n.inactivateAllActiveItems),
                           ),
                         ],
                       ),

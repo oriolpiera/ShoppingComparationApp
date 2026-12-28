@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/navigation/app_destination.dart';
+import '../../../../app/navigation/app_navigation_drawer.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../persistence/domain/repositories/supermarket_repository.dart';
 import '../../../persistence/domain/entities/supermarket.dart';
@@ -43,7 +45,16 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.supermarkets)),
+      drawer: appNavigationDrawer(
+        context,
+        currentDestination: AppDestination.supermarkets,
+      ),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
+        title: Text(l10n.supermarkets),
+        actions: const [AppNavigationMenuButton()],
+      ),
       body: Column(
         children: [
           Padding(
@@ -94,10 +105,11 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
                       onTap: () async {
                         final action = await Navigator.of(context)
                             .push<_SupermarketDetailsAction>(
-                          MaterialPageRoute(
-                            builder: (_) => _SupermarketDetailsPage(item: item),
-                          ),
-                        );
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    _SupermarketDetailsPage(item: item),
+                              ),
+                            );
 
                         if (!mounted) return;
 
@@ -114,9 +126,7 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
                           );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.supermarketDeleted),
-                            ),
+                            SnackBar(content: Text(l10n.supermarketDeleted)),
                           );
                         }
 
@@ -140,8 +150,9 @@ class _SupermarketsPageState extends State<SupermarketsPage> {
   Future<void> _openForm(Supermarket? supermarket) async {
     final l10n = context.l10n;
     final nameController = TextEditingController(text: supermarket?.name ?? '');
-    final addressController =
-        TextEditingController(text: supermarket?.address ?? '');
+    final addressController = TextEditingController(
+      text: supermarket?.address ?? '',
+    );
 
     final save = await showDialog<bool>(
       context: context,
@@ -202,7 +213,10 @@ class _SupermarketDetailsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
+      drawer: appNavigationDrawer(context),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: Text(l10n.supermarketDetails),
         actions: [
           IconButton(
@@ -210,6 +224,7 @@ class _SupermarketDetailsPage extends StatelessWidget {
             onPressed: () =>
                 Navigator.pop(context, _SupermarketDetailsAction.edit),
           ),
+          const AppNavigationMenuButton(),
         ],
       ),
       body: ListView(
@@ -277,8 +292,8 @@ class _DetailRow extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(child: Text(value)),

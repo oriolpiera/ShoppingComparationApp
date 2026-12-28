@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/navigation/app_destination.dart';
+import '../../../../app/navigation/app_navigation_drawer.dart';
 import '../../../../core/normalization/unit_normalization.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../core/validation/family_semantics.dart';
@@ -58,8 +60,8 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
     final families = await widget.productFamilyRepository.getProductFamilies(
       onlyActive: true,
     );
-    final shoppingListEntries =
-        await widget.shoppingListRepository.getShoppingNeedEntries();
+    final shoppingListEntries = await widget.shoppingListRepository
+        .getShoppingNeedEntries();
     final shoppingListFamilyIds = shoppingListEntries
         .map((e) => e.productFamilyId)
         .whereType<int>()
@@ -97,20 +99,19 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
     if (_selectedFamilyIds.isEmpty) return;
     final l10n = context.l10n;
 
-    final freshEntries =
-        await widget.shoppingListRepository.getShoppingNeedEntries();
-    final currentlyOnShoppingList =
-        freshEntries.map((e) => e.productFamilyId).whereType<int>().toSet();
+    final freshEntries = await widget.shoppingListRepository
+        .getShoppingNeedEntries();
+    final currentlyOnShoppingList = freshEntries
+        .map((e) => e.productFamilyId)
+        .whereType<int>()
+        .toSet();
     int addedCount = 0;
     int skippedCount = 0;
 
     for (final familyId in Set.of(_selectedFamilyIds)) {
       if (!currentlyOnShoppingList.contains(familyId)) {
         await widget.shoppingListRepository.saveShoppingNeedEntry(
-          ShoppingListEntry(
-            productFamilyId: familyId,
-            quantity: 1,
-          ),
+          ShoppingListEntry(productFamilyId: familyId, quantity: 1),
         );
         addedCount++;
       } else {
@@ -129,9 +130,9 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
       message = l10n.familiesAddedAndSkipped(addedCount, skippedCount);
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
 
     _exitSelectionMode();
     _refresh();
@@ -141,7 +142,12 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
+      drawer: appNavigationDrawer(
+        context,
+        currentDestination: AppDestination.productFamilies,
+      ),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: Text(
           _selectionMode
               ? l10n.selectedCount(_selectedFamilyIds.length)
@@ -152,13 +158,14 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                 icon: const Icon(Icons.close),
                 onPressed: _exitSelectionMode,
               )
-            : null,
+            : (Navigator.of(context).canPop() ? const BackButton() : null),
         actions: [
           if (_selectionMode)
             IconButton(
               icon: const Icon(Icons.add_shopping_cart),
               onPressed: _addSelectedFamiliesToShoppingList,
             ),
+          const AppNavigationMenuButton(),
         ],
       ),
       body: Column(
@@ -205,7 +212,8 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                   itemBuilder: (context, index) {
                     final item = families[index];
                     final familyId = item.id;
-                    final isSelected = familyId != null &&
+                    final isSelected =
+                        familyId != null &&
                         _selectedFamilyIds.contains(familyId);
 
                     return ListTile(
@@ -231,19 +239,20 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
 
                         final action = await Navigator.of(context)
                             .push<ProductFamilyDetailsAction>(
-                          MaterialPageRoute(
-                            builder: (_) => ProductFamilyDetailsPage(
-                              item: item,
-                              productItemRepository:
-                                  widget.productItemRepository,
-                              supermarketRepository:
-                                  widget.supermarketRepository,
-                              shoppingListRepository:
-                                  widget.shoppingListRepository,
-                              pricePrefillService: widget.pricePrefillService,
-                            ),
-                          ),
-                        );
+                              MaterialPageRoute(
+                                builder: (_) => ProductFamilyDetailsPage(
+                                  item: item,
+                                  productItemRepository:
+                                      widget.productItemRepository,
+                                  supermarketRepository:
+                                      widget.supermarketRepository,
+                                  shoppingListRepository:
+                                      widget.shoppingListRepository,
+                                  pricePrefillService:
+                                      widget.pricePrefillService,
+                                ),
+                              ),
+                            );
 
                         if (!mounted) return;
 
@@ -253,28 +262,26 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                             ProductFamilyDetailsAction.deleteKeepItems) {
                           await widget.productFamilyRepository
                               .saveProductFamily(
-                            ProductFamily(
-                              id: item.id,
-                              name: item.name,
-                              isActive: false,
-                              shoppingUnit: item.shoppingUnit,
-                              purchaseMode: item.purchaseMode,
-                            ),
-                          );
+                                ProductFamily(
+                                  id: item.id,
+                                  name: item.name,
+                                  isActive: false,
+                                  shoppingUnit: item.shoppingUnit,
+                                  purchaseMode: item.purchaseMode,
+                                ),
+                              );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.productFamilyDeleted),
-                            ),
+                            SnackBar(content: Text(l10n.productFamilyDeleted)),
                           );
                         } else if (action ==
                             ProductFamilyDetailsAction
                                 .deleteAndInactivateItems) {
                           final allItems = await widget.productItemRepository
                               .getProductItems(
-                            productFamilyId: item.id,
-                            onlyCurrentPrice: false,
-                          );
+                                productFamilyId: item.id,
+                                onlyCurrentPrice: false,
+                              );
                           for (final productItem in allItems.where(
                             (p) => p.isActive,
                           )) {
@@ -297,20 +304,18 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                           }
                           await widget.productFamilyRepository
                               .saveProductFamily(
-                            ProductFamily(
-                              id: item.id,
-                              name: item.name,
-                              isActive: false,
-                              shoppingUnit: item.shoppingUnit,
-                              purchaseMode: item.purchaseMode,
-                            ),
-                          );
+                                ProductFamily(
+                                  id: item.id,
+                                  name: item.name,
+                                  isActive: false,
+                                  shoppingUnit: item.shoppingUnit,
+                                  purchaseMode: item.purchaseMode,
+                                ),
+                              );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
-                              content: Text(
-                                l10n.productFamilyAndItemsDeleted,
-                              ),
+                              content: Text(l10n.productFamilyAndItemsDeleted),
                             ),
                           );
                         }
@@ -359,10 +364,7 @@ class _ProductFamiliesPageState extends State<ProductFamiliesPage> {
                 initialValue: shoppingUnit,
                 decoration: InputDecoration(labelText: l10n.shoppingUnit),
                 items: [
-                  const DropdownMenuItem(
-                    value: 'kilogram',
-                    child: Text('kg'),
-                  ),
+                  const DropdownMenuItem(value: 'kilogram', child: Text('kg')),
                   const DropdownMenuItem(value: 'liter', child: Text('L')),
                   DropdownMenuItem(value: 'piece', child: Text(l10n.piece)),
                 ],

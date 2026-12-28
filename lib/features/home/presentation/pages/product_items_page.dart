@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/navigation/app_destination.dart';
+import '../../../../app/navigation/app_navigation_drawer.dart';
 import '../../../../core/normalization/unit_normalization.dart';
 import '../../../../core/presentation/active_status_filter.dart';
 import '../../../../core/scanner/mobile_scanner_port.dart';
@@ -254,7 +256,13 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
+      drawer: appNavigationDrawer(
+        context,
+        currentDestination: AppDestination.productItems,
+      ),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: Text(l10n.products),
         actions: [
           IconButton(
@@ -267,6 +275,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
             tooltip: l10n.scanBarcode,
             icon: const Icon(Icons.qr_code_scanner_outlined),
           ),
+          const AppNavigationMenuButton(),
         ],
       ),
       body: Column(

@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
+import '../../../app/navigation/app_navigation_drawer.dart';
 import '../../../l10n/l10n.dart';
 import '../../dishes/domain/entities/dish.dart';
 import '../../dishes/domain/repositories/dish_repository.dart';
@@ -51,8 +52,9 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
 
   Future<_MealPlanDetailData> _load() async {
     try {
-      final plan =
-          await widget.mealPlanRepository.getMealPlanById(widget.mealPlanId);
+      final plan = await widget.mealPlanRepository.getMealPlanById(
+        widget.mealPlanId,
+      );
       if (plan == null) {
         return const _MealPlanDetailData(plan: null, dishes: []);
       }
@@ -238,9 +240,9 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         shoppingListRepository: widget.shoppingListRepository,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.addedToShoppingList)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.addedToShoppingList)));
     } catch (error, stackTrace) {
       developer.log(
         'Failed to generate shopping list from meal plan',
@@ -269,9 +271,9 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   ) async {
     if (_isMutating || _isPlanActionInProgress || _isGenerating) return;
     if (dishes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.noDishesYetAddFirst)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.noDishesYetAddFirst)));
       return;
     }
 
@@ -365,7 +367,10 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
+      drawer: appNavigationDrawer(context),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: Text(l10n.mealPlan),
         actions: [
           IconButton(
@@ -389,6 +394,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                 : _editPlan,
             icon: const Icon(Icons.edit_outlined),
           ),
+          const AppNavigationMenuButton(),
         ],
       ),
       body: FutureBuilder<_MealPlanDetailData>(
@@ -404,10 +410,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                 children: [
                   Text(l10n.couldNotLoadMealPlan),
                   const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _refresh,
-                    child: Text(l10n.retry),
-                  ),
+                  TextButton(onPressed: _refresh, child: Text(l10n.retry)),
                 ],
               ),
             );
@@ -443,9 +446,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                           formatMealPlanDate(plan.startDate, l10n),
                         ),
                       ),
-                      Text(
-                        l10n.householdServingsLabel(plan.householdServings),
-                      ),
+                      Text(l10n.householdServingsLabel(plan.householdServings)),
                       Text(
                         l10n.mealSlotsLabel(
                           mealPlanSlotsSummary(slotNames, l10n),
@@ -459,8 +460,8 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
               FilledButton.icon(
                 onPressed:
                     _isMutating || _isPlanActionInProgress || _isGenerating
-                        ? null
-                        : _generateShoppingList,
+                    ? null
+                    : _generateShoppingList,
                 icon: const Icon(Icons.shopping_cart_outlined),
                 label: Text(l10n.generateShoppingList),
               ),
@@ -470,7 +471,8 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                   plan: plan,
                   dayIndex: dayIndex,
                   dishesById: dishesById,
-                  enabled: !_isMutating &&
+                  enabled:
+                      !_isMutating &&
                       !_isPlanActionInProgress &&
                       !_isGenerating,
                   onTapSlot: (slot) => _pickDish(
@@ -521,10 +523,7 @@ class _DayCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: Text(
-                l10n.dayLabel(
-                  dayIndex + 1,
-                  formatMealPlanDate(dayDate, l10n),
-                ),
+                l10n.dayLabel(dayIndex + 1, formatMealPlanDate(dayDate, l10n)),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),

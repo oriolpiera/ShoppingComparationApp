@@ -1,6 +1,9 @@
 {
   "appTitle": "Comparador de preus",
   "shoppingComparator": "Comparador de la compra",
+  "home": "Inici",
+  "moreSection": "Més",
+  "openNavigationMenu": "Obre el menú de navegació",
   "supermarkets": "Supermercats",
   "productFamilies": "Famílies de productes",
   "dishes": "Plats",

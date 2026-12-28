@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../app/navigation/app_destination.dart';
+import '../../../app/navigation/app_navigation_drawer.dart';
 import '../../../l10n/l10n.dart';
 import '../../persistence/domain/repositories/backup_repository.dart';
 import '../application/backup_import_service.dart';
@@ -69,7 +71,16 @@ class _DataBackupPageState extends State<DataBackupPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.dataBackup)),
+      drawer: appNavigationDrawer(
+        context,
+        currentDestination: AppDestination.dataBackup,
+      ),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
+        title: Text(l10n.dataBackup),
+        actions: const [AppNavigationMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -144,8 +155,8 @@ class _DataBackupPageState extends State<DataBackupPage> {
                   Text(
                     l10n.backupImportWarning,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ],
               ),
