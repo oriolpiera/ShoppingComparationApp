@@ -120,6 +120,37 @@ void main() {
       );
     });
 
+    test(
+      'treats currency-per-unit prefix as a unit price, not selling price',
+      () {
+        final draft = parser.parse(lines(['CAFÈ', '500 g', '€/kg 12,50']));
+
+        expect(draft.price, isNull);
+        expect(
+          draft.printedUnitPrice,
+          const LabelUnitPrice(amount: 12.5, unitType: 'kg'),
+        );
+        expect(
+          warningCodes(draft),
+          contains(LabelExtractionWarningCode.missingPrice),
+        );
+      },
+    );
+
+    test('treats amount slash unit as a unit price, not selling price', () {
+      final draft = parser.parse(lines(['CAFÈ', '500 g', '12,50 /kg']));
+
+      expect(draft.price, isNull);
+      expect(
+        draft.printedUnitPrice,
+        const LabelUnitPrice(amount: 12.5, unitType: 'kg'),
+      );
+      expect(
+        warningCodes(draft),
+        contains(LabelExtractionWarningCode.missingPrice),
+      );
+    });
+
     test('parses Catalan per-kilogram keyword and converts units', () {
       final draft = parser.parse(
         lines(['PATATES', '1,5 kg', '6,75 €', 'PREU/KG 4,50']),

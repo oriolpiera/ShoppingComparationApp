@@ -35,6 +35,18 @@ class ShelfLabelParser {
         r'))\s*:?\s*(\d{1,4}[.,]\d{1,2})',
     caseSensitive: false,
   );
+  static final RegExp _unitPriceCurrencyUnitBeforeAmountPattern = RegExp(
+    r'(?:€|EUR|euros?)\s*/\s*(' +
+        _unitPriceUnitPattern +
+        r')\s*:?\s*(\d{1,4}[.,]\d{1,2})',
+    caseSensitive: false,
+  );
+  static final RegExp _unitPriceAmountSlashUnitPattern = RegExp(
+    r'(\d{1,4}[.,]\d{1,2})\s*/\s*(' +
+        _unitPriceUnitPattern +
+        r')(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
 
   static final RegExp _multipackPattern = RegExp(
     r'(?<![\d.,])(\d{1,3})\s*[xX×]\s*(\d+(?:[.,]\d+)?)\s*(' +
@@ -315,6 +327,34 @@ class ShelfLabelParser {
     for (final match in _unitPriceKeywordFirstPattern.allMatches(text)) {
       final unit = _normalizeUnitPriceUnit(match.group(1)!);
       final amount = _parseNumber(match.group(2)!);
+      if (amount != null && unit != null) {
+        matches.add(
+          _UnitPriceMatch(
+            span: _Span(match.start, match.end),
+            amount: amount,
+            unitType: unit,
+          ),
+        );
+      }
+    }
+    for (final match in _unitPriceCurrencyUnitBeforeAmountPattern.allMatches(
+      text,
+    )) {
+      final unit = _normalizeUnitPriceUnit(match.group(1)!);
+      final amount = _parseNumber(match.group(2)!);
+      if (amount != null && unit != null) {
+        matches.add(
+          _UnitPriceMatch(
+            span: _Span(match.start, match.end),
+            amount: amount,
+            unitType: unit,
+          ),
+        );
+      }
+    }
+    for (final match in _unitPriceAmountSlashUnitPattern.allMatches(text)) {
+      final amount = _parseNumber(match.group(1)!);
+      final unit = _normalizeUnitPriceUnit(match.group(2)!);
       if (amount != null && unit != null) {
         matches.add(
           _UnitPriceMatch(
