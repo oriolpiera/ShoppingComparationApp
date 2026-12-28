@@ -933,4 +933,18 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get scannedPriceNewCurrent => 'S\'ha registrat un preu actual nou.';
+
+  @override
+  String get updateCurrentPrice => 'Actualitza el preu actual';
+
+  @override
+  String get priceMustBePositive => 'El preu ha de ser més gran que zero.';
+
+  @override
+  String get priceRecordWillBeCreated =>
+      'Es desarà un registre de preu nou amb la data actual.';
+
+  @override
+  String get couldNotSavePrice =>
+      'No s\'ha pogut desar el preu. Torna-ho a provar.';
 }

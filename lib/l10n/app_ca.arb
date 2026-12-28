@@ -257,5 +257,9 @@
   "warningShoppingPreviewInvalidDishServings": "S'ha omès el plat \"{name}\" amb racions base no vàlides.",
   "scannedPriceBarcodeRequired": "El codi de barres és obligatori.",
   "scannedPriceAlreadyCurrent": "El preu ja és l'actual en aquest supermercat. No s'ha creat cap registre de preu nou.",
-  "scannedPriceNewCurrent": "S'ha registrat un preu actual nou."
+  "scannedPriceNewCurrent": "S'ha registrat un preu actual nou.",
+  "updateCurrentPrice": "Actualitza el preu actual",
+  "priceMustBePositive": "El preu ha de ser més gran que zero.",
+  "priceRecordWillBeCreated": "Es desarà un registre de preu nou amb la data actual.",
+  "couldNotSavePrice": "No s'ha pogut desar el preu. Torna-ho a provar."
 }

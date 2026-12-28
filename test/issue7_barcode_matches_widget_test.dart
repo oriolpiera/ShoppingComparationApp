@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -796,6 +798,241 @@ void main() {
     expect(repository.resolveCalls, 0);
     expect(repository.registerScannedPriceCalls, 0);
   });
+
+  testWidgets(
+    'tapping a barcode match opens quick price update and saves changed price',
+    (tester) async {
+      final repository = _FakeRepo(
+        matchesByBarcode: {
+          'X-QUICK': [_quickUpdateMatch()],
+        },
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductItemsPage(
+            productItemRepository: repository,
+            productFamilyRepository: repository,
+            supermarketRepository: repository,
+            priceRecordRepository: repository,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.tag));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Barcode'),
+        'X-QUICK',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      await tester.tap(find.text('Mercadona · Known Yogurt'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Update current price'), findsOneWidget);
+      expect(find.text('Known Yogurt'), findsWidgets);
+      expect(find.text('Confirmed Family'), findsOneWidget);
+      expect(find.text('Mercadona'), findsOneWidget);
+      expect(find.text('1.0 kg'), findsOneWidget);
+      expect(find.text('€2.00'), findsOneWidget);
+      expect(
+        find.text('A new Price Record will be saved with the current date.'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(TextField, 'Name'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '3.25');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(repository.registerPriceForCatalogProductCalls, 1);
+      expect(repository.lastUpdatedCatalogProductId, 3);
+      expect(repository.lastUpdatedSupermarketId, 1);
+      expect(repository.lastUpdatedPrice, 3.25);
+      expect(find.text('New current price registered.'), findsOneWidget);
+      expect(find.text('Barcode matches: X-QUICK'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'quick price update shows already current feedback without leaving match list',
+    (tester) async {
+      final repository = _FakeRepo(
+        matchesByBarcode: {
+          'X-QUICK': [_quickUpdateMatch()],
+        },
+        quickUpdateOutcome: ScannedPriceRegistrationOutcome.alreadyCurrent,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductItemsPage(
+            productItemRepository: repository,
+            productFamilyRepository: repository,
+            supermarketRepository: repository,
+            priceRecordRepository: repository,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.tag));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Barcode'),
+        'X-QUICK',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mercadona · Known Yogurt'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '2.00');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(repository.registerPriceForCatalogProductCalls, 1);
+      expect(
+        find.text(
+          'Price already current in this supermarket. No new price record created.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Barcode matches: X-QUICK'), findsOneWidget);
+    },
+  );
+
+  testWidgets('quick price update rejects non-positive prices', (tester) async {
+    final repository = _FakeRepo(
+      matchesByBarcode: {
+        'X-QUICK': [_quickUpdateMatch()],
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Barcode'),
+      'X-QUICK',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mercadona · Known Yogurt'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '0');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(repository.registerPriceForCatalogProductCalls, 0);
+    expect(find.text('Price must be greater than zero.'), findsOneWidget);
+    expect(find.text('Update current price'), findsOneWidget);
+  });
+
+  testWidgets('quick price update cannot be dismissed during a pending save', (
+    tester,
+  ) async {
+    final completer = Completer<ScannedPriceRegistrationResult>();
+    final repository = _FakeRepo(
+      matchesByBarcode: {
+        'X-QUICK': [_quickUpdateMatch()],
+      },
+      quickUpdateCompleter: completer,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tag));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Barcode'),
+      'X-QUICK',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mercadona · Known Yogurt'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '3.25');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+
+    expect(repository.registerPriceForCatalogProductCalls, 1);
+    expect(find.text('Update current price'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('Update current price'), findsOneWidget);
+
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump();
+    expect(find.text('Update current price'), findsOneWidget);
+
+    completer.complete(
+      const ScannedPriceRegistrationResult(
+        created: true,
+        outcome: ScannedPriceRegistrationOutcome.newCurrent,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.lastUpdatedPrice, 3.25);
+    expect(find.text('New current price registered.'), findsOneWidget);
+    expect(find.text('Barcode matches: X-QUICK'), findsNothing);
+  });
+}
+
+BarcodeMatchResult _quickUpdateMatch() {
+  return BarcodeMatchResult(
+    catalogProduct: CatalogProduct(
+      id: 3,
+      name: 'Known Yogurt',
+      isActive: true,
+      productFamilyId: 1,
+      barcode: 'X-QUICK',
+      packageQuantityAmount: 1,
+      packageQuantityUnit: 'kg',
+      normalizedMeasurementUnit: 'kg',
+      identityKey: 'barcode:X-QUICK',
+    ),
+    priceRecord: PriceRecord(
+      id: 10,
+      catalogProductId: 3,
+      supermarketId: 1,
+      price: 2,
+      observedAt: DateTime(2026, 1, 1),
+      isActive: true,
+    ),
+    familyName: 'Confirmed Family',
+    supermarketName: 'Mercadona',
+  );
 }
 
 class _FakeRepo
@@ -809,14 +1046,22 @@ class _FakeRepo
     this.families = const [ProductFamily(id: 1, name: 'Milk')],
     this.supermarkets = const [Supermarket(id: 1, name: 'Mercadona')],
     this.lastUsedSupermarketId = 1,
+    this.quickUpdateOutcome = ScannedPriceRegistrationOutcome.newCurrent,
+    this.quickUpdateCompleter,
   });
 
   final Map<String, List<BarcodeMatchResult>> matchesByBarcode;
   final List<ProductFamily> families;
   final List<Supermarket> supermarkets;
   final int? lastUsedSupermarketId;
+  final ScannedPriceRegistrationOutcome quickUpdateOutcome;
+  final Completer<ScannedPriceRegistrationResult>? quickUpdateCompleter;
   int resolveCalls = 0;
   int registerScannedPriceCalls = 0;
+  int registerPriceForCatalogProductCalls = 0;
+  int? lastUpdatedCatalogProductId;
+  int? lastUpdatedSupermarketId;
+  double? lastUpdatedPrice;
 
   @override
   Future<List<BarcodeMatchResult>> findCurrentActiveByBarcode(
@@ -859,6 +1104,25 @@ class _FakeRepo
     return const ScannedPriceRegistrationResult(
       created: false,
       outcome: ScannedPriceRegistrationOutcome.barcodeRequired,
+    );
+  }
+
+  @override
+  Future<ScannedPriceRegistrationResult> registerPriceForCatalogProduct({
+    required int catalogProductId,
+    required int supermarketId,
+    required double price,
+  }) async {
+    registerPriceForCatalogProductCalls += 1;
+    lastUpdatedCatalogProductId = catalogProductId;
+    lastUpdatedSupermarketId = supermarketId;
+    lastUpdatedPrice = price;
+    if (quickUpdateCompleter != null) {
+      return quickUpdateCompleter!.future;
+    }
+    return ScannedPriceRegistrationResult(
+      created: quickUpdateOutcome == ScannedPriceRegistrationOutcome.newCurrent,
+      outcome: quickUpdateOutcome,
     );
   }
 

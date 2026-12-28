@@ -915,4 +915,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannedPriceNewCurrent => 'New current price registered.';
+
+  @override
+  String get updateCurrentPrice => 'Update current price';
+
+  @override
+  String get priceMustBePositive => 'Price must be greater than zero.';
+
+  @override
+  String get priceRecordWillBeCreated =>
+      'A new Price Record will be saved with the current date.';
+
+  @override
+  String get couldNotSavePrice => 'Could not save price. Please try again.';
 }

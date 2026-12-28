@@ -15,6 +15,7 @@ import '../application/family_lookup.dart';
 import '../domain/open_prices_price_validation.dart';
 import '../domain/validation/product_item_validation.dart';
 import 'product_item_capture_form_support.dart';
+import 'quick_price_update_sheet.dart';
 
 String _priceValidationMessage(
   AppLocalizations l10n,
@@ -231,6 +232,36 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
     }
   }
 
+  Future<void> _updateMatchPrice(BarcodeMatchResult match) async {
+    final result = await showModalBottomSheet<ScannedPriceRegistrationResult>(
+      context: context,
+      isScrollControlled: true,
+      enableDrag: false,
+      builder: (_) => QuickPriceUpdateSheet(
+        match: match,
+        priceRecordRepository: widget.priceRecordRepository,
+      ),
+    );
+
+    if (!mounted || result == null) return;
+    final l10n = context.l10n;
+    final message = switch (result.outcome) {
+      ScannedPriceRegistrationOutcome.barcodeRequired =>
+        l10n.scannedPriceBarcodeRequired,
+      ScannedPriceRegistrationOutcome.alreadyCurrent =>
+        l10n.scannedPriceAlreadyCurrent,
+      ScannedPriceRegistrationOutcome.newCurrent => l10n.scannedPriceNewCurrent,
+    };
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    if (result.created) {
+      Navigator.of(context).pop(true);
+    } else {
+      await _refresh();
+    }
+  }
+
   Future<_BarcodeCreateData> _loadCreateData() async {
     final families = await widget.productFamilyRepository.getProductFamilies(
       onlyActive: true,
@@ -385,6 +416,11 @@ class _BarcodeMatchesPageState extends State<BarcodeMatchesPage> {
                   itemBuilder: (context, index) {
                     final match = matches[index];
                     return ListTile(
+                      onTap: () => _updateMatchPrice(match),
+                      trailing: Icon(
+                        Icons.edit_outlined,
+                        semanticLabel: l10n.updateCurrentPrice,
+                      ),
                       title: Text(
                         '${match.supermarketName} · ${match.catalogProduct.name}',
                       ),
