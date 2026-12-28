@@ -254,6 +254,16 @@ These should:
 * Fail safely
 * Never crash silently
 
+## Async UI actions
+
+User-triggered async actions, such as saving a form, should:
+
+* Prevent duplicate submissions while running
+* Restore loading/busy state and keep edited values when the action fails
+* Show a localized user-friendly error without exposing stack traces
+* Guard awaited calls so controls never stay stuck in a loading state
+* Block leaving the flow while a save is in progress (for example with a route pop guard) so parent screens can refresh reliably after success
+
 ---
 
 # Persistence strategy
@@ -334,6 +344,13 @@ Logging should:
 * Help debugging
 * Avoid sensitive information
 * Be structured when possible
+
+Project convention:
+
+* Use `dart:developer` (`developer.log`) with a feature `name`, plus `error` and `stackTrace` when available
+* Do not use `debugPrint` or `print` for application logging
+* Best-effort cleanup (for example deleting temporary captured photos) must not block the flow, but failures must still be logged
+* Never log raw OCR text, photo contents, secrets, tokens, or personal user information
 
 Never log:
 

@@ -62,6 +62,7 @@ Validate isolated business logic quickly and deterministically.
 * Validation rules
 * Edge cases
 * Error handling
+* Numeric parsing where similar fields must not be confused (for example printed unit price versus primary selling price)
 
 ## Requirements
 
@@ -236,6 +237,8 @@ Must validate:
 * Empty states
 * Timeouts
 * Parsing failures
+* Failed async form saves restore controls, keep edited values, and show a friendly message
+* Route guards block leaving while a save is pending
 
 ---
 
@@ -246,6 +249,7 @@ Guidelines:
 * Await all async operations
 * Avoid arbitrary delays
 * Use fake async utilities when useful
+* Use completer-based fakes to verify busy states and route guards while a future is pending
 
 Avoid:
 
