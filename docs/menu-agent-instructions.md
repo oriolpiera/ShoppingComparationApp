@@ -105,13 +105,18 @@ in the app, and ask them to fix it in the app and export a new backup before con
 2. New IDs: for each array, start after the maximum existing ID in that array
    (for example, if the highest dish id is 12, new dishes use 13, 14, ...).
 3. Reuse product families: before adding a product family, compare the normalized name
-   with existing families. Normalization = lowercase, trim, strip accents
-   (à->a, è->e, é->e, í->i, ò->o, ó->o, ú->u, ç->c, ñ->n), remove characters other
-   than letters/digits/spaces, collapse whitespace. If a normalized match exists and
-   that family passes the preflight check, use that family's ID. Never create a family
-   whose normalized name matches an existing one, even if they differ in accents, case
-   or punctuation; if the matched family fails the preflight check, stop and ask the
-   user to fix it in the app instead.
+   with existing families, computed EXACTLY like the app's `normalizeFamilyKey`:
+   a. lowercase and trim;
+   b. replace each accented letter as follows: à á â ä ã -> a; è é ê ë -> e;
+      ì í î ï -> i; ò ó ô ö õ -> o; ù ú û ü -> u; ç -> c; ñ -> n;
+   c. replace every character outside a-z, 0-9 and whitespace with a space (hyphens
+      and punctuation become spaces, they are not deleted);
+   d. collapse consecutive whitespace to a single space and trim.
+   For example, "Café-molido" and "Cafe molido" both normalize to "cafe molido".
+   If a normalized match exists and that family passes the preflight check, use that
+   family's ID. Never create a family whose normalized name matches an existing one,
+   even if they differ in accents, case or punctuation; if the matched family fails the
+   preflight check, stop and ask the user to fix it in the app instead.
 4. Only create a new product family when no equivalent exists, using the same naming
    language and style as the existing families, isActive true, and a shoppingUnit and
    purchaseMode that describe how the family is bought:
