@@ -182,6 +182,21 @@ Implemented in this change:
 Still follow-up work: on-device shelf-label validation/parser tuning and APK size/latency
 measurement on an Android device; iOS/web adapters only if requested later.
 
+## Review learnings applied
+
+Greptile review of the initial implementation surfaced behaviors now covered by docs and
+tests:
+
+- Shelf-label captures default to `packaged` Purchase Mode; the review screen exposes an
+  opt-in **Fresh product** switch for weighted/piece semantics.
+- Unit-price layouts include `12,50 €/kg`, `€/kg 12,50`, `12,50 /kg`, and `preu/kg 4,50`;
+  all are excluded before selling-price extraction.
+- Millilitres (`ml`) infer the `liter` Shopping Unit so `330 ml` captures can save.
+- Save failures restore review controls, keep edited fields, log with `developer.log`, and
+  show a localized message; back navigation is blocked while saving.
+- Temporary photo cleanup stays best-effort but reports failures through logging instead
+  of silently swallowing them.
+
 ## Sources
 
 - Issue #37 and triage note: <https://github.com/oriolpiera/ShoppingComparationApp/issues/37>

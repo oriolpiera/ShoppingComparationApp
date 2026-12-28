@@ -316,6 +316,9 @@ When adding a dependency:
 * Log meaningful debugging information
 * Show user-friendly messages
 * Separate user-facing errors from technical logs
+* Use `dart:developer` (`developer.log`) with feature `name`, `error`, and `stackTrace`; never use `debugPrint` or `print`
+* Log best-effort cleanup failures without blocking the user flow
+* Restore busy states and preserve form values when async actions fail
 
 ---
 

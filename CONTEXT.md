@@ -182,6 +182,9 @@ _Avoid_: category-driven automatic family creation, unreviewed external taxonomy
 - **Package Quantity** determines how many whole Catalog Products are needed to satisfy a **Shopping Need Entry**
 - A **Purchase Mode** determines whether shopping optimization uses divisible quantity, whole packages, or discrete pieces for a Product Family
 - Shopping optimization compares whole Catalog Product counts for packaged families, not fractional package purchases
+- New product captures default to `packaged` **Purchase Mode**; fresh or weighted semantics require an explicit user choice
+- Volume **Measurement Units** (`L`, `ml`) infer a `liter` **Shopping Unit**; mass units (`kg`, `g`) infer `kilogram`; `unit` infers `piece`
+- A shelf label's printed unit price is validation context only and never replaces the primary selling price
 - Internal shopping-domain changes for **Measurement Unit**, **Shopping Unit**, **Package Quantity**, and **Purchase Mode** should be established before deeper OpenFoodFacts or OpenPrices integration
 - First implementation slice should be domain-pure logic and tests before database or UI migration
 - Adding a family already present in Shopping List merges into the same entry by increasing quantity (no duplicate lines)
