@@ -24,6 +24,10 @@ Notes:
   catalog products, price records, shopping list, dishes, dish ingredients, meal plans,
   meal slots, planned meals). Other local data is left untouched. This cannot be undone,
   so keep the original export until the import succeeds.
+- Importing also clears the link between a local price record and its source external
+  price observation (`external_observation_id`): the backup does not carry this field,
+  so restore leaves it empty even for an unchanged export, and re-importing the original
+  JSON does not restore those links.
 - Very large backups can exceed a chat's input/output limits. If the agent cannot return
   the full JSON, do not import a partial answer; start a shorter chat or reduce the
   export first (for example by removing old price records in the JSON, at your own risk).
