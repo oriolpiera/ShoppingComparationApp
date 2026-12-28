@@ -10,10 +10,14 @@ import '../../../persistence/domain/repositories/price_record_repository.dart';
 import '../../../persistence/domain/repositories/product_family_repository.dart';
 import '../../../persistence/domain/repositories/product_item_repository.dart';
 import '../../../persistence/domain/repositories/supermarket_repository.dart';
+import '../../../products/application/label_capture_service.dart';
 import '../../../products/application/product_item_capture_module.dart';
+import '../../../products/data/label_ocr/image_picker_label_photo_source.dart';
+import '../../../products/data/label_ocr/ml_kit_label_ocr_port.dart';
 import '../../../products/data/open_food_facts_name_prefill_service.dart';
 import '../../../products/data/open_prices_price_prefill_service.dart';
 import '../../../products/presentation/barcode_matches_page.dart';
+import '../../../products/presentation/label_capture_page.dart';
 import '../../../products/presentation/product_item_capture_form_support.dart';
 import '../../../persistence/domain/entities/supermarket.dart';
 import '../product_family_details_action.dart';
@@ -26,17 +30,25 @@ class ProductItemsPage extends StatefulWidget {
     required this.productFamilyRepository,
     required this.supermarketRepository,
     required this.priceRecordRepository,
+    LabelCaptureService? labelCaptureService,
     OpenFoodFactsNamePrefillService? namePrefillService,
     OpenPricesPricePrefillService? pricePrefillService,
-  })  : namePrefillService =
-            namePrefillService ?? OpenFoodFactsNamePrefillService(),
-        pricePrefillService =
-            pricePrefillService ?? OpenPricesPricePrefillService();
+  }) : labelCaptureService =
+           labelCaptureService ??
+           LabelCaptureService(
+             photoSource: ImagePickerLabelPhotoSource(),
+             ocrPort: MlKitLabelOcrPort(),
+           ),
+       namePrefillService =
+           namePrefillService ?? OpenFoodFactsNamePrefillService(),
+       pricePrefillService =
+           pricePrefillService ?? OpenPricesPricePrefillService();
 
   final ProductItemRepository productItemRepository;
   final ProductFamilyRepository productFamilyRepository;
   final SupermarketRepository supermarketRepository;
   final PriceRecordRepository priceRecordRepository;
+  final LabelCaptureService labelCaptureService;
   final OpenFoodFactsNamePrefillService namePrefillService;
   final OpenPricesPricePrefillService pricePrefillService;
 
@@ -77,8 +89,8 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
     final supermarkets = await widget.supermarketRepository.getSupermarkets(
       onlyActive: true,
     );
-    final lastUsedSupermarketId =
-        await widget.supermarketRepository.getLastUsedSupermarketId();
+    final lastUsedSupermarketId = await widget.supermarketRepository
+        .getLastUsedSupermarketId();
     return _ProductContext(
       items,
       families,
@@ -158,6 +170,41 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
     await _openForm(null, data, defaultFreshCapture: true);
   }
 
+  Future<void> _openLabelCaptureFlow() async {
+    final l10n = context.l10n;
+    if (!widget.labelCaptureService.isSupported) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.labelScanUnsupported)));
+      return;
+    }
+
+    final data = await _future;
+    if (!mounted) return;
+    if (data.supermarkets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.needAtLeastOneSupermarketFirst)),
+      );
+      return;
+    }
+
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => LabelCapturePage(
+          captureService: widget.labelCaptureService,
+          captureModule: _captureModule,
+          families: data.families,
+          supermarkets: data.supermarkets,
+          lastUsedSupermarketId: data.lastUsedSupermarketId,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (saved == true) {
+      _refresh();
+    }
+  }
+
   RichText _buildMetricsText(BuildContext context, ProductItem item) {
     final unitType = normalizeUnitTypeForDisplay(item.unitType);
     final colorScheme = Theme.of(context).colorScheme;
@@ -210,6 +257,11 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
       appBar: AppBar(
         title: Text(l10n.products),
         actions: [
+          IconButton(
+            onPressed: _openLabelCaptureFlow,
+            tooltip: l10n.scanLabel,
+            icon: const Icon(Icons.document_scanner_outlined),
+          ),
           IconButton(
             onPressed: _openScanFlow,
             tooltip: l10n.scanBarcode,
@@ -284,31 +336,33 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                 };
 
                 final query = _queryController.text.toLowerCase().trim();
-                final filtered = data.items
-                    .where((i) => _activeFilter.matches(i.isActive))
-                    .map(
-                      (i) => (
-                        item: i,
-                        familyName: familyNameById[i.productFamilyId] ??
-                            l10n.unknownFamily,
-                      ),
-                    )
-                    .where(
-                      (entry) =>
-                          query.isEmpty ||
-                          entry.item.name.toLowerCase().contains(query) ||
-                          entry.familyName.toLowerCase().contains(query),
-                    )
-                    .toList()
-                  ..sort((a, b) {
-                    final byFamily = a.familyName.toLowerCase().compareTo(
+                final filtered =
+                    data.items
+                        .where((i) => _activeFilter.matches(i.isActive))
+                        .map(
+                          (i) => (
+                            item: i,
+                            familyName:
+                                familyNameById[i.productFamilyId] ??
+                                l10n.unknownFamily,
+                          ),
+                        )
+                        .where(
+                          (entry) =>
+                              query.isEmpty ||
+                              entry.item.name.toLowerCase().contains(query) ||
+                              entry.familyName.toLowerCase().contains(query),
+                        )
+                        .toList()
+                      ..sort((a, b) {
+                        final byFamily = a.familyName.toLowerCase().compareTo(
                           b.familyName.toLowerCase(),
                         );
-                    if (byFamily != 0) return byFamily;
-                    return a.item.name.toLowerCase().compareTo(
+                        if (byFamily != 0) return byFamily;
+                        return a.item.name.toLowerCase().compareTo(
                           b.item.name.toLowerCase(),
                         );
-                  });
+                      });
 
                 if (filtered.isEmpty) {
                   return Center(child: Text(l10n.noProducts));
@@ -322,7 +376,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                     final item = entry.item;
                     final supermarketName =
                         supermarketNameById[item.supermarketId] ??
-                            l10n.unknownSupermarket;
+                        l10n.unknownSupermarket;
 
                     return ListTile(
                       dense: true,
@@ -348,21 +402,22 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                       onTap: () async {
                         final action = await Navigator.of(context)
                             .push<ProductItemDetailsAction>(
-                          MaterialPageRoute(
-                            builder: (_) => ProductItemDetailsPage(
-                              item: item,
-                              familyName: entry.familyName,
-                              supermarketName: supermarketName,
-                              formattedDateAdded: _formatDateAdded(
-                                context,
-                                item.dateAdded,
+                              MaterialPageRoute(
+                                builder: (_) => ProductItemDetailsPage(
+                                  item: item,
+                                  familyName: entry.familyName,
+                                  supermarketName: supermarketName,
+                                  formattedDateAdded: _formatDateAdded(
+                                    context,
+                                    item.dateAdded,
+                                  ),
+                                  productItemRepository:
+                                      widget.productItemRepository,
+                                  pricePrefillService:
+                                      widget.pricePrefillService,
+                                ),
                               ),
-                              productItemRepository:
-                                  widget.productItemRepository,
-                              pricePrefillService: widget.pricePrefillService,
-                            ),
-                          ),
-                        );
+                            );
 
                         if (!mounted) return;
 
@@ -387,9 +442,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                           );
                           if (!mounted) return;
                           ScaffoldMessenger.of(this.context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.productDeleted),
-                            ),
+                            SnackBar(content: Text(l10n.productDeleted)),
                           );
                         }
 
@@ -524,11 +577,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                 DropdownButtonFormField<String>(
                   initialValue: unitType,
                   decoration: InputDecoration(labelText: l10n.unitType),
-                  items: [
-                    const DropdownMenuItem(value: 'kg', child: Text('kg')),
-                    const DropdownMenuItem(value: 'L', child: Text('L')),
-                    DropdownMenuItem(value: 'unit', child: Text(l10n.unit)),
-                  ],
+                  items: buildUnitTypeDropdownItems(l10n),
                   onChanged: (value) {
                     if (value != null) {
                       setDialogState(() => unitType = value);

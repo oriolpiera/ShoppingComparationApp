@@ -8,6 +8,18 @@ void showValidationSnackBar(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
+List<DropdownMenuItem<String>> buildUnitTypeDropdownItems(
+  AppLocalizations l10n,
+) {
+  return [
+    const DropdownMenuItem(value: 'kg', child: Text('kg')),
+    const DropdownMenuItem(value: 'g', child: Text('g')),
+    const DropdownMenuItem(value: 'L', child: Text('L')),
+    const DropdownMenuItem(value: 'ml', child: Text('ml')),
+    DropdownMenuItem(value: 'unit', child: Text(l10n.unit)),
+  ];
+}
+
 Widget buildFamilyAutocompleteField({
   required TextEditingController familyController,
   required Iterable<ProductFamily> families,
