@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 
@@ -143,35 +144,52 @@ class _LabelCapturePageState extends State<LabelCapturePage> {
     if (_saving) return;
     setState(() => _saving = true);
 
-    final result = await widget.captureModule.save(
-      item: null,
-      submission: ProductItemCaptureSubmission(
-        name: _nameController.text,
-        familyName: _familyController.text,
-        priceText: _priceController.text,
-        quantityText: _quantityController.text,
-        unitType: _unitType,
-        supermarketId: _supermarketId,
-        isFreshCapture: _isFreshCapture,
-      ),
-    );
-    if (!mounted) return;
-
-    if (result.outcome == ProductItemCaptureOutcome.invalidInput) {
-      setState(() => _saving = false);
-      showValidationSnackBar(context, context.l10n.pleaseFillAllRequiredFields);
-      return;
-    }
-    if (result.outcome == ProductItemCaptureOutcome.validationFailed) {
-      setState(() => _saving = false);
-      showValidationSnackBar(
-        context,
-        localizeAppMessage(context.l10n, result.message!),
+    try {
+      final result = await widget.captureModule.save(
+        item: null,
+        submission: ProductItemCaptureSubmission(
+          name: _nameController.text,
+          familyName: _familyController.text,
+          priceText: _priceController.text,
+          quantityText: _quantityController.text,
+          unitType: _unitType,
+          supermarketId: _supermarketId,
+          isFreshCapture: _isFreshCapture,
+        ),
       );
-      return;
-    }
+      if (!mounted) return;
 
-    Navigator.of(context).pop(true);
+      switch (result.outcome) {
+        case ProductItemCaptureOutcome.invalidInput:
+          setState(() => _saving = false);
+          showValidationSnackBar(
+            context,
+            context.l10n.pleaseFillAllRequiredFields,
+          );
+          return;
+        case ProductItemCaptureOutcome.validationFailed:
+          setState(() => _saving = false);
+          showValidationSnackBar(
+            context,
+            localizeAppMessage(context.l10n, result.message!),
+          );
+          return;
+        case ProductItemCaptureOutcome.saved:
+          setState(() => _saving = false);
+          Navigator.of(context).pop(true);
+          return;
+      }
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to save shelf label capture',
+        name: 'products',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showValidationSnackBar(context, context.l10n.labelSaveFailed);
+    }
   }
 
   @override

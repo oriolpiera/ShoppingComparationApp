@@ -986,6 +986,10 @@ class AppLocalizationsCa extends AppLocalizations {
       'No s\'ha pogut llegir l\'etiqueta del preu. Torna-ho a provar.';
 
   @override
+  String get labelSaveFailed =>
+      'No s\'ha pogut desar el producte. Torna-ho a provar.';
+
+  @override
   String get retakePhoto => 'Torna a fer la foto';
 
   @override

@@ -472,6 +472,7 @@
   "reviewLabelCapture": "Review shelf label",
   "labelScanUnsupported": "Shelf label scanning is not available on this platform.",
   "labelScanFailed": "Could not read the shelf label. Try again.",
+  "labelSaveFailed": "Could not save the product. Try again.",
   "retakePhoto": "Retake",
   "recognizedText": "Recognized text",
   "noTextRecognized": "No text recognized.",

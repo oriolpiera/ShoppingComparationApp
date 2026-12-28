@@ -272,6 +272,7 @@
   "reviewLabelCapture": "Revisa l'etiqueta del preu",
   "labelScanUnsupported": "L'escaneig d'etiquetes del preu no està disponible en aquesta plataforma.",
   "labelScanFailed": "No s'ha pogut llegir l'etiqueta del preu. Torna-ho a provar.",
+  "labelSaveFailed": "No s'ha pogut desar el producte. Torna-ho a provar.",
   "retakePhoto": "Torna a fer la foto",
   "recognizedText": "Text reconegut",
   "noTextRecognized": "No s'ha reconegut cap text.",

@@ -280,6 +280,60 @@ void main() {
     expect(find.text('open capture'), findsOneWidget);
   });
 
+  testWidgets('restores review controls and keeps fields when save fails', (
+    tester,
+  ) async {
+    final repository = _FakeRepository(saveError: StateError('db failed'));
+    final capturePage = LabelCapturePage(
+      captureService: LabelCaptureService(
+        photoSource: _FakePhotoSource(paths: ['/tmp/label-save-fail.jpg']),
+        ocrPort: _FakeOcrPort(
+          results: const [
+            LabelOcrResult(
+              lines: [
+                RecognizedLabelLine(text: 'LECHE ENTERA'),
+                RecognizedLabelLine(text: '1 L'),
+                RecognizedLabelLine(text: '1,45 €'),
+              ],
+            ),
+          ],
+        ),
+      ),
+      captureModule: ProductItemCaptureModule(
+        productItemRepository: repository,
+        productFamilyRepository: repository,
+      ),
+      families: repository.families,
+      supermarkets: const [Supermarket(id: 1, name: 'Market')],
+      lastUsedSupermarketId: 1,
+    );
+
+    await _openCapturePage(tester, capturePage);
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Family'), 'Dairy');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save the product. Try again.'), findsOneWidget);
+    expect(find.text('Review shelf label'), findsOneWidget);
+    expect(_fieldText(tester, 'Name'), 'LECHE ENTERA');
+    expect(_fieldText(tester, 'Price'), '1.45');
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+          .onPressed,
+      isNotNull,
+    );
+
+    repository.saveError = null;
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(repository.quickCaptures, hasLength(1));
+  });
+
   testWidgets('shows a friendly error and stays on capture when OCR fails', (
     tester,
   ) async {
@@ -401,6 +455,10 @@ class _QuickCapture {
 
 class _FakeRepository
     implements ProductItemRepository, ProductFamilyRepository {
+  _FakeRepository({this.saveError});
+
+  Object? saveError;
+
   final List<ProductFamily> families = const [
     ProductFamily(
       id: 1,
@@ -439,6 +497,7 @@ class _FakeRepository
     String? purchaseMode,
     String? barcode,
   }) async {
+    if (saveError != null) throw saveError!;
     quickCaptures.add(
       _QuickCapture(
         productName: productName,

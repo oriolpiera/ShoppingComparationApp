@@ -1673,6 +1673,12 @@ abstract class AppLocalizations {
   /// **'Could not read the shelf label. Try again.'**
   String get labelScanFailed;
 
+  /// No description provided for @labelSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the product. Try again.'**
+  String get labelSaveFailed;
+
   /// No description provided for @retakePhoto.
   ///
   /// In en, this message translates to:

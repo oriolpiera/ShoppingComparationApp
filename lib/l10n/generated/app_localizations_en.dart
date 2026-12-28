@@ -966,6 +966,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labelScanFailed => 'Could not read the shelf label. Try again.';
 
   @override
+  String get labelSaveFailed => 'Could not save the product. Try again.';
+
+  @override
   String get retakePhoto => 'Retake';
 
   @override
