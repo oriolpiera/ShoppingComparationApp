@@ -54,6 +54,33 @@ void main() {
     expect(photoSource.deletedPaths, ['/tmp/label.jpg']);
   });
 
+  test('keeps original OCR failure when photo cleanup also fails', () async {
+    final photoSource = _FakePhotoSource(
+      result: '/tmp/label.jpg',
+      deleteError: StateError('delete failed'),
+    );
+    final ocrPort = _FakeOcrPort(error: StateError('ocr failed'));
+    final service = LabelCaptureService(
+      photoSource: photoSource,
+      ocrPort: ocrPort,
+    );
+
+    await expectLater(
+      service.capture(LabelPhotoSourceType.camera),
+      throwsA(
+        isA<LabelCaptureFailure>().having(
+          (failure) => failure.cause,
+          'cause',
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            'ocr failed',
+          ),
+        ),
+      ),
+    );
+  });
+
   test(
     'is supported only when both photo source and OCR port support it',
     () async {
@@ -73,10 +100,11 @@ void main() {
 }
 
 class _FakePhotoSource implements LabelPhotoSource {
-  _FakePhotoSource({this.result, this.supported = true});
+  _FakePhotoSource({this.result, this.supported = true, this.deleteError});
 
   final String? result;
   final bool supported;
+  final Object? deleteError;
   final List<String> deletedPaths = [];
 
   @override
@@ -88,6 +116,7 @@ class _FakePhotoSource implements LabelPhotoSource {
   @override
   Future<void> deletePhoto(String imagePath) async {
     deletedPaths.add(imagePath);
+    if (deleteError != null) throw deleteError!;
   }
 }
 

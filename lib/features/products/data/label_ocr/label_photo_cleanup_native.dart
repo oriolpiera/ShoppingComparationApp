@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'dart:io';
 
 Future<void> deleteLabelPhoto(String imagePath) async {
@@ -7,7 +8,12 @@ Future<void> deleteLabelPhoto(String imagePath) async {
     if (await file.exists()) {
       await file.delete();
     }
-  } on FileSystemException {
-    // The photo is temporary; failing cleanup should not break capture.
+  } on FileSystemException catch (error, stackTrace) {
+    developer.log(
+      'Failed to delete captured label photo',
+      name: 'products',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 }

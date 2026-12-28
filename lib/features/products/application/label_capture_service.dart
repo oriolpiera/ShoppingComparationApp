@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import '../domain/label_capture/label_photo_source.dart';
 import '../domain/label_ocr/label_extraction.dart';
 import '../domain/label_ocr/label_ocr_port.dart';
@@ -58,8 +60,13 @@ class LabelCaptureService {
     } catch (error) {
       try {
         await photoSource.deletePhoto(imagePath);
-      } catch (_) {
-        // Keep the original capture failure as the reported cause.
+      } catch (cleanupError, cleanupStackTrace) {
+        developer.log(
+          'Failed to delete captured label photo after OCR failure',
+          name: 'products',
+          error: cleanupError,
+          stackTrace: cleanupStackTrace,
+        );
       }
       throw LabelCaptureFailure(error);
     }
