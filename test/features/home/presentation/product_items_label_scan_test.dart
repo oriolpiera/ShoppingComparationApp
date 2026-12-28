@@ -248,4 +248,14 @@ class _ProductsRepository
     created: false,
     outcome: ScannedPriceRegistrationOutcome.barcodeRequired,
   );
+
+  @override
+  Future<ScannedPriceRegistrationResult> registerPriceForCatalogProduct({
+    required int catalogProductId,
+    required int supermarketId,
+    required double price,
+  }) async => const ScannedPriceRegistrationResult(
+    created: false,
+    outcome: ScannedPriceRegistrationOutcome.alreadyCurrent,
+  );
 }
