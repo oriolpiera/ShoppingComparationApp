@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -334,6 +336,55 @@ void main() {
     expect(repository.quickCaptures, hasLength(1));
   });
 
+  testWidgets('blocks back navigation while save is in progress', (
+    tester,
+  ) async {
+    final saveBlocker = Completer<void>();
+    final repository = _FakeRepository(saveCompleter: saveBlocker);
+    final capturePage = LabelCapturePage(
+      captureService: LabelCaptureService(
+        photoSource: _FakePhotoSource(paths: ['/tmp/label-saving.jpg']),
+        ocrPort: _FakeOcrPort(
+          results: const [
+            LabelOcrResult(
+              lines: [
+                RecognizedLabelLine(text: 'LECHE ENTERA'),
+                RecognizedLabelLine(text: '1 L'),
+                RecognizedLabelLine(text: '1,45 €'),
+              ],
+            ),
+          ],
+        ),
+      ),
+      captureModule: ProductItemCaptureModule(
+        productItemRepository: repository,
+        productFamilyRepository: repository,
+      ),
+      families: repository.families,
+      supermarkets: const [Supermarket(id: 1, name: 'Market')],
+      lastUsedSupermarketId: 1,
+    );
+
+    await _openCapturePage(tester, capturePage);
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Family'), 'Dairy');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump();
+
+    expect(find.text('Review shelf label'), findsOneWidget);
+    expect(repository.quickCaptures, isEmpty);
+
+    saveBlocker.complete();
+    await tester.pumpAndSettle();
+
+    expect(repository.quickCaptures, hasLength(1));
+    expect(find.text('open capture'), findsOneWidget);
+  });
+
   testWidgets('shows a friendly error and stays on capture when OCR fails', (
     tester,
   ) async {
@@ -455,9 +506,10 @@ class _QuickCapture {
 
 class _FakeRepository
     implements ProductItemRepository, ProductFamilyRepository {
-  _FakeRepository({this.saveError});
+  _FakeRepository({this.saveError, this.saveCompleter});
 
   Object? saveError;
+  final Completer<void>? saveCompleter;
 
   final List<ProductFamily> families = const [
     ProductFamily(
@@ -497,6 +549,9 @@ class _FakeRepository
     String? purchaseMode,
     String? barcode,
   }) async {
+    if (saveCompleter != null) {
+      await saveCompleter!.future;
+    }
     if (saveError != null) throw saveError!;
     quickCaptures.add(
       _QuickCapture(

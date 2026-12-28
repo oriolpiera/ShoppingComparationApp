@@ -196,18 +196,23 @@ class _LabelCapturePageState extends State<LabelCapturePage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final captureResult = _captureResult;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          captureResult == null
-              ? l10n.labelCaptureTitle
-              : l10n.reviewLabelCapture,
+    return PopScope(
+      canPop: !_saving,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            captureResult == null
+                ? l10n.labelCaptureTitle
+                : l10n.reviewLabelCapture,
+          ),
         ),
+        body: captureResult == null
+            ? _buildCaptureStage(l10n)
+            : _buildReviewStage(l10n, captureResult),
+        bottomNavigationBar: captureResult == null
+            ? null
+            : _buildActionBar(l10n),
       ),
-      body: captureResult == null
-          ? _buildCaptureStage(l10n)
-          : _buildReviewStage(l10n, captureResult),
-      bottomNavigationBar: captureResult == null ? null : _buildActionBar(l10n),
     );
   }
 
