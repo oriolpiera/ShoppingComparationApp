@@ -254,7 +254,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shoppingRowSubtitle(
-      String name, String unitPrice, String estimatedCost) {
+    String name,
+    String unitPrice,
+    String estimatedCost,
+  ) {
     return '$name · €/u $unitPrice · est. €$estimatedCost';
   }
 
@@ -447,7 +450,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String matchSubtitle(
-      String price, String quantity, String unit, String unitPrice) {
+    String price,
+    String quantity,
+    String unit,
+    String unitPrice,
+  ) {
     return '€$price · $quantity $unit · $unitPrice €/$unit';
   }
 
@@ -928,4 +935,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotSavePrice => 'Could not save price. Please try again.';
+
+  @override
+  String get scanLabel => 'Scan shelf label';
+
+  @override
+  String get labelCaptureTitle => 'Shelf label';
+
+  @override
+  String get labelCaptureHint =>
+      'Take a clear photo of the shelf label. Keep the text inside the frame and avoid glare.';
+
+  @override
+  String get takeLabelPhoto => 'Take photo';
+
+  @override
+  String get chooseLabelPhoto => 'Choose from gallery';
+
+  @override
+  String get labelProcessing => 'Reading label...';
+
+  @override
+  String get reviewLabelCapture => 'Review shelf label';
+
+  @override
+  String get labelScanUnsupported =>
+      'Shelf label scanning is not available on this platform.';
+
+  @override
+  String get labelScanFailed => 'Could not read the shelf label. Try again.';
+
+  @override
+  String get labelSaveFailed => 'Could not save the product. Try again.';
+
+  @override
+  String get retakePhoto => 'Retake';
+
+  @override
+  String get recognizedText => 'Recognized text';
+
+  @override
+  String get noTextRecognized => 'No text recognized.';
+
+  @override
+  String get detectedPrices => 'Detected prices';
+
+  @override
+  String get labelPhoto => 'Shelf label photo';
+
+  @override
+  String printedUnitPriceSummary(String value) {
+    return 'Printed unit price: $value';
+  }
+
+  @override
+  String get labelWarningNoText =>
+      'No text was recognized. Enter the fields manually or retake the photo.';
+
+  @override
+  String get labelWarningMissingName =>
+      'No product name detected. Enter it manually.';
+
+  @override
+  String get labelWarningMissingPrice =>
+      'No price detected. Enter it manually.';
+
+  @override
+  String get labelWarningAmbiguousPrice =>
+      'Multiple prices detected. Check the price.';
+
+  @override
+  String get labelWarningMissingQuantity =>
+      'No package quantity detected. Enter it manually.';
+
+  @override
+  String get labelWarningMultipack =>
+      'Multipack detected. Enter the total package quantity.';
+
+  @override
+  String labelWarningUnitPriceMismatch(String value) {
+    return 'Printed unit price ($value) differs from the calculated price per unit.';
+  }
 }

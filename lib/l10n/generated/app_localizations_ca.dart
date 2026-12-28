@@ -255,7 +255,10 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String shoppingRowSubtitle(
-      String name, String unitPrice, String estimatedCost) {
+    String name,
+    String unitPrice,
+    String estimatedCost,
+  ) {
     return '$name · €/u $unitPrice · est. €$estimatedCost';
   }
 
@@ -451,7 +454,11 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String matchSubtitle(
-      String price, String quantity, String unit, String unitPrice) {
+    String price,
+    String quantity,
+    String unit,
+    String unitPrice,
+  ) {
     return '€$price · $quantity $unit · $unitPrice €/$unit';
   }
 
@@ -947,4 +954,87 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get couldNotSavePrice =>
       'No s\'ha pogut desar el preu. Torna-ho a provar.';
+
+  @override
+  String get scanLabel => 'Escaneja l\'etiqueta del preu';
+
+  @override
+  String get labelCaptureTitle => 'Etiqueta del preu';
+
+  @override
+  String get labelCaptureHint =>
+      'Fes una foto clara de l\'etiqueta del preu. Mantén el text dins del marc i evita els reflexos.';
+
+  @override
+  String get takeLabelPhoto => 'Fes una foto';
+
+  @override
+  String get chooseLabelPhoto => 'Tria de la galeria';
+
+  @override
+  String get labelProcessing => 'Llegint l\'etiqueta...';
+
+  @override
+  String get reviewLabelCapture => 'Revisa l\'etiqueta del preu';
+
+  @override
+  String get labelScanUnsupported =>
+      'L\'escaneig d\'etiquetes del preu no està disponible en aquesta plataforma.';
+
+  @override
+  String get labelScanFailed =>
+      'No s\'ha pogut llegir l\'etiqueta del preu. Torna-ho a provar.';
+
+  @override
+  String get labelSaveFailed =>
+      'No s\'ha pogut desar el producte. Torna-ho a provar.';
+
+  @override
+  String get retakePhoto => 'Torna a fer la foto';
+
+  @override
+  String get recognizedText => 'Text reconegut';
+
+  @override
+  String get noTextRecognized => 'No s\'ha reconegut cap text.';
+
+  @override
+  String get detectedPrices => 'Preus detectats';
+
+  @override
+  String get labelPhoto => 'Foto de l\'etiqueta del preu';
+
+  @override
+  String printedUnitPriceSummary(String value) {
+    return 'Preu unitari imprès: $value';
+  }
+
+  @override
+  String get labelWarningNoText =>
+      'No s\'ha reconegut cap text. Introdueix els camps manualment o torna a fer la foto.';
+
+  @override
+  String get labelWarningMissingName =>
+      'No s\'ha detectat el nom del producte. Introdueix-lo manualment.';
+
+  @override
+  String get labelWarningMissingPrice =>
+      'No s\'ha detectat cap preu. Introdueix-lo manualment.';
+
+  @override
+  String get labelWarningAmbiguousPrice =>
+      'S\'han detectat diversos preus. Comprova\'n el preu.';
+
+  @override
+  String get labelWarningMissingQuantity =>
+      'No s\'ha detectat la quantitat del paquet. Introdueix-la manualment.';
+
+  @override
+  String get labelWarningMultipack =>
+      'S\'ha detectat un multipack. Introdueix la quantitat total del paquet.';
+
+  @override
+  String labelWarningUnitPriceMismatch(String value) {
+    return 'El preu unitari imprès ($value) no coincideix amb el preu per unitat calculat.';
+  }
 }

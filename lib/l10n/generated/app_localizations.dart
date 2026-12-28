@@ -63,7 +63,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ca'),
-    Locale('en')
+    Locale('en'),
   ];
 
   /// No description provided for @appTitle.
@@ -499,7 +499,10 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} · €/u {unitPrice} · est. €{estimatedCost}'**
   String shoppingRowSubtitle(
-      String name, String unitPrice, String estimatedCost);
+    String name,
+    String unitPrice,
+    String estimatedCost,
+  );
 
   /// No description provided for @noShoppingItemsYet.
   ///
@@ -842,7 +845,11 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'€{price} · {quantity} {unit} · {unitPrice} €/{unit}'**
   String matchSubtitle(
-      String price, String quantity, String unit, String unitPrice);
+    String price,
+    String quantity,
+    String unit,
+    String unitPrice,
+  );
 
   /// No description provided for @pleaseFillAllRequiredFields.
   ///
@@ -1611,6 +1618,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save price. Please try again.'**
   String get couldNotSavePrice;
+
+  /// No description provided for @scanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan shelf label'**
+  String get scanLabel;
+
+  /// No description provided for @labelCaptureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelf label'**
+  String get labelCaptureTitle;
+
+  /// No description provided for @labelCaptureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a clear photo of the shelf label. Keep the text inside the frame and avoid glare.'**
+  String get labelCaptureHint;
+
+  /// No description provided for @takeLabelPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takeLabelPhoto;
+
+  /// No description provided for @chooseLabelPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get chooseLabelPhoto;
+
+  /// No description provided for @labelProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading label...'**
+  String get labelProcessing;
+
+  /// No description provided for @reviewLabelCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Review shelf label'**
+  String get reviewLabelCapture;
+
+  /// No description provided for @labelScanUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelf label scanning is not available on this platform.'**
+  String get labelScanUnsupported;
+
+  /// No description provided for @labelScanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the shelf label. Try again.'**
+  String get labelScanFailed;
+
+  /// No description provided for @labelSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the product. Try again.'**
+  String get labelSaveFailed;
+
+  /// No description provided for @retakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get retakePhoto;
+
+  /// No description provided for @recognizedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized text'**
+  String get recognizedText;
+
+  /// No description provided for @noTextRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'No text recognized.'**
+  String get noTextRecognized;
+
+  /// No description provided for @detectedPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected prices'**
+  String get detectedPrices;
+
+  /// No description provided for @labelPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelf label photo'**
+  String get labelPhoto;
+
+  /// No description provided for @printedUnitPriceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed unit price: {value}'**
+  String printedUnitPriceSummary(String value);
+
+  /// No description provided for @labelWarningNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was recognized. Enter the fields manually or retake the photo.'**
+  String get labelWarningNoText;
+
+  /// No description provided for @labelWarningMissingName.
+  ///
+  /// In en, this message translates to:
+  /// **'No product name detected. Enter it manually.'**
+  String get labelWarningMissingName;
+
+  /// No description provided for @labelWarningMissingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'No price detected. Enter it manually.'**
+  String get labelWarningMissingPrice;
+
+  /// No description provided for @labelWarningAmbiguousPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple prices detected. Check the price.'**
+  String get labelWarningAmbiguousPrice;
+
+  /// No description provided for @labelWarningMissingQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'No package quantity detected. Enter it manually.'**
+  String get labelWarningMissingQuantity;
+
+  /// No description provided for @labelWarningMultipack.
+  ///
+  /// In en, this message translates to:
+  /// **'Multipack detected. Enter the total package quantity.'**
+  String get labelWarningMultipack;
+
+  /// No description provided for @labelWarningUnitPriceMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed unit price ({value}) differs from the calculated price per unit.'**
+  String labelWarningUnitPriceMismatch(String value);
 }
 
 class _AppLocalizationsDelegate
@@ -1640,8 +1785,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

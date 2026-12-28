@@ -87,92 +87,96 @@ void main() {
       expect(defaults.isFreshCapture, isTrue);
     });
 
-    test('falls back to first active supermarket when last used is missing',
-        () {
-      final repository = _FakeRepository();
-      final module = ProductItemCaptureModule(
-        productItemRepository: repository,
-        productFamilyRepository: repository,
-      );
+    test(
+      'falls back to first active supermarket when last used is missing',
+      () {
+        final repository = _FakeRepository();
+        final module = ProductItemCaptureModule(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+        );
 
-      final defaults = module.buildDefaults(
-        item: null,
-        families: const [],
-        supermarkets: const [
-          Supermarket(id: 1, name: 'First'),
-          Supermarket(id: 2, name: 'Second'),
-        ],
-        lastUsedSupermarketId: 99,
-      );
+        final defaults = module.buildDefaults(
+          item: null,
+          families: const [],
+          supermarkets: const [
+            Supermarket(id: 1, name: 'First'),
+            Supermarket(id: 2, name: 'Second'),
+          ],
+          lastUsedSupermarketId: 99,
+        );
 
-      expect(defaults, isNotNull);
-      expect(defaults!.supermarketId, 1);
-      expect(defaults.isFreshCapture, isFalse);
-    });
+        expect(defaults, isNotNull);
+        expect(defaults!.supermarketId, 1);
+        expect(defaults.isFreshCapture, isFalse);
+      },
+    );
   });
 
   group('save', () {
-    test('returns invalidInput without repository calls for incomplete form',
-        () async {
-      final repository = _FakeRepository();
-      final module = ProductItemCaptureModule(
-        productItemRepository: repository,
-        productFamilyRepository: repository,
-      );
+    test(
+      'returns invalidInput without repository calls for incomplete form',
+      () async {
+        final repository = _FakeRepository();
+        final module = ProductItemCaptureModule(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+        );
 
-      final invalidCases = [
-        const ProductItemCaptureSubmission(
-          name: ' ',
-          familyName: 'Family',
-          priceText: '1',
-          quantityText: '1',
-          unitType: 'kg',
-          supermarketId: 1,
-        ),
-        const ProductItemCaptureSubmission(
-          name: 'Item',
-          familyName: '',
-          priceText: '1',
-          quantityText: '1',
-          unitType: 'kg',
-          supermarketId: 1,
-        ),
-        const ProductItemCaptureSubmission(
-          name: 'Item',
-          familyName: 'Family',
-          priceText: 'abc',
-          quantityText: '1',
-          unitType: 'kg',
-          supermarketId: 1,
-        ),
-        const ProductItemCaptureSubmission(
-          name: 'Item',
-          familyName: 'Family',
-          priceText: '0',
-          quantityText: '1',
-          unitType: 'kg',
-          supermarketId: 1,
-        ),
-        const ProductItemCaptureSubmission(
-          name: 'Item',
-          familyName: 'Family',
-          priceText: '1',
-          quantityText: '0',
-          unitType: 'kg',
-          supermarketId: 1,
-        ),
-      ];
+        final invalidCases = [
+          const ProductItemCaptureSubmission(
+            name: ' ',
+            familyName: 'Family',
+            priceText: '1',
+            quantityText: '1',
+            unitType: 'kg',
+            supermarketId: 1,
+          ),
+          const ProductItemCaptureSubmission(
+            name: 'Item',
+            familyName: '',
+            priceText: '1',
+            quantityText: '1',
+            unitType: 'kg',
+            supermarketId: 1,
+          ),
+          const ProductItemCaptureSubmission(
+            name: 'Item',
+            familyName: 'Family',
+            priceText: 'abc',
+            quantityText: '1',
+            unitType: 'kg',
+            supermarketId: 1,
+          ),
+          const ProductItemCaptureSubmission(
+            name: 'Item',
+            familyName: 'Family',
+            priceText: '0',
+            quantityText: '1',
+            unitType: 'kg',
+            supermarketId: 1,
+          ),
+          const ProductItemCaptureSubmission(
+            name: 'Item',
+            familyName: 'Family',
+            priceText: '1',
+            quantityText: '0',
+            unitType: 'kg',
+            supermarketId: 1,
+          ),
+        ];
 
-      for (final submission in invalidCases) {
-        final result = await module.save(item: null, submission: submission);
+        for (final submission in invalidCases) {
+          final result = await module.save(item: null, submission: submission);
 
-        expect(result.outcome, ProductItemCaptureOutcome.invalidInput);
-        expect(result.message, isNull);
-      }
-      expect(repository.getFamiliesCalls, 0);
-      expect(repository.savedItems, isEmpty);
-      expect(repository.quickCaptures, isEmpty);
-    });
+          expect(result.outcome, ProductItemCaptureOutcome.invalidInput);
+          expect(result.message, isNull);
+        }
+        expect(repository.getFamiliesCalls, 0);
+        expect(repository.savedItems, isEmpty);
+        expect(repository.quickCaptures, isEmpty);
+      },
+    );
 
     test('returns invalidInput for non-finite price or quantity', () async {
       final repository = _FakeRepository();
@@ -258,7 +262,8 @@ void main() {
       expect(
         result.message,
         const AppMessage(
-            AppMessageCode.shoppingUnitIncompatibleWithPackageUnit),
+          AppMessageCode.shoppingUnitIncompatibleWithPackageUnit,
+        ),
       );
       expect(repository.resolvedFamilyNames, isEmpty);
       expect(repository.savedItems, isEmpty);
@@ -302,42 +307,72 @@ void main() {
     });
 
     test(
-        'reuses existing normalized family and omits purchase mode for non-fresh capture',
-        () async {
-      final repository = _FakeRepository(
-        families: const [
-          ProductFamily(
-            id: 5,
-            name: 'Lácteos',
-            shoppingUnit: 'liter',
-            purchaseMode: 'packaged',
+      'saves millilitre capture for a new family without shopping unit',
+      () async {
+        final repository = _FakeRepository(resolvedFamilyId: 11);
+        final module = ProductItemCaptureModule(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+        );
+
+        final result = await module.save(
+          item: null,
+          submission: const ProductItemCaptureSubmission(
+            name: 'Water',
+            familyName: 'Drinks',
+            priceText: '0.80',
+            quantityText: '330',
+            unitType: 'ml',
+            supermarketId: 1,
           ),
-        ],
-      );
-      final module = ProductItemCaptureModule(
-        productItemRepository: repository,
-        productFamilyRepository: repository,
-      );
+        );
 
-      final result = await module.save(
-        item: null,
-        submission: const ProductItemCaptureSubmission(
-          name: 'Milk',
-          familyName: 'lacteos',
-          priceText: '1.5',
-          quantityText: '1',
-          unitType: 'l',
-          supermarketId: 2,
-        ),
-      );
+        expect(result.outcome, ProductItemCaptureOutcome.saved);
+        expect(repository.quickCaptures, hasLength(1));
+        final capture = repository.quickCaptures.single;
+        expect(capture.unitType, 'ml');
+        expect(capture.purchaseMode, isNull);
+      },
+    );
 
-      expect(result.outcome, ProductItemCaptureOutcome.saved);
-      expect(repository.resolvedFamilyNames, isEmpty);
-      final capture = repository.quickCaptures.single;
-      expect(capture.familyId, 5);
-      expect(capture.unitType, 'L');
-      expect(capture.purchaseMode, isNull);
-    });
+    test(
+      'reuses existing normalized family and omits purchase mode for non-fresh capture',
+      () async {
+        final repository = _FakeRepository(
+          families: const [
+            ProductFamily(
+              id: 5,
+              name: 'Lácteos',
+              shoppingUnit: 'liter',
+              purchaseMode: 'packaged',
+            ),
+          ],
+        );
+        final module = ProductItemCaptureModule(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+        );
+
+        final result = await module.save(
+          item: null,
+          submission: const ProductItemCaptureSubmission(
+            name: 'Milk',
+            familyName: 'lacteos',
+            priceText: '1.5',
+            quantityText: '1',
+            unitType: 'l',
+            supermarketId: 2,
+          ),
+        );
+
+        expect(result.outcome, ProductItemCaptureOutcome.saved);
+        expect(repository.resolvedFamilyNames, isEmpty);
+        final capture = repository.quickCaptures.single;
+        expect(capture.familyId, 5);
+        expect(capture.unitType, 'L');
+        expect(capture.purchaseMode, isNull);
+      },
+    );
 
     test('uses piece purchase mode for fresh unit capture', () async {
       final repository = _FakeRepository(
@@ -372,64 +407,66 @@ void main() {
       expect(repository.quickCaptures.single.purchaseMode, 'piece');
     });
 
-    test('preserves edit payload behavior and existing item metadata',
-        () async {
-      final repository = _FakeRepository(
-        families: const [
-          ProductFamily(
-            id: 5,
-            name: 'Lácteos',
-            shoppingUnit: 'liter',
-            purchaseMode: 'packaged',
+    test(
+      'preserves edit payload behavior and existing item metadata',
+      () async {
+        final repository = _FakeRepository(
+          families: const [
+            ProductFamily(
+              id: 5,
+              name: 'Lácteos',
+              shoppingUnit: 'liter',
+              purchaseMode: 'packaged',
+            ),
+          ],
+        );
+        final module = ProductItemCaptureModule(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+        );
+        final original = _item(
+          id: 7,
+          productFamilyId: 1,
+          supermarketId: 1,
+          unitType: 'kg',
+          barcode: '123456',
+          isActive: false,
+        );
+
+        final result = await module.save(
+          item: original,
+          submission: const ProductItemCaptureSubmission(
+            name: ' Whole Milk ',
+            familyName: 'lacteos',
+            priceText: '2',
+            quantityText: '2',
+            unitType: 'l',
+            supermarketId: 2,
+            isFreshCapture: true,
           ),
-        ],
-      );
-      final module = ProductItemCaptureModule(
-        productItemRepository: repository,
-        productFamilyRepository: repository,
-      );
-      final original = _item(
-        id: 7,
-        productFamilyId: 1,
-        supermarketId: 1,
-        unitType: 'kg',
-        barcode: '123456',
-        isActive: false,
-      );
+        );
 
-      final result = await module.save(
-        item: original,
-        submission: const ProductItemCaptureSubmission(
-          name: ' Whole Milk ',
-          familyName: 'lacteos',
-          priceText: '2',
-          quantityText: '2',
-          unitType: 'l',
-          supermarketId: 2,
-          isFreshCapture: true,
-        ),
-      );
-
-      expect(result.outcome, ProductItemCaptureOutcome.saved);
-      expect(repository.quickCaptures, isEmpty);
-      expect(repository.resolvedFamilyNames, isEmpty);
-      final saved = repository.savedItems.single;
-      expect(saved.id, 7);
-      expect(saved.name, 'Whole Milk');
-      expect(saved.isActive, isFalse);
-      expect(saved.productFamilyId, 5);
-      expect(saved.supermarketId, 2);
-      expect(saved.price, 2);
-      expect(saved.quantity, 2);
-      expect(saved.unitType, 'L');
-      expect(saved.pricePerQuantity, 1);
-      expect(saved.packageQuantityAmount, 2);
-      expect(saved.packageQuantityUnit, 'L');
-      expect(saved.normalizedMeasurementUnit, 'l');
-      expect(saved.dateAdded, original.dateAdded);
-      expect(saved.isCurrentPrice, isTrue);
-      expect(saved.barcode, '123456');
-    });
+        expect(result.outcome, ProductItemCaptureOutcome.saved);
+        expect(repository.quickCaptures, isEmpty);
+        expect(repository.resolvedFamilyNames, isEmpty);
+        final saved = repository.savedItems.single;
+        expect(saved.id, 7);
+        expect(saved.name, 'Whole Milk');
+        expect(saved.isActive, isFalse);
+        expect(saved.productFamilyId, 5);
+        expect(saved.supermarketId, 2);
+        expect(saved.price, 2);
+        expect(saved.quantity, 2);
+        expect(saved.unitType, 'L');
+        expect(saved.pricePerQuantity, 1);
+        expect(saved.packageQuantityAmount, 2);
+        expect(saved.packageQuantityUnit, 'L');
+        expect(saved.normalizedMeasurementUnit, 'l');
+        expect(saved.dateAdded, original.dateAdded);
+        expect(saved.isCurrentPrice, isTrue);
+        expect(saved.barcode, '123456');
+      },
+    );
   });
 }
 
@@ -480,10 +517,7 @@ class _QuickCapture {
 
 class _FakeRepository
     implements ProductItemRepository, ProductFamilyRepository {
-  _FakeRepository({
-    this.families = const [],
-    this.resolvedFamilyId = 1,
-  });
+  _FakeRepository({this.families = const [], this.resolvedFamilyId = 1});
 
   final List<ProductFamily> families;
   final int resolvedFamilyId;
@@ -522,8 +556,7 @@ class _FakeRepository
     int? productFamilyId,
     int? supermarketId,
     bool onlyCurrentPrice = true,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<int> saveProductItem(ProductItem item) async {

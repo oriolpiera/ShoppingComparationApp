@@ -461,5 +461,39 @@
   "updateCurrentPrice": "Update current price",
   "priceMustBePositive": "Price must be greater than zero.",
   "priceRecordWillBeCreated": "A new Price Record will be saved with the current date.",
-  "couldNotSavePrice": "Could not save price. Please try again."
+  "couldNotSavePrice": "Could not save price. Please try again.",
+
+  "scanLabel": "Scan shelf label",
+  "labelCaptureTitle": "Shelf label",
+  "labelCaptureHint": "Take a clear photo of the shelf label. Keep the text inside the frame and avoid glare.",
+  "takeLabelPhoto": "Take photo",
+  "chooseLabelPhoto": "Choose from gallery",
+  "labelProcessing": "Reading label...",
+  "reviewLabelCapture": "Review shelf label",
+  "labelScanUnsupported": "Shelf label scanning is not available on this platform.",
+  "labelScanFailed": "Could not read the shelf label. Try again.",
+  "labelSaveFailed": "Could not save the product. Try again.",
+  "retakePhoto": "Retake",
+  "recognizedText": "Recognized text",
+  "noTextRecognized": "No text recognized.",
+  "detectedPrices": "Detected prices",
+  "labelPhoto": "Shelf label photo",
+  "printedUnitPriceSummary": "Printed unit price: {value}",
+  "@printedUnitPriceSummary": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "labelWarningNoText": "No text was recognized. Enter the fields manually or retake the photo.",
+  "labelWarningMissingName": "No product name detected. Enter it manually.",
+  "labelWarningMissingPrice": "No price detected. Enter it manually.",
+  "labelWarningAmbiguousPrice": "Multiple prices detected. Check the price.",
+  "labelWarningMissingQuantity": "No package quantity detected. Enter it manually.",
+  "labelWarningMultipack": "Multipack detected. Enter the total package quantity.",
+  "labelWarningUnitPriceMismatch": "Printed unit price ({value}) differs from the calculated price per unit.",
+  "@labelWarningUnitPriceMismatch": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  }
 }

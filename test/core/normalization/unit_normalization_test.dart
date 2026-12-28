@@ -41,5 +41,11 @@ void main() {
       expect(inferShoppingUnitFromUnitType('unit'), 'piece');
       expect(inferPurchaseModeFromUnitType('unit'), 'piece');
     });
+
+    test('infers liter semantics for L and millilitre units', () {
+      expect(inferShoppingUnitFromUnitType('L'), 'liter');
+      expect(inferShoppingUnitFromUnitType('ml'), 'liter');
+      expect(inferShoppingUnitFromUnitType('g'), 'kilogram');
+    });
   });
 }
