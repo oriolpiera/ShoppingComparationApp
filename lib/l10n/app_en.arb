@@ -455,5 +455,9 @@
   },
   "scannedPriceBarcodeRequired": "Barcode is required.",
   "scannedPriceAlreadyCurrent": "Price already current in this supermarket. No new price record created.",
-  "scannedPriceNewCurrent": "New current price registered."
+  "scannedPriceNewCurrent": "New current price registered.",
+  "updateCurrentPrice": "Update current price",
+  "priceMustBePositive": "Price must be greater than zero.",
+  "priceRecordWillBeCreated": "A new Price Record will be saved with the current date.",
+  "couldNotSavePrice": "Could not save price. Please try again."
 }

@@ -382,6 +382,103 @@ class DriftPriceRecordRepository
     );
   }
 
+  @override
+  Future<ScannedPriceRegistrationResult> registerPriceForCatalogProduct({
+    required int catalogProductId,
+    required int supermarketId,
+    required double price,
+  }) async {
+    final catalogProduct = await _getCatalogProductById(catalogProductId);
+    if (catalogProduct == null) {
+      throw StateError('Catalog product not found: $catalogProductId');
+    }
+
+    final latest = await _getLatestPriceRecord(
+      catalogProductId: catalogProductId,
+      supermarketId: supermarketId,
+    );
+    if (latest != null &&
+        latest.isActive &&
+        (latest.price - price).abs() < _priceEpsilon) {
+      return ScannedPriceRegistrationResult(
+        created: false,
+        catalogProduct: catalogProduct,
+        priceRecord: PriceRecord(
+          id: latest.id,
+          catalogProductId: latest.catalogProductId,
+          supermarketId: latest.supermarketId,
+          price: latest.price,
+          observedAt: latest.observedAt,
+          isActive: latest.isActive,
+          externalObservationId: latest.externalObservationId,
+        ),
+        outcome: ScannedPriceRegistrationOutcome.alreadyCurrent,
+      );
+    }
+
+    var observedAt = DateTime.now();
+    if (latest != null && !observedAt.isAfter(latest.observedAt)) {
+      observedAt = latest.observedAt;
+    }
+    final priceRecordId = await _insertPriceRecord(
+      catalogProductId: catalogProductId,
+      supermarketId: supermarketId,
+      price: price,
+      observedAt: observedAt,
+      isActive: true,
+    );
+
+    return ScannedPriceRegistrationResult(
+      created: true,
+      catalogProduct: catalogProduct,
+      priceRecord: PriceRecord(
+        id: priceRecordId,
+        catalogProductId: catalogProductId,
+        supermarketId: supermarketId,
+        price: price,
+        observedAt: observedAt,
+        isActive: true,
+      ),
+      outcome: ScannedPriceRegistrationOutcome.newCurrent,
+    );
+  }
+
+  Future<CatalogProduct?> _getCatalogProductById(int catalogProductId) async {
+    final row = await dao.db.customSelect(
+      '''
+      SELECT
+        id,
+        nom,
+        actiu,
+        product_family_id,
+        barcode,
+        package_quantity_amount,
+        package_quantity_unit,
+        normalized_measurement_unit,
+        identity_key
+      FROM catalog_product
+      WHERE id = ?
+      LIMIT 1;
+      ''',
+      variables: [Variable.withInt(catalogProductId)],
+    ).getSingleOrNull();
+    if (row == null) return null;
+
+    return CatalogProduct(
+      id: row.read<int>('id'),
+      name: row.read<String>('nom'),
+      isActive: (row.data['actiu'] as int? ?? 0) == 1,
+      productFamilyId: row.read<int>('product_family_id'),
+      barcode: row.data['barcode'] as String?,
+      packageQuantityAmount:
+          (row.data['package_quantity_amount'] as num?)?.toDouble(),
+      packageQuantityUnit: row.data['package_quantity_unit'] as String?,
+      normalizedMeasurementUnit:
+          row.data['normalized_measurement_unit'] as String?,
+      identityKey: row.read<String>('identity_key'),
+    );
+  }
+
   Future<List<ProductItem>> _getDerivedProductItems({
     int? productFamilyId,
     int? supermarketId,

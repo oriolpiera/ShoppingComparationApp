@@ -228,6 +228,201 @@ void main() {
   });
 
   test(
+      'registerPriceForCatalogProduct creates a new current record and keeps catalog product unchanged',
+      () async {
+    final marketId = await repository.supermarketRepository.saveSupermarket(
+      Supermarket(name: 'A', isActive: true),
+    );
+    final familyId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Test Family'),
+    );
+
+    await repository.priceRecordRepository.saveQuickProductItem(
+      productName: 'Olive Oil',
+      familyId: familyId,
+      supermarketId: marketId,
+      price: 5.0,
+      quantity: 1,
+      unitType: 'L',
+      barcode: 'QUICK-1',
+    );
+    final match = (await repository.priceRecordRepository
+            .findCurrentActiveByBarcode('QUICK-1'))
+        .single;
+    final catalogProductId = match.catalogProduct.id!;
+
+    final result =
+        await repository.priceRecordRepository.registerPriceForCatalogProduct(
+      catalogProductId: catalogProductId,
+      supermarketId: marketId,
+      price: 6.5,
+    );
+
+    expect(result.created, isTrue);
+    expect(result.outcome, ScannedPriceRegistrationOutcome.newCurrent);
+    expect(result.catalogProduct?.id, catalogProductId);
+    expect(result.catalogProduct?.name, 'Olive Oil');
+    expect(result.catalogProduct?.barcode, 'QUICK-1');
+    expect(result.catalogProduct?.packageQuantityAmount, 1);
+    expect(result.catalogProduct?.packageQuantityUnit, 'L');
+    expect(result.priceRecord?.price, 6.5);
+    expect(result.priceRecord?.catalogProductId, catalogProductId);
+    expect(result.priceRecord?.supermarketId, marketId);
+
+    final currentMatches = await repository.priceRecordRepository
+        .findCurrentActiveByBarcode('QUICK-1');
+    expect(currentMatches.length, 1);
+    expect(currentMatches.single.priceRecord.price, 6.5);
+
+    final allRows = await repository.priceRecordRepository.getProductItems(
+      supermarketId: marketId,
+      onlyCurrentPrice: false,
+    );
+    final barcodeRows =
+        allRows.where((row) => row.barcode == 'QUICK-1').toList();
+    expect(barcodeRows.length, 2);
+    expect(barcodeRows.where((row) => row.isCurrentPrice).length, 1);
+    expect(
+      barcodeRows.singleWhere((row) => row.isCurrentPrice).price,
+      6.5,
+    );
+    expect(barcodeRows.every((row) => row.isActive), isTrue);
+    expect(
+      (await db
+              .customSelect(
+                "SELECT COUNT(*) AS c FROM catalog_product WHERE barcode = 'QUICK-1';",
+              )
+              .getSingle())
+          .read<int>('c'),
+      1,
+    );
+    expect(
+      (await db
+              .customSelect('SELECT COUNT(*) AS c FROM price_record;')
+              .getSingle())
+          .read<int>('c'),
+      2,
+    );
+  });
+
+  test('registerPriceForCatalogProduct no-ops when price is already current',
+      () async {
+    final marketId = await repository.supermarketRepository.saveSupermarket(
+      Supermarket(name: 'A', isActive: true),
+    );
+    final familyId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Test Family'),
+    );
+
+    await repository.priceRecordRepository.saveQuickProductItem(
+      productName: 'Olive Oil',
+      familyId: familyId,
+      supermarketId: marketId,
+      price: 5.0,
+      quantity: 1,
+      unitType: 'L',
+      barcode: 'QUICK-NOOP',
+    );
+    final match = (await repository.priceRecordRepository
+            .findCurrentActiveByBarcode('QUICK-NOOP'))
+        .single;
+
+    final result =
+        await repository.priceRecordRepository.registerPriceForCatalogProduct(
+      catalogProductId: match.catalogProduct.id!,
+      supermarketId: marketId,
+      price: 5.0,
+    );
+
+    expect(result.created, isFalse);
+    expect(result.outcome, ScannedPriceRegistrationOutcome.alreadyCurrent);
+    expect(result.priceRecord?.id, match.priceRecord.id);
+    expect(result.priceRecord?.price, 5.0);
+    expect(
+      (await repository.priceRecordRepository
+              .findCurrentActiveByBarcode('QUICK-NOOP'))
+          .length,
+      1,
+    );
+    expect(
+      (await db
+              .customSelect('SELECT COUNT(*) AS c FROM price_record;')
+              .getSingle())
+          .read<int>('c'),
+      1,
+    );
+  });
+
+  test('registerPriceForCatalogProduct updates only the tapped supermarket',
+      () async {
+    final marketAId = await repository.supermarketRepository.saveSupermarket(
+      Supermarket(name: 'A', isActive: true),
+    );
+    final marketBId = await repository.supermarketRepository.saveSupermarket(
+      Supermarket(name: 'B', isActive: true),
+    );
+    final familyId = await repository.productFamilyRepository.saveProductFamily(
+      const ProductFamily(name: 'Test Family'),
+    );
+
+    await repository.priceRecordRepository.saveQuickProductItem(
+      productName: 'Olive Oil',
+      familyId: familyId,
+      supermarketId: marketAId,
+      price: 5.0,
+      quantity: 1,
+      unitType: 'L',
+      barcode: 'QUICK-SHARED',
+    );
+    await repository.priceRecordRepository.saveQuickProductItem(
+      productName: 'Olive Oil',
+      familyId: familyId,
+      supermarketId: marketBId,
+      price: 5.5,
+      quantity: 1,
+      unitType: 'L',
+      barcode: 'QUICK-SHARED',
+    );
+    final matches = await repository.priceRecordRepository
+        .findCurrentActiveByBarcode('QUICK-SHARED');
+    final marketAMatch = matches.singleWhere(
+      (match) => match.priceRecord.supermarketId == marketAId,
+    );
+    final catalogProductId = marketAMatch.catalogProduct.id!;
+
+    await repository.priceRecordRepository.registerPriceForCatalogProduct(
+      catalogProductId: catalogProductId,
+      supermarketId: marketAId,
+      price: 7.0,
+    );
+
+    final updatedMatches = await repository.priceRecordRepository
+        .findCurrentActiveByBarcode('QUICK-SHARED');
+    expect(
+      updatedMatches
+          .singleWhere((match) => match.priceRecord.supermarketId == marketAId)
+          .priceRecord
+          .price,
+      7.0,
+    );
+    expect(
+      updatedMatches
+          .singleWhere((match) => match.priceRecord.supermarketId == marketBId)
+          .priceRecord
+          .price,
+      5.5,
+    );
+    expect(updatedMatches.length, 2);
+    expect(
+      (await db
+              .customSelect('SELECT COUNT(*) AS c FROM price_record;')
+              .getSingle())
+          .read<int>('c'),
+      3,
+    );
+  });
+
+  test(
       'deactivating one supermarket price does not hide shared catalog product in others',
       () async {
     final marketAId = await repository.supermarketRepository.saveSupermarket(

@@ -13,4 +13,10 @@ abstract class PriceRecordRepository {
     required double quantity,
     required String unitType,
   });
+
+  Future<ScannedPriceRegistrationResult> registerPriceForCatalogProduct({
+    required int catalogProductId,
+    required int supermarketId,
+    required double price,
+  });
 }

@@ -132,6 +132,17 @@ class _CapturingRepo
       );
 
   @override
+  Future<ScannedPriceRegistrationResult> registerPriceForCatalogProduct({
+    required int catalogProductId,
+    required int supermarketId,
+    required double price,
+  }) async =>
+      const ScannedPriceRegistrationResult(
+        created: false,
+        outcome: ScannedPriceRegistrationOutcome.alreadyCurrent,
+      );
+
+  @override
   Future<int> resolveProductFamilyIdByName(String familyName) async => 1;
 
   @override

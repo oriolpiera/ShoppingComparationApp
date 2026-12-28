@@ -1575,6 +1575,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New current price registered.'**
   String get scannedPriceNewCurrent;
+
+  /// No description provided for @updateCurrentPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Update current price'**
+  String get updateCurrentPrice;
+
+  /// No description provided for @priceMustBePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Price must be greater than zero.'**
+  String get priceMustBePositive;
+
+  /// No description provided for @priceRecordWillBeCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'A new Price Record will be saved with the current date.'**
+  String get priceRecordWillBeCreated;
+
+  /// No description provided for @couldNotSavePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save price. Please try again.'**
+  String get couldNotSavePrice;
 }
 
 class _AppLocalizationsDelegate
