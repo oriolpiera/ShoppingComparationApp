@@ -615,6 +615,18 @@ abstract class AppLocalizations {
   /// **'Current price'**
   String get currentPrice;
 
+  /// No description provided for @onlyCurrentPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Only current prices'**
+  String get onlyCurrentPrices;
+
+  /// No description provided for @historical.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical'**
+  String get historical;
+
   /// No description provided for @deleteProductTitle.
   ///
   /// In en, this message translates to:

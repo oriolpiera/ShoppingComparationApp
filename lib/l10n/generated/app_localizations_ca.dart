@@ -322,6 +322,12 @@ class AppLocalizationsCa extends AppLocalizations {
   String get currentPrice => 'Preu actual';
 
   @override
+  String get onlyCurrentPrices => 'Només preus actuals';
+
+  @override
+  String get historical => 'Històric';
+
+  @override
   String get deleteProductTitle => 'Eliminar el producte?';
 
   @override

@@ -49,6 +49,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
   late final ProductItemCaptureModule _captureModule;
   late Future<_ProductContext> _future;
   ActiveStatusFilter _activeFilter = ActiveStatusFilter.active;
+  bool _onlyCurrentPrice = true;
 
   @override
   void initState() {
@@ -68,7 +69,7 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
 
   Future<_ProductContext> _load() async {
     final items = await widget.productItemRepository.getProductItems(
-      onlyCurrentPrice: true,
+      onlyCurrentPrice: _onlyCurrentPrice,
     );
     final families = await widget.productFamilyRepository.getProductFamilies(
       onlyActive: true,
@@ -230,6 +231,22 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: Text(l10n.onlyCurrentPrices),
+                selected: _onlyCurrentPrice,
+                onSelected: (selected) {
+                  setState(() {
+                    _onlyCurrentPrice = selected;
+                    _future = _load();
+                  });
+                },
+              ),
+            ),
+          ),
           ActiveStatusFilterBar(
             value: _activeFilter,
             onChanged: (value) {
@@ -314,7 +331,17 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('${item.name} · $supermarketName'),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text('${item.name} · $supermarketName'),
+                              ),
+                              if (!item.isCurrentPrice) ...[
+                                const SizedBox(width: 8),
+                                _HistoricalTag(label: l10n.historical),
+                              ],
+                            ],
+                          ),
                           _buildMetricsText(context, item),
                         ],
                       ),
@@ -555,6 +582,30 @@ class _ProductItemsPageState extends State<ProductItemsPage> {
     if (result.outcome == ProductItemCaptureOutcome.saved) {
       _refresh();
     }
+  }
+}
+
+class _HistoricalTag extends StatelessWidget {
+  const _HistoricalTag({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+      ),
+    );
   }
 }
 

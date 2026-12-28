@@ -116,6 +116,185 @@ void main() {
     expect(repository.lastSavedItem, isNotNull);
     expect(repository.lastSavedItem!.isActive, isFalse);
   });
+
+  testWidgets('hides historical prices by default and reloads when toggled', (
+    tester,
+  ) async {
+    final repository = _ProductsRepository(
+      items: [
+        ProductItem(
+          id: 1,
+          name: 'Active apples',
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 2,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 2,
+          dateAdded: DateTime(2026, 1, 2),
+        ),
+        ProductItem(
+          id: 2,
+          name: 'Historical pears',
+          isCurrentPrice: false,
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 3,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 3,
+          dateAdded: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.onlyCurrentPriceRequests, [true]);
+    expect(find.textContaining('Active apples'), findsOneWidget);
+    expect(find.textContaining('Historical pears'), findsNothing);
+    expect(find.text('Historical'), findsNothing);
+
+    await tester.tap(find.text('Only current prices'));
+    await tester.pumpAndSettle();
+
+    expect(repository.onlyCurrentPriceRequests, [true, false]);
+    expect(find.textContaining('Active apples'), findsOneWidget);
+    expect(find.textContaining('Historical pears'), findsOneWidget);
+    expect(find.text('Historical'), findsOneWidget);
+
+    await tester.tap(find.text('Only current prices'));
+    await tester.pumpAndSettle();
+
+    expect(repository.onlyCurrentPriceRequests, [true, false, true]);
+    expect(find.textContaining('Historical pears'), findsNothing);
+    expect(find.text('Historical'), findsNothing);
+  });
+
+  testWidgets('search composes with the current price filter', (tester) async {
+    final repository = _ProductsRepository(
+      items: [
+        ProductItem(
+          id: 1,
+          name: 'Active apples',
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 2,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 2,
+          dateAdded: DateTime(2026, 1, 2),
+        ),
+        ProductItem(
+          id: 2,
+          name: 'Historical pears',
+          isCurrentPrice: false,
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 3,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 3,
+          dateAdded: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Search'),
+      'Historical pears',
+    );
+    await tester.pump();
+    expect(find.text('No products'), findsOneWidget);
+
+    await tester.tap(find.text('Only current prices'));
+    await tester.pumpAndSettle();
+    expect(find.text('Historical pears · Market'), findsOneWidget);
+
+    await tester.tap(find.text('Only current prices'));
+    await tester.pumpAndSettle();
+    expect(find.text('No products'), findsOneWidget);
+  });
+
+  testWidgets('current price filter composes with active status filter', (
+    tester,
+  ) async {
+    final repository = _ProductsRepository(
+      items: [
+        ProductItem(
+          id: 1,
+          name: 'Historical pears',
+          isCurrentPrice: false,
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 3,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 3,
+          dateAdded: DateTime(2026, 1, 1),
+        ),
+        ProductItem(
+          id: 2,
+          name: 'Deleted historical bread',
+          isActive: false,
+          isCurrentPrice: false,
+          productFamilyId: 1,
+          supermarketId: 1,
+          price: 1,
+          quantity: 1,
+          unitType: 'kg',
+          pricePerQuantity: 1,
+          dateAdded: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductItemsPage(
+          productItemRepository: repository,
+          productFamilyRepository: repository,
+          supermarketRepository: repository,
+          priceRecordRepository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Only current prices'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Historical pears'), findsOneWidget);
+    expect(find.textContaining('Deleted historical bread'), findsNothing);
+
+    await tester.tap(find.text('Inactive'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Historical pears'), findsNothing);
+    expect(find.textContaining('Deleted historical bread'), findsOneWidget);
+  });
 }
 
 class _ProductsRepository
@@ -127,6 +306,7 @@ class _ProductsRepository
   _ProductsRepository({required this.items});
 
   final List<ProductItem> items;
+  final List<bool> onlyCurrentPriceRequests = [];
   ProductItem? lastSavedItem;
 
   @override
@@ -134,8 +314,12 @@ class _ProductsRepository
     int? productFamilyId,
     int? supermarketId,
     bool onlyCurrentPrice = true,
-  }) async =>
-      List<ProductItem>.of(items);
+  }) async {
+    onlyCurrentPriceRequests.add(onlyCurrentPrice);
+    return onlyCurrentPrice
+        ? items.where((item) => item.isCurrentPrice).toList()
+        : List<ProductItem>.of(items);
+  }
 
   @override
   Future<int> saveProductItem(ProductItem item) async {
